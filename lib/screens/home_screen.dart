@@ -10,18 +10,18 @@ class HomeScreen extends StatelessWidget {
 
   const HomeScreen({super.key, this.onViewAllPets});
   // Palette.
-  static const Color cream = Color(0xFFF7F4EF);
-  static const Color darkText = Color(0xFF1A2E28);
-  static const Color greyText = Color(0xFF6B7B77);
-  static const Color softGrey = Color(0xFF9AABA6);
-  static const Color mintDeep = Color(0xFF5FA684);
-  static const Color mintLight = Color(0xFFEAF6F0);
-  static const Color mintAccent = Color(0xFFC8E8D5);
-  static const Color lavender = Color(0xFFF0EBFA);
-  static const Color lavenderAccent = Color(0xFFD9C9F0);
-  static const Color purpleDeep = Color(0xFF6E56A8);
-  static const Color teal = Color(0xFF2BB5A8);
-  static const Color amber = Color(0xFFE89B2D);
+  static const Color cream = Color(0xFFF6F3EA);
+  static const Color darkText = Color(0xFF183B2D);
+  static const Color greyText = Color(0xFF748078);
+  static const Color softGrey = Color(0xFF748078);
+  static const Color mintDeep = Color(0xFF216B4C);
+  static const Color mintLight = Color(0xFFE7F0E8);
+  static const Color mintAccent = Color(0xFFC7D9CC);
+  static const Color lavender = Color(0xFFEEF2EA);
+  static const Color lavenderAccent = Color(0xFFD6E3D8);
+  static const Color purpleDeep = Color(0xFF567468);
+  static const Color teal = Color(0xFF216B4C);
+  static const Color amber = Color(0xFFB9833D);
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +46,7 @@ class HomeScreen extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFF9DD7B5), Color(0xFF7DB89A)],
+                  colors: [Color(0xFF216B4C), Color(0xFF174F39)],
                 ),
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(32),
@@ -330,7 +330,7 @@ class HomeScreen extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFF9EE),
+                          color: const Color(0xFFFFFEFA),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: amber.withValues(alpha: 0.2),
@@ -500,7 +500,7 @@ class HomeScreen extends StatelessWidget {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFF9EE),
+                              color: const Color(0xFFFFFEFA),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                 color: amber.withValues(alpha: 0.2),
@@ -657,7 +657,7 @@ class HomeScreen extends StatelessWidget {
                     breed: 'Labrador',
                     age: '3 yrs',
                     health: 'Healthy',
-                    healthColor: Color(0xFF5FA684),
+                    healthColor: Color(0xFF216B4C),
                     onTap: () {
                       _openPetProfile(context, 'Bella');
                     },
@@ -669,7 +669,7 @@ class HomeScreen extends StatelessWidget {
                     breed: 'Persian Cat',
                     age: '2 yrs',
                     health: 'Healthy',
-                    healthColor: Color(0xFF5FA684),
+                    healthColor: Color(0xFF216B4C),
                     onTap: () {
                       _openPetProfile(context, 'Luna');
                     },
@@ -681,7 +681,7 @@ class HomeScreen extends StatelessWidget {
                     breed: 'German Shepherd',
                     age: '5 yrs',
                     health: 'Due soon',
-                    healthColor: Color(0xFFE89B2D),
+                    healthColor: Color(0xFFB9833D),
                     onTap: () {
                       _openPetProfile(context, 'Max');
                     },
@@ -693,7 +693,7 @@ class HomeScreen extends StatelessWidget {
                     breed: 'Parrot',
                     age: '1 yr',
                     health: 'Due soon',
-                    healthColor: Color(0xFFE89B2D),
+                    healthColor: Color(0xFFB9833D),
                     onTap: () {
                       _openPetProfile(context, 'Coco');
                     },
@@ -906,7 +906,7 @@ class _PetRow extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF1A2E28),
+                            color: Color(0xFF183B2D),
                             letterSpacing: -0.3,
                           ),
                           overflow: TextOverflow.ellipsis,
@@ -930,7 +930,7 @@ class _PetRow extends StatelessWidget {
                     '$breed · $age',
                     style: const TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF6B7B77),
+                      color: Color(0xFF748078),
                       fontWeight: FontWeight.w500,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -956,7 +956,7 @@ class _PetRow extends StatelessWidget {
             // -----------------------------------------
             const Icon(
               Icons.chevron_right_rounded,
-              color: Color(0xFFB5C0BD),
+              color: Color(0xFF748078),
               size: 22,
             ),
           ],

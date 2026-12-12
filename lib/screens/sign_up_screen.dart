@@ -135,7 +135,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         child: Container(
           padding: const EdgeInsets.all(28),
           decoration: BoxDecoration(
-            color: const Color(0xB3FFF9F0),
+            color: const Color(0xE8FFFEFA),
             borderRadius: BorderRadius.circular(28),
             border: Border.all(
               color: const Color(0x99FFFFFF),

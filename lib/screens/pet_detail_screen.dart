@@ -11,19 +11,19 @@ class PetProfileScreen extends StatelessWidget {
   const PetProfileScreen({super.key, required this.pet});
 
   // Palette.
-  static const Color cream = Color(0xFFF7F4EF);
-  static const Color darkText = Color(0xFF1A2E28);
-  static const Color greyText = Color(0xFF6B7B77);
-  static const Color mintDeep = Color(0xFF5FA684);
-  static const Color mintLight = Color(0xFFEAF6F0);
-  static const Color amber = Color(0xFFE89B2D);
-  static const Color amberLight = Color(0xFFFFF6E8);
-  static const Color lavender = Color(0xFFF0EBFA);
-  static const Color purpleDeep = Color(0xFF6E56A8);
-  static const Color pink = Color(0xFFF8E5E0);
-  static const Color pinkDeep = Color(0xFFE05B7A);
-  static const Color blueLight = Color(0xFFE4EEF7);
-  static const Color blueDeep = Color(0xFF4F7FA8);
+  static const Color cream = Color(0xFFF6F3EA);
+  static const Color darkText = Color(0xFF183B2D);
+  static const Color greyText = Color(0xFF748078);
+  static const Color mintDeep = Color(0xFF216B4C);
+  static const Color mintLight = Color(0xFFE7F0E8);
+  static const Color amber = Color(0xFFB9833D);
+  static const Color amberLight = Color(0xFFFAF1DD);
+  static const Color lavender = Color(0xFFEEF2EA);
+  static const Color purpleDeep = Color(0xFF567468);
+  static const Color pink = Color(0xFFF6EAE3);
+  static const Color pinkDeep = Color(0xFFB66E55);
+  static const Color blueLight = Color(0xFFE8EFEC);
+  static const Color blueDeep = Color(0xFF58766D);
 
   @override
   Widget build(BuildContext context) {
@@ -385,7 +385,7 @@ class PetProfileScreen extends StatelessWidget {
                     // Divider.
                     Container(
                       height: 1,
-                      color: const Color(0xFFE8E4DD),
+                      color: const Color(0xFFE3E8E0),
                     ),
                     const SizedBox(height: 14),
 
@@ -419,7 +419,7 @@ class PetProfileScreen extends StatelessWidget {
                     // Divider.
                     Container(
                       height: 1,
-                      color: const Color(0xFFE8E4DD),
+                      color: const Color(0xFFE3E8E0),
                     ),
                     const SizedBox(height: 14),
 
