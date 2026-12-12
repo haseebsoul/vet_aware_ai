@@ -142,7 +142,7 @@ class BottomNavBar extends StatelessWidget {
                 ],
               ),
               child: const Icon(
-                Icons.health_and_safety_rounded,
+                Icons.medical_services_rounded,
                 color: Colors.white,
                 size: 22,
               ),
