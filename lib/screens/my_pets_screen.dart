@@ -18,9 +18,9 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
   static const Color greyText = Color(0xFF7A8781);
   static const Color teal = Color(0xFF2BB5A8);
 
-  // Assignment 3 uses an in-memory List. The starter data is copied so each
-  // screen instance can add pets without changing the shared dummy data.
-  late final List<Pet> _pets = List<Pet>.from(dummyPets);
+  // All MyPetsScreen instances use the same app-session List.
+  // This keeps newly added pets available if navigation creates another shell.
+  late final List<Pet> _pets = petCollection;
 
   // Use a typed MaterialPageRoute because AddPetScreen returns a Pet object.
   // The generic result type is important: a named route from MaterialApp's
