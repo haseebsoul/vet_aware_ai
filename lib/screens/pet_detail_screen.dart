@@ -108,7 +108,9 @@ class PetProfileScreen extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             image: DecorationImage(
-                              image: AssetImage(pet.imagePath),
+                              image: pet.imageBytes == null
+                                  ? AssetImage(pet.imagePath)
+                                  : MemoryImage(pet.imageBytes!),
                               fit: BoxFit.cover,
                             ),
                           ),
@@ -150,10 +152,15 @@ class PetProfileScreen extends StatelessWidget {
                       width: double.infinity,
                       child: Hero(
                         tag: 'pet-${pet.name}',
-                        child: Image.asset(
-                          pet.imagePath,
-                          fit: BoxFit.cover,
-                        ),
+                        child: pet.imageBytes == null
+                            ? Image.asset(
+                                pet.imagePath,
+                                fit: BoxFit.cover,
+                              )
+                            : Image.memory(
+                                pet.imageBytes!,
+                                fit: BoxFit.cover,
+                              ),
                       ),
                     ),
 
