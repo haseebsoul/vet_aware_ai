@@ -27,6 +27,15 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      # GitHub's Windows runner image no longer ships the `unzip` command,
+      # which subosito/flutter-action@v2 currently requires on a cold cache.
+      - name: Install unzip for Flutter setup (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install unzip --version=6.0.0.20250209 --yes --no-progress
+          where.exe unzip
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:

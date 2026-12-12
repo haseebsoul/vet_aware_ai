@@ -14,12 +14,20 @@ Captured from PowerShell inside `D:\vet_aware_ai_A3_clean`:
 - Visual Studio doctor warning: Visual Studio/C++ workload not installed.
 - These last two warnings concern Android and Windows desktop toolchains; they do not explain unresolved Flutter UI geometry symbols when analyzing/building the web app.
 
+## Cross-Platform CI Experiment
+
+Windows runner on workflow image `20261207.335` failed before Flutter dependency install or analysis. The setup action downloaded the Flutter archive, then exited with `unzip: command not found` (exit code 127). This is an action/runner bootstrap failure, not an analyzer result.
+
+GitHub Actions Windows runner images removed the `unzip` executable from the Git for Windows distribution. The upstream `subosito/flutter-action` repository has an open PR #409 describing the exact failure and a `tar.exe` extraction fallback. Our project CI avoids depending on that unmerged change by installing a pinned Info-ZIP `unzip` package before invoking the action.
+
+The Linux runner on the same workflow/commit passed dependency installation, Flutter analysis, and all tests; the release web build was still in progress at the time of the log review. Windows analysis remains untested until the setup step succeeds.
+
 ## Existing Project Facts
 
 - Flutter project; `pubspec.yaml` constrains Dart to `^3.13.4`.
 - CI pins Flutter stable `3.47.5`.
-- CI previously passed on Linux for commit `c7e6a8ae373a87e8f736dab150caaf375132b299`: analyzer, all 25 tests, and web release build.
-- The local checkout showed modified generated plugin registrants for Linux/macOS/Windows and a modified `pubspec.lock` after package resolution. They must remain preserved until their diff is understood.
+- The same application revision previously passed on Linux: analyzer, all 25 tests, and the web release build.
+- The local checkout showed modified generated plugin registrants for Linux/macOS/Windows and a modified `pubspec.lock` after package resolution. Preserve these until their diff is understood.
 - The user reported 60 local diagnostics, predominantly undefined `Offset`, `Radius`, and `Size`, plus cascading `invalid_constant` messages.
 
 ## Source Inspection
@@ -32,24 +40,24 @@ The Flutter 3.47.5 source repository confirms that Flutter's painting/basic-type
 
 ## Updated Hypotheses
 
-Because the user has one consistent Flutter/Dart installation and the versions match CI, the earlier PATH-mismatch hypothesis is no longer supported.
+The local PATH and SDK version mismatch hypothesis is ruled out by the user's executable-path and version output.
 
-Remaining hypotheses:
+Remaining hypotheses for the user's local 60 diagnostics:
 1. The local `.dart_tool/package_config.json` resolves Flutter's framework package or SDK library mapping incorrectly.
 2. The local Dart/Flutter analyzer context or SDK platform artifacts are incomplete/inconsistent.
-3. A Windows-specific behavior occurs in the Flutter 3.47.5 toolchain.
-4. A discrepancy exists between local Windows package resolution and the clean CI checkout.
+3. A Windows-specific analyzer behavior exists in Flutter 3.47.5.
+4. A discrepancy exists between local Windows package resolution and the clean Windows CI checkout.
 
-The generated plugin registrant and lockfile modifications are recorded but are not yet shown to cause the specific geometry-type diagnostics.
+The generated plugin registrant and lockfile modifications are recorded but are not yet shown to cause the geometry-type diagnostics.
 
 ## Diagnostic Order
 
-1. Capture the Flutter SDK root and relevant package roots from `.dart_tool/package_config.json`.
-2. Preserve and inspect the generated-file and lockfile diffs.
-3. Run the exact same Flutter 3.47.5 analyze/test/web-build sequence on both `ubuntu-latest` and `windows-latest`.
-4. Compare the same commit SHA and runner logs.
+1. Allow the Windows CI setup bootstrap fix to run.
+2. Compare analyzer/test/build results on Windows and Linux on the same commit.
+3. Capture the local `.dart_tool/package_config.json` Flutter and sky_engine package roots.
+4. Preserve and inspect the generated-file and lockfile diffs.
 5. Make a minimal correction only after the failing layer is identified.
 
 ## Design Decision
 
-No application restructuring or blanket import rewrite is justified by current evidence. If Windows CI passes, focus on local SDK package resolution/artifact state. If Windows CI fails identically, investigate the Flutter 3.47.5 Windows runner/toolchain or framework integration before changing app source.
+No application restructuring or blanket import rewrite is justified by current evidence. If Windows CI passes, focus on local SDK package resolution/artifact state. If Windows CI fails identically after a successful setup, investigate the Flutter 3.47.5 Windows toolchain or framework integration before changing app source.

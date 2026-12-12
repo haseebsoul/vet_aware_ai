@@ -13,15 +13,16 @@
 ## Phase 2 — Cross-platform CI parity
 
 - [x] T005 Extend `.github/workflows/flutter-ci.yml` with Ubuntu and Windows runners using Flutter stable 3.47.5.
-- [ ] T006 Run the same dependency install, analyzer, test and web release build steps on both runners.
-- [ ] T007 Record the exact CI commit SHA and compare Windows versus Linux outcomes.
+- [x] T006 Add a pinned Windows `unzip` bootstrap before `subosito/flutter-action@v2` after the first CI run exposed the GitHub runner image change.
+- [ ] T007 Run dependency installation, analyzer, tests and web release build on both runners.
+- [ ] T008 Record the exact CI commit SHA and compare Windows versus Linux outcomes.
 
 ## Phase 3 — Evidence-backed correction
 
-- [ ] T008 State the confirmed root cause in `research.md`.
-- [ ] T009 Apply only the minimal correction to the proven layer; keep app logic and existing photo paths unchanged.
-- [ ] T010 Re-run the complete Windows and Linux verification set.
-- [ ] T011 Update this task file with results and any remaining local-only steps.
+- [ ] T009 State the confirmed root cause for the user's local analyzer failure in `research.md`.
+- [ ] T010 Apply only the minimal correction to the proven layer; keep app logic and existing photo paths unchanged.
+- [ ] T011 Re-run the complete Windows and Linux verification set.
+- [ ] T012 Update this task file with results and any remaining local-only steps.
 
 ## Review Focus
 
