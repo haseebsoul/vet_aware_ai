@@ -37,7 +37,9 @@ class AppCard extends StatelessWidget {
         borderRadius: borderRadius,
         side: BorderSide(
           color: showBorder ? borderColor : AppColors.transparent,
-          width: selected ? 1.5 : 1,
+          width: selected
+              ? AppMetrics.borderWidthSelected
+              : AppMetrics.borderWidth,
         ),
       ),
       clipBehavior: Clip.antiAlias,
