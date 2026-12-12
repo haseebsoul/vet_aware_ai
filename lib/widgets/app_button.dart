@@ -1,29 +1,66 @@
 import 'package:flutter/material.dart';
 
-// AppButton = our reusable white pill button.
-// Write it once, use it on every screen.
+import '../theme/app_tokens.dart';
+import '../theme/app_typography.dart';
+
+/// Shared Material 3 button used throughout VetAware AI.
+///
+/// The original public constructor is preserved. Its original visual-only
+/// behavior is also retained: it does not introduce a new app action.
 class AppButton extends StatelessWidget {
-  // The text shown inside the button
   final String label;
 
-  const AppButton({super.key, required this.label});
+  const AppButton({
+    super.key,
+    required this.label,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton(
-      // Empty function = the button does nothing yet (Assignment 2 is visual only)
-      onPressed: () {},
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
-        // double.infinity = as wide as the screen allows
-        minimumSize: const Size(double.infinity, 56),
-        // StadiumBorder = fully rounded pill shape
-        shape: const StadiumBorder(),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+    final reduceMotion = AppMotion.shouldReduceMotion(context);
+
+    return Semantics(
+      button: true,
+      label: label,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 1, end: 1),
+        duration: AppMotion.duration(context, AppMotion.fast),
+        builder: (context, scale, child) {
+          return Transform.scale(
+            scale: reduceMotion ? 1 : scale,
+            child: child,
+          );
+        },
+        child: SizedBox(
+          width: double.infinity,
+          height: AppMetrics.buttonHeightLarge,
+          child: FilledButton(
+            onPressed: () {},
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.onPrimary,
+              disabledBackgroundColor: AppColors.disabledSurface,
+              disabledForegroundColor: AppColors.disabledContent,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+                vertical: AppSpacing.md,
+              ),
+              textStyle: AppTypography.labelLarge,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadii.md),
+              ),
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.labelLarge.copyWith(
+                color: AppColors.onPrimary,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
