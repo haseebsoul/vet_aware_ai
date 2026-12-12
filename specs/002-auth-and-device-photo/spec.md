@@ -2,7 +2,7 @@
 
 **Feature Branch**: `002-auth-device-photo`  
 **Created**: 2026-12-12  
-**Status**: Approved for implementation  
+**Status**: Implemented; automated CI passed; one manual browser file-dialog check remains  
 **Input**: User-reported defects after Assignment 3 integration; implement a verifiable sign-up/sign-in flow and an explicit local computer photo picker without adding Assignment 4 persistence.
 
 ## Intent
