@@ -72,8 +72,8 @@ class LoginScreen extends StatelessWidget {
 }
 
 // =====================================================
-// LOGIN SHEET — validates fields before demo navigation.
-// This project does not yet have a real authentication service.
+// LOGIN SHEET — validates fields and checks a session-local demo account.
+// This is not remote or production-grade authentication.
 // =====================================================
 class _LoginSheet extends StatefulWidget {
   const _LoginSheet();
