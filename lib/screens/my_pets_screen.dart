@@ -184,6 +184,7 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
                             breed: pet.breed,
                             age: pet.age,
                             imagePath: pet.imagePath,
+                            imageBytes: pet.imageBytes,
                             isVaccinated: pet.isVaccinated,
                             animationDelay: Duration(
                               milliseconds: index * 85,
