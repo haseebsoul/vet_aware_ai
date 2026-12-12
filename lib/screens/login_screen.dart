@@ -1,5 +1,7 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
+
 import '../theme/app_theme.dart';
 
 // =====================================================
@@ -13,7 +15,6 @@ class LoginScreen extends StatelessWidget {
     return Scaffold(
       body: Stack(
         children: [
-          // LAYER 1: DOG IMAGE
           Positioned.fill(
             child: Transform.scale(
               scale: 1.3,
@@ -23,8 +24,6 @@ class LoginScreen extends StatelessWidget {
               ),
             ),
           ),
-
-          // LAYER 2: CONTINUE BUTTON
           Positioned(
             left: 24,
             right: 24,
@@ -72,10 +71,51 @@ class LoginScreen extends StatelessWidget {
 }
 
 // =====================================================
-// LOGIN SHEET
+// LOGIN SHEET — validates fields before demo navigation.
+// This project does not yet have a real authentication service.
 // =====================================================
-class _LoginSheet extends StatelessWidget {
+class _LoginSheet extends StatefulWidget {
   const _LoginSheet();
+
+  @override
+  State<_LoginSheet> createState() => _LoginSheetState();
+}
+
+class _LoginSheetState extends State<_LoginSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  String? _validateEmail(String? value) {
+    final email = value?.trim() ?? '';
+    if (email.isEmpty) return 'Enter your email.';
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
+      return 'Enter a valid email address.';
+    }
+    return null;
+  }
+
+  String? _validatePassword(String? value) {
+    if (value == null || value.isEmpty) return 'Enter your password.';
+    if (value.length < 8) return 'Password must be at least 8 characters.';
+    return null;
+  }
+
+  void _signIn() {
+    if (!_formKey.currentState!.validate()) return;
+
+    // Demo navigation only: no account is checked or authenticated.
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    navigator.pushReplacementNamed('/home');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -93,145 +133,146 @@ class _LoginSheet extends StatelessWidget {
               color: Color(0xD9FFF9F0),
               borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 44,
-                    height: 5,
-                    margin: const EdgeInsets.only(bottom: 20),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(10),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 5,
+                      margin: const EdgeInsets.only(bottom: 20),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                   ),
-                ),
-
-                const Text(
-                  'Welcome!',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.darkText,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Sign in or Sign up to continue',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: AppTheme.greyText),
-                ),
-                const SizedBox(height: 24),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _socialButton(icon: Icons.g_mobiledata),
-                    const SizedBox(width: 16),
-                    _socialButton(
-                      icon: Icons.facebook,
-                      color: const Color(0xFF1877F2),
+                  const Text(
+                    'Welcome!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.darkText,
                     ),
-                    const SizedBox(width: 16),
-                    _socialButton(icon: Icons.apple),
-                  ],
-                ),
-                const SizedBox(height: 24),
-
-                Row(
-                  children: const [
-                    Expanded(child: Divider(color: AppTheme.lightBorder)),
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 12),
-                      child: Text(
-                        'Or continue with email',
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Sign in or Sign up to continue',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 14, color: AppTheme.greyText),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _socialButton(icon: Icons.g_mobiledata),
+                      const SizedBox(width: 16),
+                      _socialButton(
+                        icon: Icons.facebook,
+                        color: const Color(0xFF1877F2),
+                      ),
+                      const SizedBox(width: 16),
+                      _socialButton(icon: Icons.apple),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: const [
+                      Expanded(child: Divider(color: AppTheme.lightBorder)),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 12),
+                        child: Text(
+                          'Or continue with email',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.greyText,
+                          ),
+                        ),
+                      ),
+                      Expanded(child: Divider(color: AppTheme.lightBorder)),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  _inputField(
+                    hint: 'Email',
+                    icon: Icons.email_outlined,
+                    controller: _emailController,
+                    validator: _validateEmail,
+                    keyboardType: TextInputType.emailAddress,
+                  ),
+                  const SizedBox(height: 14),
+                  _inputField(
+                    hint: 'Password',
+                    icon: Icons.lock_outline,
+                    controller: _passwordController,
+                    validator: _validatePassword,
+                    isPassword: true,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Demo mode: fields are validated locally. No account is verified.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppTheme.greyText,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed: _signIn,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.teal,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Text(
+                        'Sign In',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text(
+                        "Don't have an account? ",
+                        style: TextStyle(
+                          fontSize: 13,
                           color: AppTheme.greyText,
                         ),
                       ),
-                    ),
-                    Expanded(child: Divider(color: AppTheme.lightBorder)),
-                  ],
-                ),
-                const SizedBox(height: 20),
-
-                _inputField(hint: 'Email', icon: Icons.email_outlined),
-                const SizedBox(height: 14),
-                _inputField(
-                  hint: 'Password',
-                  icon: Icons.lock_outline,
-                  isPassword: true,
-                ),
-                const SizedBox(height: 20),
-
-                // 👉 [SPRINT 2 BUG FIX] Capture navigator before popping the sheet
-                SizedBox(
-                  height: 52,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      // 1. Get the navigator while the context is still alive
-                      final NavigatorState navigator = Navigator.of(context);
-                      
-                      // 2. Safely close the modal
-                      navigator.pop(); 
-                      
-                      // 3. Use the saved navigator to go to Home
-                      navigator.pushReplacementNamed('/home');
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.teal,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: const Text(
-                      'Sign In',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // 👉 [SPRINT 2 BUG FIX] Same fix for the Sign Up text link
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      "Don't have an account? ",
-                      style: TextStyle(fontSize: 13, color: AppTheme.greyText),
-                    ),
-                    GestureDetector(
-                      onTap: () {
-                        // 1. Get the navigator
-                        final NavigatorState navigator = Navigator.of(context);
-                        
-                        // 2. Close the sheet
-                        navigator.pop();
-                        
-                        // 3. Navigate to Sign Up
-                        navigator.pushNamed('/signup');
-                      },
-                      child: const Text(
-                        'Sign Up',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: AppTheme.teal,
-                          fontWeight: FontWeight.bold,
+                      GestureDetector(
+                        onTap: () {
+                          final navigator = Navigator.of(context);
+                          navigator.pop();
+                          navigator.pushNamed('/signup');
+                        },
+                        child: const Text(
+                          'Sign Up',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppTheme.teal,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -264,10 +305,17 @@ class _LoginSheet extends StatelessWidget {
   Widget _inputField({
     required String hint,
     required IconData icon,
+    required TextEditingController controller,
+    required String? Function(String?) validator,
+    TextInputType? keyboardType,
     bool isPassword = false,
   }) {
-    return TextField(
+    return TextFormField(
+      controller: controller,
+      keyboardType: keyboardType,
       obscureText: isPassword,
+      validator: validator,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(fontSize: 14, color: AppTheme.greyText),
