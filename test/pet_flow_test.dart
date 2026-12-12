@@ -90,6 +90,27 @@ void main() {
   );
 
   testWidgets(
+    'Back from Add Pet returns to My Pets without changing the collection',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: const MyPetsScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('5 companions'), findsOneWidget);
+      expect(find.text('My Pets'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'Add Pet form validates required fields and age range',
     (WidgetTester tester) async {
       await tester.pumpWidget(
