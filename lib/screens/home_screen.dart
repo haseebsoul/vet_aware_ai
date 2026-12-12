@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../data/dummy_pets.dart';
+
 // =====================================================
 // HOME SCREEN — refined professional design.
 // =====================================================
@@ -657,7 +659,7 @@ class HomeScreen extends StatelessWidget {
                     health: 'Healthy',
                     healthColor: Color(0xFF5FA684),
                     onTap: () {
-                      Navigator.pushNamed(context, '/pet-profile');
+                      _openPetProfile(context, 'Bella');
                     },
                   ),
                   const SizedBox(height: 12),
@@ -669,7 +671,7 @@ class HomeScreen extends StatelessWidget {
                     health: 'Healthy',
                     healthColor: Color(0xFF5FA684),
                     onTap: () {
-                      Navigator.pushNamed(context, '/pet-profile');
+                      _openPetProfile(context, 'Luna');
                     },
                   ),
                   const SizedBox(height: 12),
@@ -681,7 +683,7 @@ class HomeScreen extends StatelessWidget {
                     health: 'Due soon',
                     healthColor: Color(0xFFE89B2D),
                     onTap: () {
-                      Navigator.pushNamed(context, '/pet-profile');
+                      _openPetProfile(context, 'Max');
                     },
                   ),
                   const SizedBox(height: 12),
@@ -693,7 +695,7 @@ class HomeScreen extends StatelessWidget {
                     health: 'Due soon',
                     healthColor: Color(0xFFE89B2D),
                     onTap: () {
-                      Navigator.pushNamed(context, '/pet-profile');
+                      _openPetProfile(context, 'Coco');
                     },
                   ),
                 ],
@@ -702,6 +704,23 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  // Open a Home preview using the corresponding in-memory Pet object.
+  // If a preview item is no longer in the collection, return to My Pets.
+  void _openPetProfile(BuildContext context, String petName) {
+    final matchingPets = petCollection.where((pet) => pet.name == petName);
+
+    if (matchingPets.isEmpty) {
+      onViewAllPets?.call();
+      return;
+    }
+
+    Navigator.pushNamed(
+      context,
+      '/pet-profile',
+      arguments: matchingPets.first,
     );
   }
 
