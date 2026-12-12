@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -8,9 +9,11 @@ import 'package:vet_aware_ai/screens/my_pets_screen.dart';
 import 'package:vet_aware_ai/screens/pet_detail_screen.dart';
 
 void main() {
-  final selectedBytes = Uint8List.fromList(<int>[
-    0xFF, 0xD8, 0xFF, 0xD9,
-  ]);
+  final selectedBytes = Uint8List.fromList(
+    base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pZ8AAAAASUVORK5CYII=',
+    ),
+  );
 
   setUp(() {
     petCollection
