@@ -76,7 +76,10 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Sign Up'));
+    final signUpButton = find.widgetWithText(ElevatedButton, 'Sign Up');
+    await tester.ensureVisible(signUpButton);
+    await tester.pumpAndSettle();
+    await tester.tap(signUpButton);
     await tester.pumpAndSettle();
 
     expect(find.text('Enter your full name.'), findsOneWidget);
@@ -90,7 +93,9 @@ void main() {
     await tester.enterText(fields.at(1), 'student@example.com');
     await tester.enterText(fields.at(2), 'StrongPass123');
     await tester.enterText(fields.at(3), 'DifferentPass123');
-    await tester.tap(find.text('Sign Up'));
+    await tester.ensureVisible(signUpButton);
+    await tester.pumpAndSettle();
+    await tester.tap(signUpButton);
     await tester.pumpAndSettle();
 
     expect(find.text('Passwords do not match.'), findsOneWidget);
