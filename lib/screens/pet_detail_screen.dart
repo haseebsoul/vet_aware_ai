@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../models/pet.dart';
