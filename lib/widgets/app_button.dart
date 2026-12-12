@@ -5,8 +5,7 @@ import '../theme/app_typography.dart';
 
 /// Shared Material 3 button used throughout VetAware AI.
 ///
-/// The original public constructor is preserved. Its original visual-only
-/// behavior is also retained: it does not introduce a new app action.
+/// The original public constructor and visual-only action are preserved.
 class AppButton extends StatelessWidget {
   final String label;
 
@@ -17,50 +16,77 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = AppMotion.shouldReduceMotion(context);
-
-    return Semantics(
-      button: true,
-      label: label,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: 1, end: 1),
-        duration: AppMotion.duration(context, AppMotion.fast),
-        builder: (context, scale, child) {
-          return Transform.scale(
-            scale: reduceMotion ? 1 : scale,
-            child: child,
-          );
-        },
-        child: SizedBox(
-          width: double.infinity,
-          height: AppMetrics.buttonHeightLarge,
-          child: FilledButton(
-            onPressed: () {},
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.onPrimary,
-              disabledBackgroundColor: AppColors.disabledSurface,
-              disabledForegroundColor: AppColors.disabledContent,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.xl,
-                vertical: AppSpacing.md,
-              ),
-              textStyle: AppTypography.labelLarge,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadii.md),
-              ),
+    return SizedBox(
+      width: double.infinity,
+      height: AppMetrics.buttonHeightLarge,
+      child: _PressScale(
+        child: FilledButton(
+          onPressed: () {},
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: AppColors.onPrimary,
+            disabledBackgroundColor: AppColors.disabledSurface,
+            disabledForegroundColor: AppColors.disabledContent,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xl,
+              vertical: AppSpacing.md,
             ),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.labelLarge.copyWith(
-                color: AppColors.onPrimary,
-              ),
+            textStyle: AppTypography.labelLarge,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadii.md),
+            ),
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.labelLarge.copyWith(
+              color: AppColors.onPrimary,
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Adds a restrained press scale without changing the button's callback API.
+class _PressScale extends StatefulWidget {
+  final Widget child;
+
+  const _PressScale({
+    required this.child,
+  });
+
+  @override
+  State<_PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<_PressScale> {
+  bool _pressed = false;
+
+  void _setPressed(bool pressed) {
+    if (AppMotion.shouldReduceMotion(context) || _pressed == pressed) {
+      return;
+    }
+
+    setState(() {
+      _pressed = pressed;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      onPointerDown: (_) => _setPressed(true),
+      onPointerUp: (_) => _setPressed(false),
+      onPointerCancel: (_) => _setPressed(false),
+      child: AnimatedScale(
+        scale: _pressed ? AppMotion.buttonPressedScale : 1,
+        duration: AppMotion.duration(context, AppMotion.fast),
+        curve: AppMotion.standardCurve,
+        child: widget.child,
       ),
     );
   }
