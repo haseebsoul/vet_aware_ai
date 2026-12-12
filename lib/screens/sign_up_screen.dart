@@ -89,7 +89,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     }
 
     // Successful registration creates the session before protected Home opens.
-    Navigator.pushReplacementNamed(context, '/home');
+    Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
   }
 
   @override
