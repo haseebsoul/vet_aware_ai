@@ -82,8 +82,8 @@ class AppNavigationRail extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    'VetAware',
-                    maxLines: 1,
+                    'VetAware AI',
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.labelMedium.copyWith(
                       color: AppColors.ink,
