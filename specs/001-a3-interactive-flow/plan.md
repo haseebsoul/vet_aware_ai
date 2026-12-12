@@ -24,9 +24,9 @@ Complete the existing Assignment 3 flow without replacing the Assignment 2 UI. R
 - Existing architecture and UI are retained: **PASS**.
 - No new package or persistent storage: **PASS**.
 - Existing typed Pet result and setState flow retained: **PASS**.
-- All new route transitions pass required data: **GAP TO FIX** for Home preview rows.
-- In-memory data survives route-created MainShell instances: **GAP TO FIX** because each MyPetsScreen currently copies the seed list into a fresh list.
-- Widget tests and CI verification required: **IN PROGRESS**.
+- All Home and list detail transitions pass the required Pet object: **PASS**.
+- In-memory data survives route-created MainShell instances through the shared app-session collection: **PASS**.
+- Widget tests and CI verification: **PASS** — analyze, all seven widget tests, and release web build succeeded.
 - main branch remains untouched: **PASS**.
 
 ## Repository Findings
@@ -36,8 +36,8 @@ Complete the existing Assignment 3 flow without replacing the Assignment 2 UI. R
 - lib/screens/my_pets_screen.dart already uses StatefulWidget, ListView.builder, PetCard, Navigator result handling, setState, and ScaffoldMessenger.
 - lib/screens/add_pet_screen.dart contains a Stateful bottom-sheet Form with four TextFormField instances, controllers, validators, and Navigator.pop result.
 - lib/screens/pet_detail_screen.dart receives a Pet and has a matching Hero tag with PetCard.
-- lib/screens/home_screen.dart currently opens /pet-profile from four static pet previews without route arguments.
-- lib/screens/my_pets_screen.dart currently copies dummyPets into each screen instance; existing sub-screen bottom navigation can create a new MainShell, which resets that copy.
+- lib/screens/home_screen.dart resolves each static pet preview from the shared collection and passes its Pet as route arguments.
+- lib/screens/my_pets_screen.dart reads the shared app-session collection so route-created MainShell instances display the same Pet objects.
 
 ## Technical Approach
 
