@@ -7,8 +7,15 @@ import 'package:image_picker/image_picker.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../models/pet.dart';
 
+typedef PetImageBytesPicker = Future<Uint8List?> Function();
+
 class AddPetScreen extends StatelessWidget {
-  const AddPetScreen({super.key});
+  final PetImageBytesPicker? pickImageBytes;
+
+  const AddPetScreen({
+    super.key,
+    this.pickImageBytes,
+  });
 
   static const Color cream = Color(0xFFF7F4EF);
   static const Color darkText = Color(0xFF1F2421);
@@ -328,7 +335,7 @@ class AddPetScreen extends StatelessWidget {
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.4),
-      builder: (context) => const _AddPetSheet(),
+      builder: (context) => _AddPetSheet(pickImageBytes: pickImageBytes),
     );
 
     if (newPet != null && context.mounted) {
@@ -342,7 +349,9 @@ class AddPetScreen extends StatelessWidget {
 // =====================================================
 
 class _AddPetSheet extends StatefulWidget {
-  const _AddPetSheet();
+  final PetImageBytesPicker? pickImageBytes;
+
+  const _AddPetSheet({this.pickImageBytes});
 
   @override
   State<_AddPetSheet> createState() => _AddPetSheetState();
@@ -371,17 +380,25 @@ class _AddPetSheetState extends State<_AddPetSheet> {
 
   Future<void> _pickPetImage() async {
     try {
-      final pickedImage = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-        maxWidth: 1600,
-        maxHeight: 1600,
-      );
+      Uint8List? imageBytes;
 
-      // The user may close the file picker without selecting anything.
-      if (pickedImage == null) return;
+      // Tests inject bytes; the real app opens the browser/device image picker.
+      if (widget.pickImageBytes != null) {
+        imageBytes = await widget.pickImageBytes!();
+      } else {
+        final pickedImage = await ImagePicker().pickImage(
+          source: ImageSource.gallery,
+          imageQuality: 85,
+          maxWidth: 1600,
+          maxHeight: 1600,
+        );
 
-      final imageBytes = await pickedImage.readAsBytes();
+        // Closing the file dialog without a selection keeps the form unchanged.
+        if (pickedImage == null) return;
+        imageBytes = await pickedImage.readAsBytes();
+      }
+
+      if (imageBytes == null) return;
       if (imageBytes.isEmpty) {
         throw const FormatException('The selected image is empty.');
       }
@@ -513,84 +530,76 @@ class _AddPetSheetState extends State<_AddPetSheet> {
                       ],
                     ),
                     const SizedBox(height: 24),
-                    InkWell(
-                      onTap: _pickPetImage,
-                      borderRadius: BorderRadius.circular(20),
-                      child: Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              Colors.white.withValues(alpha: 0.95),
-                              Colors.white.withValues(alpha: 0.75),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: teal.withValues(alpha: 0.3),
-                            width: 1.5,
-                          ),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.88),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: teal.withValues(alpha: 0.3),
+                          width: 1.5,
                         ),
-                        child: Row(
-                          children: [
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_selectedImageBytes != null) ...[
                             ClipRRect(
                               borderRadius: BorderRadius.circular(14),
-                              child: _selectedImageBytes == null
-                                  ? Container(
-                                      width: 64,
-                                      height: 64,
-                                      color: teal.withValues(alpha: 0.12),
-                                      child: const Icon(
-                                        Icons.add_a_photo_outlined,
-                                        color: teal,
-                                        size: 30,
-                                      ),
-                                    )
-                                  : Image.memory(
-                                      _selectedImageBytes!,
-                                      width: 64,
-                                      height: 64,
-                                      fit: BoxFit.cover,
+                              child: Image.memory(
+                                _selectedImageBytes!,
+                                height: 150,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Container(
+                                    height: 100,
+                                    color: teal.withValues(alpha: 0.12),
+                                    alignment: Alignment.center,
+                                    child: const Icon(
+                                      Icons.broken_image_outlined,
+                                      color: teal,
+                                      size: 34,
                                     ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _selectedImageBytes == null
-                                        ? 'Choose a pet photo'
-                                        : 'Pet photo selected',
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: darkText,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    _selectedImageBytes == null
-                                        ? 'Select an image from your device.'
-                                        : 'Tap to choose a different image.',
-                                    style: const TextStyle(
-                                      fontSize: 11.5,
-                                      color: greyText,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
+                                  );
+                                },
                               ),
                             ),
-                            const Icon(
-                              Icons.upload_rounded,
-                              color: teal,
-                              size: 22,
-                            ),
+                            const SizedBox(height: 12),
                           ],
-                        ),
+                          OutlinedButton.icon(
+                            onPressed: _pickPetImage,
+                            icon: const Icon(Icons.computer_rounded),
+                            label: Text(
+                              _selectedImageBytes == null
+                                  ? 'Choose photo from computer'
+                                  : 'Change photo',
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: teal,
+                              side: BorderSide(
+                                color: teal.withValues(alpha: 0.7),
+                              ),
+                              minimumSize: const Size.fromHeight(48),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            _selectedImageBytes == null
+                                ? 'Select a JPG or PNG image from your device (maximum 8 MB).'
+                                : 'Photo selected — tap to change',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: greyText,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 22),
