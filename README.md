@@ -1,17 +1,52 @@
-# vet_aware_ai
+# VetAware AI
 
-A new Flutter project.
+VetAware AI is a Flutter application for pet owners. This project currently implements the interactive in-memory application flow required for CSC303 Assignment 3.
 
-## Getting Started
+## Assignment 3 features
 
-This project is a starting point for a Flutter application.
+- **Pet entity:** A Dart `Pet` model represents each pet.
+- **In-memory data:** `dummyPets` provides five starter Pet objects. The app uses a `List<Pet>`; Firebase and other remote storage are not required for Assignment 3.
+- **Pet list:** My Pets displays the entities with `ListView.builder` and the reusable `PetCard` widget.
+- **Pet details:** Selecting a card sends that Pet object to the Pet Profile screen.
+- **Add Pet form:** The form uses `Form`, `TextFormField`, and `TextEditingController`. It validates the pet name, breed, and age (0–30).
+- **Return data:** Saving the form returns a new Pet with `Navigator.pop(context, pet)`. The list screen receives it and updates the list with `setState`.
+- **Feedback:** A SnackBar confirms that a pet was added.
+- **Navigation:** The app includes Welcome, Login, Sign Up, Home, My Pets, Check, Learn, Profile, Add Pet, and Pet Profile screens. The five main sections use a shared bottom navigation bar.
+- **Bonus:** A Hero animation connects a pet's list image to its detail image.
 
-A few resources to get you started if this is your first Flutter project:
+> Assignment 3 data is kept in memory. Newly added pets are not retained after the app is restarted; persistent storage can be introduced in a later assignment.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Run the application
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Install Flutter, then run these commands from the project root:
+
+```powershell
+flutter pub get
+flutter run
+```
+
+To run in Chrome:
+
+```powershell
+flutter run -d chrome
+```
+
+## Verify the project
+
+```powershell
+flutter analyze
+flutter test
+flutter build web --release
+```
+
+The GitHub Actions workflow in `.github/workflows/flutter-ci.yml` runs the analyzer, widget tests, and a release web build on pushes and pull requests to `main` or `assignment-3-work`.
+
+## Suggested Assignment 3 demonstration
+
+1. Launch the app and navigate to **My Pets**.
+2. Show the five starter pets.
+3. Open a pet and show its detail screen, then navigate back.
+4. Open **Add Pet** and demonstrate the required-field and age validation.
+5. Enter a valid pet and save it.
+6. Show the updated list count, the new pet card, and the success SnackBar.
+7. Open the newly added pet, show its details and Hero transition, then return to the updated list.
