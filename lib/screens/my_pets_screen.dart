@@ -1,17 +1,52 @@
-import 'dart:ui';
- 
 import 'package:flutter/material.dart';
 
 import '../data/dummy_pets.dart';
+import '../models/pet.dart';
 import '../widgets/pet_card.dart';
 
-class MyPetsScreen extends StatelessWidget {
+class MyPetsScreen extends StatefulWidget {
   const MyPetsScreen({super.key});
 
+  @override
+  State<MyPetsScreen> createState() => _MyPetsScreenState();
+}
+
+class _MyPetsScreenState extends State<MyPetsScreen> {
   static const Color cream = Color(0xFFF7F4EF);
   static const Color darkText = Color(0xFF1A2E28);
   static const Color greyText = Color(0xFF7A8781);
   static const Color teal = Color(0xFF2BB5A8);
+
+  // The list is kept in memory for this assignment (no Firebase required).
+  late final List<Pet> _pets = List<Pet>.from(dummyPets);
+
+  Future<void> _openAddPet() async {
+    final newPet = await Navigator.pushNamed<Pet>(context, '/add-pet');
+
+    if (!mounted || newPet == null) return;
+
+    setState(() {
+      _pets.add(newPet);
+    });
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${newPet.name} was added to your pets.'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: teal,
+        ),
+      );
+  }
+
+  void _openPetDetails(Pet pet) {
+    Navigator.pushNamed(
+      context,
+      '/pet-profile',
+      arguments: pet,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,10 +56,6 @@ class MyPetsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // =====================================
-            // HEADER
-            // =====================================
-
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 24, 22, 12),
               child: TweenAnimationBuilder<double>(
@@ -65,8 +96,6 @@ class MyPetsScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 9),
-
-                          // PET COUNT
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -77,7 +106,7 @@ class MyPetsScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
-                              '${dummyPets.length} companions',
+                              '${_pets.length} companions',
                               style: const TextStyle(
                                 color: teal,
                                 fontSize: 10.5,
@@ -88,8 +117,6 @@ class MyPetsScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-
-                    // ADD PET BUTTON
                     Material(
                       color: teal,
                       elevation: 4,
@@ -97,9 +124,7 @@ class MyPetsScreen extends StatelessWidget {
                       shape: const CircleBorder(),
                       child: InkWell(
                         customBorder: const CircleBorder(),
-                        onTap: () {
-                          Navigator.pushNamed(context, '/add-pet');
-                        },
+                        onTap: _openAddPet,
                         child: const SizedBox(
                           width: 48,
                           height: 48,
@@ -115,24 +140,14 @@ class MyPetsScreen extends StatelessWidget {
                 ),
               ),
             ),
-
             const SizedBox(height: 8),
-
-            // =====================================
-            // PET LIST
-            // =====================================
-
             Expanded(
-              child: dummyPets.isEmpty
+              child: _pets.isEmpty
                   ? const Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            Icons.pets_rounded,
-                            color: teal,
-                            size: 48,
-                          ),
+                          Icon(Icons.pets_rounded, color: teal, size: 48),
                           SizedBox(height: 12),
                           Text(
                             'No pets added yet.',
@@ -145,43 +160,26 @@ class MyPetsScreen extends StatelessWidget {
                         ],
                       ),
                     )
-                  : ListView.separated(
+                  : ListView.builder(
                       physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(
-                        20,
-                        10,
-                        20,
-                        28,
-                      ),
-                      itemCount: dummyPets.length,
-
-                      separatorBuilder: (context, index) {
-                        return const SizedBox(height: 13);
-                      },
-
+                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+                      itemCount: _pets.length,
                       itemBuilder: (context, index) {
-                        final pet = dummyPets[index];
-
-                        return PetCard(
-                          key: ValueKey(pet.name),
-                          name: pet.name,
-                          breed: pet.breed,
-                          age: pet.age,
-                          imagePath: pet.imagePath,
-                          isVaccinated: pet.isVaccinated,
-
-                          // Stagger the entrance of each card.
-                          animationDelay: Duration(
-                            milliseconds: index * 85,
+                        final pet = _pets[index];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 13),
+                          child: PetCard(
+                            key: ValueKey('${pet.name}-$index'),
+                            name: pet.name,
+                            breed: pet.breed,
+                            age: pet.age,
+                            imagePath: pet.imagePath,
+                            isVaccinated: pet.isVaccinated,
+                            animationDelay: Duration(
+                              milliseconds: index * 85,
+                            ),
+                            onTap: () => _openPetDetails(pet),
                           ),
-
-                          // Keep the existing pet-profile route.
-                          onTap: () {
-                            Navigator.pushNamed(
-                              context,
-                              '/pet-profile',
-                            );
-                          },
                         );
                       },
                     ),
