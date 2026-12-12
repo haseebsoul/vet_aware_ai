@@ -1,4 +1,6 @@
 
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 // =====================================================
@@ -11,6 +13,7 @@ class PetCard extends StatefulWidget {
   final String breed;
   final int age;
   final String imagePath;
+  final Uint8List? imageBytes;
   final bool isVaccinated;
 
   final VoidCallback? onTap;
@@ -22,6 +25,7 @@ class PetCard extends StatefulWidget {
     required this.breed,
     required this.age,
     required this.imagePath,
+    this.imageBytes,
     required this.isVaccinated,
     this.onTap,
     this.animationDelay = Duration.zero,
@@ -153,24 +157,23 @@ class _PetCardState extends State<PetCard>
                 tag: 'pet-${widget.name}',
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
-                  child: Image.asset(
-                    widget.imagePath,
-                    width: 76,
-                    height: 76,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        width: 76,
-                        height: 76,
-                        color: const Color(0xFFE5F3EC),
-                        child: const Icon(
-                          Icons.pets_rounded,
-                          color: teal,
-                          size: 32,
+                  child: widget.imageBytes != null
+                      ? Image.memory(
+                          widget.imageBytes!,
+                          width: 76,
+                          height: 76,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              _imageFallback(),
+                        )
+                      : Image.asset(
+                          widget.imagePath,
+                          width: 76,
+                          height: 76,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              _imageFallback(),
                         ),
-                      );
-                    },
-                  ),
                 ),
               ),
 
@@ -281,6 +284,20 @@ class _PetCardState extends State<PetCard>
             ],
           ),
         ),
+      ),
+    );
+  }
+
+
+  Widget _imageFallback() {
+    return Container(
+      width: 76,
+      height: 76,
+      color: const Color(0xFFE5F3EC),
+      child: const Icon(
+        Icons.pets_rounded,
+        color: teal,
+        size: 32,
       ),
     );
   }
