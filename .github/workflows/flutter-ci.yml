@@ -14,10 +14,27 @@ on:
 
 jobs:
   analyze-test-build:
-    runs-on: ubuntu-latest
+    name: Analyze, test and build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      # GitHub's Windows runner image no longer ships the `unzip` command,
+      # which subosito/flutter-action@v2 currently requires on a cold cache.
+      - name: Install unzip for Flutter setup (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install unzip --version=6.0.0.20250209 --yes --no-progress
+          where.exe unzip
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -25,6 +42,11 @@ jobs:
           flutter-version: '3.47.5'
           channel: stable
           cache: true
+
+      - name: Record Flutter and Dart versions
+        run: |
+          flutter --version
+          dart --version
 
       - name: Install dependencies
         run: flutter pub get
