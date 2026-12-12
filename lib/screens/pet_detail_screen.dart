@@ -190,7 +190,7 @@ class PetProfileScreen extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment:
                                   CrossAxisAlignment.start,
-                              children: const [
+                              children: [
                                 Text(
                                   pet.name,
                                   style: TextStyle(
@@ -310,7 +310,7 @@ class PetProfileScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Row(
-                            children: const [
+                            children: [
                               Text(
                                 'Up to Date',
                                 style: TextStyle(
@@ -344,7 +344,7 @@ class PetProfileScreen extends StatelessWidget {
                     // Progress.
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: const [
+                      children: [
                         Text(
                           '2 of 3 vaccines completed',
                           style: TextStyle(
@@ -542,7 +542,7 @@ class PetProfileScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
+                      children: [
                         Icon(
                           Icons.notes_rounded,
                           color: amber,
