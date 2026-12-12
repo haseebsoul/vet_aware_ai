@@ -41,3 +41,9 @@ MyPetsScreen currently uses List<Pet>.from(dummyPets). MainShell route aliases c
 - The existing CI workflow pins Flutter stable 3.47.5.
 - The current baseline CI run succeeded for analyze, tests, and a web release build.
 - No package upgrade is needed for this feature.
+
+## Resolution
+
+- The Home preview route defect is resolved: each preview finds and forwards its Pet object.
+- The per-screen list-copy issue is resolved: MyPetsScreen now reads the single app-session petCollection.
+- GitHub Actions run 49011207614 on commit 1238afb3a9d463dcbaba8f0b1c791d2f36985f63 passed analyze (no issues), all seven widget tests, and the web release build.
