@@ -150,28 +150,28 @@ class _PetCardState extends State<PetCard>
               // PET IMAGE
               // =====================================
 
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-
-                child: Image.asset(
-                  widget.imagePath,
-                  width: 76,
-                  height: 76,
-                  fit: BoxFit.cover,
-
-                  // Image fallback if an asset cannot load.
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      width: 76,
-                      height: 76,
-                      color: const Color(0xFFE5F3EC),
-                      child: const Icon(
-                        Icons.pets_rounded,
-                        color: teal,
-                        size: 32,
-                      ),
-                    );
-                  },
+              Hero(
+                tag: 'pet-${widget.name}',
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.asset(
+                    widget.imagePath,
+                    width: 76,
+                    height: 76,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        width: 76,
+                        height: 76,
+                        color: const Color(0xFFE5F3EC),
+                        child: const Icon(
+                          Icons.pets_rounded,
+                          color: teal,
+                          size: 32,
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
 
