@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_tokens.dart';
+import '../widgets/app_navigation_rail.dart';
+import '../widgets/bottom_nav_bar.dart';
+import 'check_screen.dart';
 import 'home_screen.dart';
 import 'my_pets_screen.dart';
-import 'check_screen.dart';
 import 'pet_care_awareness_screen.dart';
 import 'profile_screen.dart';
-import '../widgets/bottom_nav_bar.dart';
 
-// MainShell manages the five main navigation tabs.
+/// Owns the selected section for both compact and wide navigation layouts.
 class MainShell extends StatefulWidget {
   final int initialIndex;
 
@@ -26,12 +28,9 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
-
-    // Select the tab requested by the route.
     _currentIndex = widget.initialIndex;
   }
 
-  // Change the selected tab.
   void _selectTab(int index) {
     if (_currentIndex == index) {
       return;
@@ -44,36 +43,47 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: [
-          // 0 — Home
-          HomeScreen(
-            onViewAllPets: () {
-              _selectTab(1);
-            },
+    final pages = <Widget>[
+      HomeScreen(
+        onViewAllPets: () {
+          _selectTab(1);
+        },
+      ),
+      const MyPetsScreen(),
+      const CheckScreen(),
+      const PetCareAwarenessScreen(),
+      const ProfileScreen(),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final useRail =
+            constraints.maxWidth >= AppMetrics.navigationRailBreakpoint;
+
+        return Scaffold(
+          body: Row(
+            children: [
+              if (useRail)
+                AppNavigationRail(
+                  selectedIndex: _currentIndex,
+                  onDestinationSelected: _selectTab,
+                ),
+              Expanded(
+                child: IndexedStack(
+                  index: _currentIndex,
+                  children: pages,
+                ),
+              ),
+            ],
           ),
-
-          // 1 — My Pets
-          const MyPetsScreen(),
-
-          // 2 — Health Check
-          const CheckScreen(),
-
-          // 3 — Learn
-          const PetCareAwarenessScreen(),
-
-          // 4 — Profile
-          const ProfileScreen(),
-        ],
-      ),
-
-      // One shared navigation bar for these five screens.
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: _currentIndex,
-        onTabSelected: _selectTab,
-      ),
+          bottomNavigationBar: useRail
+              ? null
+              : BottomNavBar(
+                  currentIndex: _currentIndex,
+                  onTabSelected: _selectTab,
+                ),
+        );
+      },
     );
   }
 }
