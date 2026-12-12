@@ -1,12 +1,15 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../widgets/bottom_nav_bar.dart';
+import '../models/pet.dart';
 
 // =====================================================
 // PET PROFILE SCREEN — polished, no bugs.
 // =====================================================
 class PetProfileScreen extends StatelessWidget {
-  const PetProfileScreen({super.key});
+  final Pet pet;
+
+  const PetProfileScreen({super.key, required this.pet});
 
   // Palette.
   static const Color cream = Color(0xFFF7F4EF);
@@ -60,10 +63,16 @@ class PetProfileScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: const Icon(
-                      Icons.arrow_back_rounded,
-                      color: darkText,
-                      size: 20,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => Navigator.pop(context),
+                      child: const SizedBox.expand(
+                        child: Icon(
+                          Icons.arrow_back_rounded,
+                          color: darkText,
+                          size: 20,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -101,7 +110,7 @@ class PetProfileScreen extends StatelessWidget {
                             shape: BoxShape.circle,
                             image: const DecorationImage(
                               image: AssetImage(
-                                'assets/images/luna_cat.jpg',
+                                '${pet.imagePath}',
                               ),
                               fit: BoxFit.cover,
                             ),
@@ -109,7 +118,7 @@ class PetProfileScreen extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         const Text(
-                          'Luna',
+                          pet.name,
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
@@ -142,9 +151,12 @@ class PetProfileScreen extends StatelessWidget {
                     SizedBox(
                       height: 260,
                       width: double.infinity,
-                      child: Image.asset(
-                        'assets/images/luna_cat.jpg',
-                        fit: BoxFit.cover,
+                      child: Hero(
+                        tag: 'pet-${pet.name}',
+                        child: Image.asset(
+                          pet.imagePath,
+                          fit: BoxFit.cover,
+                        ),
                       ),
                     ),
 
@@ -182,7 +194,7 @@ class PetProfileScreen extends StatelessWidget {
                                   CrossAxisAlignment.start,
                               children: const [
                                 Text(
-                                  'Luna',
+                                  pet.name,
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 26,
@@ -198,7 +210,7 @@ class PetProfileScreen extends StatelessWidget {
                                 ),
                                 SizedBox(height: 2),
                                 Text(
-                                  'Persian Cat',
+                                  pet.breed,
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 12.5,
@@ -246,7 +258,7 @@ class PetProfileScreen extends StatelessWidget {
                 children: [
                   _infoChip('Gender', 'Female', mintLight, mintDeep),
                   const SizedBox(width: 10),
-                  _infoChip('Age', '2 years', lavender, purpleDeep),
+                  _infoChip('Age', pet.age == 1 ? '1 year' : '${pet.age} years', lavender, purpleDeep),
                   const SizedBox(width: 10),
                   _infoChip('Weight', '4.2 kg', pink, pinkDeep),
                 ],
@@ -552,10 +564,9 @@ class PetProfileScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     const Text(
-                      'Luna is very friendly and loves to play with '
-                      'feather toys. She is a picky eater — prefers '
-                      'wet food over dry. Gets nervous around strangers '
-                      'but warms up quickly.',
+                      '${pet.name} is a ${pet.breed.toLowerCase()} and is part of your family. '
+                      'Keep this profile updated with important health '
+                      'information and care notes.',
                       style: TextStyle(
                         fontSize: 12.5,
                         color: greyText,
