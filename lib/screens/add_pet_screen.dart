@@ -374,6 +374,7 @@ class _AddPetSheetState extends State<_AddPetSheet> {
       age: int.parse(_ageController.text.trim()),
       imagePath: 'assets/images/pet_care_hero.png',
       isVaccinated: false,
+      notes: _notesController.text.trim(),
     );
 
     // Return the newly created entity to AddPetScreen.
