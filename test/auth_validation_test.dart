@@ -14,7 +14,10 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Sign In'));
+    final signInButton = find.widgetWithText(ElevatedButton, 'Sign In');
+    await tester.ensureVisible(signInButton);
+    await tester.pumpAndSettle();
+    await tester.tap(signInButton);
     await tester.pumpAndSettle();
 
     expect(find.text('Enter your email.'), findsOneWidget);
@@ -24,7 +27,9 @@ void main() {
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'not-an-email');
     await tester.enterText(fields.at(1), 'short');
-    await tester.tap(find.text('Sign In'));
+    await tester.ensureVisible(signInButton);
+    await tester.pumpAndSettle();
+    await tester.tap(signInButton);
     await tester.pumpAndSettle();
 
     expect(find.text('Enter a valid email address.'), findsOneWidget);
