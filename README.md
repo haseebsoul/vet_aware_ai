@@ -5,9 +5,9 @@ VetAware AI is a Flutter application for pet owners. This project currently impl
 ## Assignment 3 features
 
 - **Pet entity:** A Dart `Pet` model represents each pet.
-- **In-memory data:** `dummyPets` provides five starter Pet objects. The app uses a `List<Pet>`; Firebase and other remote storage are not required for Assignment 3.
+- **In-memory data:** `dummyPets` provides five starter Pet objects. A shared app-session `petCollection` keeps added pets available while navigating between screens. Data resets when the app process restarts; Firebase and remote storage are not required for Assignment 3.
 - **Pet list:** My Pets displays the entities with `ListView.builder` and the reusable `PetCard` widget.
-- **Pet details:** Selecting a card sends that Pet object to the Pet Profile screen.
+- **Pet details:** Selecting a My Pets card or one of the Home pet previews sends the matching Pet object to the Pet Profile screen.
 - **Add Pet form:** The form uses `Form`, `TextFormField`, and `TextEditingController`. It validates the pet name, breed, and age (0–30).
 - **Return data:** Saving the form returns a new Pet with `Navigator.pop(context, pet)`. The list screen receives it and updates the list with `setState`.
 - **Feedback:** A SnackBar confirms that a pet was added.
@@ -39,7 +39,7 @@ flutter test
 flutter build web --release
 ```
 
-The GitHub Actions workflow in `.github/workflows/flutter-ci.yml` runs the analyzer, widget tests, and a release web build on pushes and pull requests to `main` or `assignment-3-work`.
+The GitHub Actions workflow in `.github/workflows/flutter-ci.yml` runs the analyzer, widget tests, and a release web build on pushes to `main`, `assignment-3-work`, and the Assignment 3 feature branch, plus pull requests targeting `main` or `assignment-3-work`. The widget tests cover the add/detail/back flow, form validation, Home preview routing, all five bottom tabs, and in-memory collection continuity.
 
 ## Suggested Assignment 3 demonstration
 
@@ -50,3 +50,4 @@ The GitHub Actions workflow in `.github/workflows/flutter-ci.yml` runs the analy
 5. Enter a valid pet and save it.
 6. Show the updated list count, the new pet card, and the success SnackBar.
 7. Open the newly added pet, show its details and Hero transition, then return to the updated list.
+8. From Home, tap a pet preview and show that the matching Pet Profile opens.
