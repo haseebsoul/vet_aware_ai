@@ -26,6 +26,22 @@
 - UI/theme changes are unnecessary. Login validation is unnecessary because the Hero bonus is already implemented.
 - Baseline CI was green on the inspected HEAD, but baseline widget coverage did not exercise Home preview navigation or collection continuity across shell instances.
 
+## Final Implementation and Verification
+
+- Home preview callbacks now resolve the matching Pet from the shared collection and pass it through route arguments. A missing preview item falls back to the My Pets tab instead of opening a route with null arguments.
+- MyPetsScreen instances now read one app-session collection initialized from the five starter objects. The existing add-result setState and SnackBar flow is unchanged.
+- Added regression coverage for Home-to-detail routing, all five main tabs, collection continuity when navigation creates a new MainShell, and Add Pet back navigation.
+- Existing add, validation, details, Hero, and updated-list coverage remains in place.
+
+## CI Verification
+
+- **Commit**: 1238afb3a9d463dcbaba8f0b1c791d2f36985f63
+- **Workflow run**: 49011207614 (Flutter CI, run 15)
+- **Flutter version**: 3.47.5 stable
+- **flutter analyze**: No issues found.
+- **flutter test --reporter expanded**: All 7 tests passed.
+- **flutter build web --release**: Built build/web successfully.
+
 ## Analysis Verdict
 
-**Not yet converged.** The rubric's main implementation is present, but two integration defects and their regression tests remain. Proceed with the scoped tasks only.
+**Converged for the Assignment 3 application scope.** The two integration defects identified during the baseline audit are fixed, the assignment's required flows are covered by widget tests, and the full CI analyze/test/build workflow passed. Manual device demonstration and the final submission tag/ZIP remain release activities.
