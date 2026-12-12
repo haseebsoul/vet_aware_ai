@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vet_aware_ai/data/dummy_pets.dart';
 import 'package:vet_aware_ai/models/pet.dart';
 import 'package:vet_aware_ai/screens/add_pet_screen.dart';
 import 'package:vet_aware_ai/screens/my_pets_screen.dart';
 import 'package:vet_aware_ai/screens/pet_detail_screen.dart';
 
 void main() {
+  // Keep every widget test independent while the app uses a shared List.
+  setUp(() {
+    petCollection
+      ..clear()
+      ..addAll(dummyPets);
+  });
   testWidgets(
     'Add Pet returns a Pet, updates the list, and opens its detail screen',
     (WidgetTester tester) async {
