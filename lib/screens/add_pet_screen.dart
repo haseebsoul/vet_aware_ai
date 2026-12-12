@@ -1,6 +1,9 @@
 
+import 'dart:typed_data';
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../models/pet.dart';
 
@@ -355,6 +358,7 @@ class _AddPetSheetState extends State<_AddPetSheet> {
   final _breedController = TextEditingController();
   final _ageController = TextEditingController();
   final _notesController = TextEditingController();
+  Uint8List? _selectedImageBytes;
 
   @override
   void dispose() {
@@ -365,6 +369,44 @@ class _AddPetSheetState extends State<_AddPetSheet> {
     super.dispose();
   }
 
+  Future<void> _pickPetImage() async {
+    try {
+      final pickedImage = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1600,
+        maxHeight: 1600,
+      );
+
+      // The user may close the file picker without selecting anything.
+      if (pickedImage == null) return;
+
+      final imageBytes = await pickedImage.readAsBytes();
+      if (imageBytes.isEmpty) {
+        throw const FormatException('The selected image is empty.');
+      }
+
+      // Keep in-memory image data reasonable for this demo application.
+      if (imageBytes.lengthInBytes > 8 * 1024 * 1024) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Choose an image smaller than 8 MB.'),
+          ),
+        );
+        return;
+      }
+
+      if (!mounted) return;
+      setState(() => _selectedImageBytes = imageBytes);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not select that image: $error')),
+      );
+    }
+  }
+
   void _savePet() {
     if (!_formKey.currentState!.validate()) return;
 
@@ -373,6 +415,7 @@ class _AddPetSheetState extends State<_AddPetSheet> {
       breed: _breedController.text.trim(),
       age: int.parse(_ageController.text.trim()),
       imagePath: 'assets/images/pet_care_hero.png',
+      imageBytes: _selectedImageBytes,
       isVaccinated: false,
       notes: _notesController.text.trim(),
     );
@@ -470,38 +513,84 @@ class _AddPetSheetState extends State<_AddPetSheet> {
                       ],
                     ),
                     const SizedBox(height: 24),
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            Colors.white.withValues(alpha: 0.95),
-                            Colors.white.withValues(alpha: 0.75),
-                          ],
+                    InkWell(
+                      onTap: _pickPetImage,
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Colors.white.withValues(alpha: 0.95),
+                              Colors.white.withValues(alpha: 0.75),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: teal.withValues(alpha: 0.3),
+                            width: 1.5,
+                          ),
                         ),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: teal.withValues(alpha: 0.3),
-                          width: 1.5,
-                        ),
-                      ),
-                      child: const Row(
-                        children: [
-                          Icon(Icons.add_a_photo_outlined, color: teal, size: 30),
-                          SizedBox(width: 14),
-                          Expanded(
-                            child: Text(
-                              'Your pet will use a default photo for now.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: greyText,
-                                fontWeight: FontWeight.w500,
+                        child: Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: _selectedImageBytes == null
+                                  ? Container(
+                                      width: 64,
+                                      height: 64,
+                                      color: teal.withValues(alpha: 0.12),
+                                      child: const Icon(
+                                        Icons.add_a_photo_outlined,
+                                        color: teal,
+                                        size: 30,
+                                      ),
+                                    )
+                                  : Image.memory(
+                                      _selectedImageBytes!,
+                                      width: 64,
+                                      height: 64,
+                                      fit: BoxFit.cover,
+                                    ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _selectedImageBytes == null
+                                        ? 'Choose a pet photo'
+                                        : 'Pet photo selected',
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: darkText,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _selectedImageBytes == null
+                                        ? 'Select an image from your device.'
+                                        : 'Tap to choose a different image.',
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      color: greyText,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                        ],
+                            const Icon(
+                              Icons.upload_rounded,
+                              color: teal,
+                              size: 22,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 22),
