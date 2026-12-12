@@ -53,7 +53,7 @@ class AppTextField extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadii.md),
             borderSide: const BorderSide(
               color: AppColors.primary,
-              width: 1.6,
+              width: AppMetrics.borderWidthFocused,
             ),
           ),
         ),
