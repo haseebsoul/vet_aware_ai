@@ -1,34 +1,34 @@
-# Quickstart: Capture the Windows Flutter Environment
+# Quickstart: Inspect the Windows Flutter Package Resolution
 
-Run this block from the existing project directory. It is read-only and does not clean, reset, upgrade, or delete project files.
+The user's first diagnostic run has already confirmed a single Flutter/Dart installation at `D:\flutter_windows_3.47.5-stable\flutter`, Flutter 3.47.5, Dart 3.13.4, and a working Chrome/web installation.
+
+Run this next block from the existing project folder. It is read-only and does not delete or reset files.
 
 ```powershell
 cd D:\vet_aware_ai_A3_clean
 
-Write-Host "`n=== Flutter commands found ==="
-Get-Command flutter -All | Format-Table CommandType, Source, Definition -AutoSize
-where.exe flutter
+Write-Host "`n=== Flutter package mapping ==="
+$packageConfig = Get-Content .dart_tool\package_config.json -Raw | ConvertFrom-Json
+$packageConfig.packages |
+    Where-Object { $_.name -in @('flutter', 'flutter_test', 'sky_engine') } |
+    Select-Object name, rootUri, packageUri
 
-Write-Host "`n=== Dart commands found ==="
-Get-Command dart -All | Format-Table CommandType, Source, Definition -AutoSize
-where.exe dart
+Write-Host "`n=== Flutter SDK public geometry exports ==="
+$flutterRoot = 'D:\flutter_windows_3.47.5-stable\flutter'
+Select-String -Path "$flutterRoot\packages\flutter\lib\src\painting\basic_types.dart" `
+    -Pattern 'export ''dart:ui''|Offset|Radius|Size' |
+    Select-Object -First 12
 
-Write-Host "`n=== Active versions ==="
-flutter --version
-dart --version
-
-Write-Host "`n=== Flutter doctor ==="
-flutter doctor -v
-
-Write-Host "`n=== Package config Flutter SDK reference ==="
-if (Test-Path .dart_tool\package_config.json) {
-    Select-String -Path .dart_tool\package_config.json -Pattern '"name": "flutter"|"rootUri"|"name": "flutter_test"' -Context 0,1
-} else {
-    Write-Host "No .dart_tool/package_config.json was found."
-}
-
-Write-Host "`n=== Current local changes (preserve these) ==="
+Write-Host "`n=== Preserve and inspect current local modifications ==="
 git status --short
+git diff -- pubspec.lock
+git diff -- linux/flutter/generated_plugin_registrant.cc
+git diff -- linux/flutter/generated_plugin_registrant.h
+git diff -- linux/flutter/generated_plugins.cmake
+git diff -- macos/Flutter/GeneratedPluginRegistrant.swift
+git diff -- windows/flutter/generated_plugin_registrant.cc
+git diff -- windows/flutter/generated_plugin_registrant.h
+git diff -- windows/flutter/generated_plugins.cmake
 ```
 
-Return the complete output. Do not run `flutter clean`, `flutter upgrade`, `git reset`, `git checkout --`, or delete `.dart_tool` before capturing it. The generated registrant and lockfile changes shown by the earlier `git status` are intentionally being preserved until their cause is known.
+Do not run `flutter clean`, `flutter upgrade`, `git reset`, `git checkout --`, or delete `.dart_tool` before the outputs are captured. Keep the generated registrants and lockfile intact.

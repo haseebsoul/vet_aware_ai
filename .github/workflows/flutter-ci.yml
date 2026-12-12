@@ -14,7 +14,15 @@ on:
 
 jobs:
   analyze-test-build:
-    runs-on: ubuntu-latest
+    name: Analyze, test and build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -25,6 +33,11 @@ jobs:
           flutter-version: '3.47.5'
           channel: stable
           cache: true
+
+      - name: Record Flutter and Dart versions
+        run: |
+          flutter --version
+          dart --version
 
       - name: Install dependencies
         run: flutter pub get

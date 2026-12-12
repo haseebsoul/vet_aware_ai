@@ -5,14 +5,14 @@
 
 ## Phase 1 — Local evidence
 
-- [ ] T001 Capture all Flutter/Dart executable paths in PowerShell using `Get-Command flutter -All`, `Get-Command dart -All`, `where.exe flutter`, and `where.exe dart`.
-- [ ] T002 Capture `flutter --version`, `dart --version`, and `flutter doctor -v`.
-- [ ] T003 Inspect `.dart_tool/package_config.json` and record the SDK root used by the active Flutter command.
+- [x] T001 Capture all Flutter/Dart executable paths with `Get-Command` and `where.exe`.
+- [x] T002 Capture Flutter/Dart versions and `flutter doctor -v`.
+- [ ] T003 Inspect `.dart_tool/package_config.json` and record the package roots for Flutter's framework and test libraries.
 - [ ] T004 Preserve and inspect diffs for `pubspec.lock` and generated plugin registrants; do not reset or discard them.
 
 ## Phase 2 — Cross-platform CI parity
 
-- [ ] T005 Extend `.github/workflows/flutter-ci.yml` with Ubuntu and Windows runners using Flutter stable 3.47.5.
+- [x] T005 Extend `.github/workflows/flutter-ci.yml` with Ubuntu and Windows runners using Flutter stable 3.47.5.
 - [ ] T006 Run the same dependency install, analyzer, test and web release build steps on both runners.
 - [ ] T007 Record the exact CI commit SHA and compare Windows versus Linux outcomes.
 
