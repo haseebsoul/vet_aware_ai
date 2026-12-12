@@ -55,6 +55,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Beagle'), findsOneWidget);
       expect(find.text('Friendly and playful.'), findsOneWidget);
+      expect(find.byType(Hero), findsWidgets);
     },
   );
 
@@ -74,5 +75,13 @@ void main() {
     expect(find.text('Please enter your pet name.'), findsOneWidget);
     expect(find.text('Please enter the breed.'), findsOneWidget);
     expect(find.text('Enter a whole number.'), findsOneWidget);
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Milo');
+    await tester.enterText(fields.at(1), 'Beagle');
+    await tester.enterText(fields.at(2), '31');
+    await tester.tap(find.text('Save Pet'));
+    await tester.pumpAndSettle();
+    expect(find.text('Age must be between 0 and 30.'), findsOneWidget);
   });
 }
