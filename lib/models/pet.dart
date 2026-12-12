@@ -1,6 +1,6 @@
 // Pet = the "form" every pet fills in. This is our main entity.
 class Pet {
-  // The 5 fields. "final" = set once, never changed.
+  // Pet details. "final" = set once, never changed.
   final String name;
   final String breed;
   final int age;
