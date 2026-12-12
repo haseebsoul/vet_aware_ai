@@ -67,7 +67,10 @@ class _PressScaleState extends State<_PressScale> {
   bool _pressed = false;
 
   void _setPressed(bool pressed) {
-    if (AppMotion.shouldReduceMotion(context) || _pressed == pressed) {
+    if (pressed && AppMotion.shouldReduceMotion(context)) {
+      return;
+    }
+    if (_pressed == pressed) {
       return;
     }
 
