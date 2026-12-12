@@ -6,7 +6,7 @@ import 'app_typography.dart';
 /// The single light Material 3 theme for VetAware AI.
 abstract final class AppTheme {
   // Compatibility aliases retained while the remaining screens migrate
-  // to AppColors in the next redesign batch.
+  // to AppColors in Batch B.
   static const Color black = AppColors.ink;
   static const Color surface = AppColors.surface;
   static const Color teal = AppColors.primary;
@@ -60,7 +60,7 @@ abstract final class AppTheme {
       primaryTextTheme: AppTypography.textTheme,
       iconTheme: const IconThemeData(
         color: AppColors.textSecondary,
-        size: 22,
+        size: AppMetrics.iconDefault,
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.canvas,
@@ -74,8 +74,8 @@ abstract final class AppTheme {
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.border,
-        thickness: 1,
-        space: 1,
+        thickness: AppMetrics.borderWidth,
+        space: AppMetrics.borderWidth,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -157,7 +157,7 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(AppRadii.md),
           borderSide: const BorderSide(
             color: AppColors.primary,
-            width: 1.6,
+            width: AppMetrics.borderWidthFocused,
           ),
         ),
         disabledBorder: OutlineInputBorder(
@@ -172,7 +172,7 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(AppRadii.md),
           borderSide: const BorderSide(
             color: AppColors.error,
-            width: 1.6,
+            width: AppMetrics.borderWidthFocused,
           ),
         ),
       ),
@@ -188,7 +188,7 @@ abstract final class AppTheme {
             final selected = states.contains(WidgetState.selected);
             return IconThemeData(
               color: selected ? AppColors.primary : AppColors.textMuted,
-              size: 23,
+              size: AppMetrics.iconDefault,
             );
           },
         ),
@@ -219,7 +219,10 @@ abstract final class AppTheme {
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
           foregroundColor: AppColors.textSecondary,
-          minimumSize: const Size(44, 44),
+          minimumSize: const Size(
+            AppMetrics.touchTargetMinimum,
+            AppMetrics.touchTargetMinimum,
+          ),
           tapTargetSize: MaterialTapTargetSize.padded,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadii.sm),
