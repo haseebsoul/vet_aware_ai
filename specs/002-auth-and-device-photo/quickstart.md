@@ -11,6 +11,7 @@ cd D:\vet_aware_ai_A3_clean
 git fetch origin
 git switch assignment-3-work
 git pull --ff-only origin assignment-3-work
+git rev-parse --abbrev-ref HEAD
 git rev-parse HEAD
 flutter pub get
 ```
@@ -22,6 +23,8 @@ The commit must match the current `origin/assignment-3-work` tip before testing.
 ```powershell
 flutter run -d chrome
 ```
+
+The current feature must be present on `assignment-3-work`. Do not run the app from `main`; `main` remains the Assignment 2 baseline. The final merged commit SHA will be the new tip of `assignment-3-work` after PR #4 is merged.
 
 ## Authentication Test
 
@@ -39,7 +42,7 @@ flutter run -d chrome
 
 1. Navigate to My Pets.
 2. Click the plus button, then the large Add Pet button to open the form sheet.
-3. Click the visible **Choose photo from computer** button. Chrome's file picker must open.
+3. Click the visible **Choose photo from computer** button inside the Add Pet form sheet. Chrome's file picker must open; it is an explicit OutlinedButton, not a decorative card.
 4. Select a JPG or PNG image. Confirm a thumbnail preview appears and the button changes to **Change photo**.
 5. Enter a pet name, breed and valid age; save the form.
 6. Confirm the new PetCard shows the chosen image.
