@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - assignment-3-work
+      - 001-a3-interactive-flow
   pull_request:
     branches:
       - main
