@@ -3,11 +3,11 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../services/local_auth_service.dart';
 
 // =====================================================
 // SIGN UP SCREEN — peeking cat banner and glass form.
-// The current app validates this demo form locally;
-// it does not create or verify a real account.
+// Creates a process-memory demo account; no remote auth or persistence.
 // =====================================================
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -22,6 +22,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  String? _authError;
 
   @override
   void dispose() {
@@ -60,11 +61,34 @@ class _SignUpScreenState extends State<SignUpScreen> {
     return null;
   }
 
-  void _createDemoAccount() {
+  void _createAccount() {
     if (!_formKey.currentState!.validate()) return;
 
-    // The current assignment has no account persistence/authentication.
-    Navigator.pushReplacementNamed(context, '/home');
+    final result = LocalAuthService.register(
+      displayName: _nameController.text,
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
+
+    if (result != LocalAuthResult.success) {
+      setState(() {
+        _authError = switch (result) {
+          LocalAuthResult.emailAlreadyRegistered =>
+            'An account with this email already exists. Sign in instead.',
+          LocalAuthResult.invalidName => 'Enter your full name.',
+          LocalAuthResult.invalidEmail => 'Enter a valid email address.',
+          LocalAuthResult.invalidPassword =>
+            'Password must be at least 8 characters.',
+          LocalAuthResult.accountNotFound => 'Account not found.',
+          LocalAuthResult.incorrectPassword => 'Incorrect password.',
+          LocalAuthResult.success => null,
+        };
+      });
+      return;
+    }
+
+    // Successful registration creates the session before protected Home opens.
+    Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
   }
 
   @override
@@ -182,7 +206,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Demo mode: this form is validated locally; no account is created or verified.',
+                        'Demo account: registration is kept in memory until the app closes. Register again after a restart.',
                         style: TextStyle(
                           fontSize: 11,
                           color: AppTheme.greyText,
@@ -191,11 +215,23 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     ),
                   ],
                 ),
+                if (_authError != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    _authError!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.red,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 20),
                 SizedBox(
                   height: 52,
                   child: ElevatedButton(
-                    onPressed: _createDemoAccount,
+                    onPressed: _createAccount,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.teal,
                       foregroundColor: Colors.white,

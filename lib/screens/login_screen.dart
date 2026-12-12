@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../services/local_auth_service.dart';
 
 // =====================================================
 // LOGIN SCREEN — full dog image + Continue button.
@@ -71,8 +72,8 @@ class LoginScreen extends StatelessWidget {
 }
 
 // =====================================================
-// LOGIN SHEET — validates fields before demo navigation.
-// This project does not yet have a real authentication service.
+// LOGIN SHEET — validates fields and checks a session-local demo account.
+// This is not remote or production-grade authentication.
 // =====================================================
 class _LoginSheet extends StatefulWidget {
   const _LoginSheet();
@@ -85,6 +86,7 @@ class _LoginSheetState extends State<_LoginSheet> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  String? _authError;
 
   @override
   void dispose() {
@@ -111,7 +113,31 @@ class _LoginSheetState extends State<_LoginSheet> {
   void _signIn() {
     if (!_formKey.currentState!.validate()) return;
 
-    // Demo navigation only: no account is checked or authenticated.
+    final result = LocalAuthService.signIn(
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
+
+    if (result != LocalAuthResult.success) {
+      setState(() {
+        _authError = switch (result) {
+          LocalAuthResult.accountNotFound =>
+            'Account not found. Please sign up first.',
+          LocalAuthResult.incorrectPassword =>
+            'Incorrect password. Try again.',
+          LocalAuthResult.invalidEmail => 'Enter a valid email address.',
+          LocalAuthResult.invalidPassword =>
+            'Password must be at least 8 characters.',
+          LocalAuthResult.emailAlreadyRegistered =>
+            'This account already exists. Sign in instead.',
+          LocalAuthResult.invalidName => 'Enter your full name.',
+          LocalAuthResult.success => null,
+        };
+      });
+      return;
+    }
+
+    // Only a registered account with the matching password reaches Home.
     final navigator = Navigator.of(context);
     navigator.pop();
     navigator.pushReplacementNamed('/home');
@@ -135,8 +161,10 @@ class _LoginSheetState extends State<_LoginSheet> {
             ),
             child: Form(
               key: _formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Center(
@@ -214,13 +242,25 @@ class _LoginSheetState extends State<_LoginSheet> {
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Demo mode: fields are validated locally. No account is verified.',
+                    'Demo accounts are stored only until this app closes. Register first; social sign-in is not connected.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 11,
                       color: AppTheme.greyText,
                     ),
                   ),
+                  if (_authError != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      _authError!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.red,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   SizedBox(
                     height: 52,
@@ -272,6 +312,7 @@ class _LoginSheetState extends State<_LoginSheet> {
                     ],
                   ),
                 ],
+                ),
               ),
             ),
           ),

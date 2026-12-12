@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../services/local_auth_service.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final user = LocalAuthService.currentUser;
+
     return Scaffold(
       backgroundColor: AppTheme.lightBackground,
       body: SafeArea(
@@ -42,18 +45,21 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Haseeb',
-                    style: TextStyle(
+                  Text(
+                    user?.displayName ?? 'Pet Owner',
+                    style: const TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
                       color: AppTheme.darkText,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
-                    'haseeb@example.com',
-                    style: TextStyle(fontSize: 14, color: AppTheme.greyText),
+                  Text(
+                    user?.email ?? '',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: AppTheme.greyText,
+                    ),
                   ),
                 ],
               ),
@@ -89,6 +95,7 @@ class ProfileScreen extends StatelessWidget {
                   height: 56,
                   child: ElevatedButton(
                     onPressed: () {
+                      LocalAuthService.signOut();
                       Navigator.pushNamedAndRemoveUntil(
                         context,
                         '/welcome',
