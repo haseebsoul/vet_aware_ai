@@ -39,3 +39,7 @@ final List<Pet> dummyPets = [
     isVaccinated: true,
   ),
 ];
+
+// One mutable in-memory collection shared during this app run.
+// It starts with the five sample pets and is reset when the process restarts.
+final List<Pet> petCollection = List<Pet>.from(dummyPets);
