@@ -32,3 +32,13 @@
 - Production authentication, remote identity provider, password reset, email verification.
 - Database, API, cloud/local persistent storage, or photo upload.
 - Editing/deleting seeded pet data beyond existing A3 behavior.
+
+
+## Final Verification
+
+- Local demo authentication is implemented by `LocalAuthService`; unknown email and incorrect password are rejected; successful registration creates a session-local account; logout clears only the active session.
+- All main named routes and Pet Profile are guarded against signed-out access.
+- Add Pet contains the explicit **Choose photo from computer** control, selection preview, change-photo action and the 8 MB limit. The test injects real image bytes into the same form flow; production uses `image_picker`.
+- The selected image bytes are carried on `Pet` and rendered by `PetCard` and `PetProfileScreen`.
+- CI run `49019762486` on commit `bdce3622dc9becb85f2b69a5685e126c0487249e` passed analyze (no issues), all 25 tests, and release Web build.
+- Manual Chrome file dialog check remains for the user after the verified PR is merged and the A3 branch is checked out.
