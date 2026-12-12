@@ -1,63 +1,93 @@
 # Research: Windows Flutter Analyzer Resolution
 
-## Environment Evidence Supplied by User
+## Executive Finding
+
+The repository's Flutter source is not reproducing the reported geometry-symbol errors. A clean Windows runner using the exact Flutter framework, engine, and Dart revisions reported by the user passes analysis, all 25 tests, and the Web release build. Ubuntu passes the same checks.
+
+The local environment's PATH, Flutter/Dart version, engine revision, and Flutter/sky_engine package roots have been verified as matching/valid. The original local analyzer failure therefore remains a machine-local, unreproduced condition. The exact failing local process or SDK artifact is not available through the remote repository and has not been conclusively identified.
+
+**Decision:** do not change Dart imports, replace geometry types, or restructure screens. There is no source-level defect established by the evidence.
+
+## Local Environment Evidence Supplied by User
 
 Captured from PowerShell inside `D:\vet_aware_ai_A3_clean`:
 
 - Exactly one Flutter SDK was found: `D:\flutter_windows_3.47.5-stable\flutter\bin\flutter.bat`.
 - Exactly one Dart executable was found: `D:\flutter_windows_3.47.5-stable\flutter\bin\dart.bat`.
-- Flutter: `3.47.5`, stable, framework revision `6a19cca564`.
-- Dart: `3.13.4`, stable, Windows x64.
-- Flutter doctor confirms the same SDK at `D:\flutter_windows_3.47.5-stable\flutter`.
-- Chrome is detected and web is enabled.
-- Android doctor warning: missing Android SDK command-line tools.
-- Visual Studio doctor warning: Visual Studio/C++ workload not installed.
-- These last two warnings concern Android and Windows desktop toolchains; they do not explain unresolved Flutter UI geometry symbols when analyzing/building the web app.
+- Flutter: 3.47.5, stable.
+- Framework revision: `6a19cca56475dbfba1478ee68d7bd0c2ef891da1`.
+- Engine revision: `af7e796e161ae0bb1ff0758c71a7105418bd9ded`.
+- Dart: 3.13.4, stable, Windows x64.
+- Flutter doctor confirms the same SDK path and Chrome/web support.
+- Android command-line tools and Visual Studio C++ workload are missing; those warnings affect Android/Windows-desktop tooling, not the Web analysis/build checked here.
 
-## Cross-Platform CI Experiment
+## Local Package Resolution Evidence
 
-Windows runner on workflow image `20261207.335` failed before Flutter dependency install or analysis. The setup action downloaded the Flutter archive, then exited with `unzip: command not found` (exit code 127). This is an action/runner bootstrap failure, not an analyzer result.
+The user's `.dart_tool/package_config.json` output resolves:
 
-GitHub Actions Windows runner images removed the `unzip` executable from the Git for Windows distribution. The upstream `subosito/flutter-action` repository has an open PR #409 describing the exact failure and a `tar.exe` extraction fallback. Our project CI avoids depending on that unmerged change by installing a pinned Info-ZIP `unzip` package before invoking the action.
+- `flutter` → `file:///D:/flutter_windows_3.47.5-stable/flutter/packages/flutter`
+- `flutter_test` → `file:///D:/flutter_windows_3.47.5-stable/flutter/packages/flutter_test`
+- `sky_engine` → `file:///D:/flutter_windows_3.47.5-stable/flutter/bin/cache/pkg/sky_engine`
 
-The Linux runner on the same workflow/commit passed dependency installation, Flutter analysis, and all tests; the release web build was still in progress at the time of the log review. Windows analysis remains untested until the setup step succeeds.
+The user also verified that `bin/cache/pkg/sky_engine/lib/ui` exists and contains `geometry.dart` and `ui.dart`, among the other UI library files.
 
-## Existing Project Facts
+This rules out a missing Flutter/Flutter Test/sky_engine package root and a missing sky_engine geometry source file. It does not independently prove that the Dart analyzer process is loading all local SDK platform artifacts successfully.
 
-- Flutter project; `pubspec.yaml` constrains Dart to `^3.13.4`.
-- CI pins Flutter stable `3.47.5`.
-- The same application revision previously passed on Linux: analyzer, all 25 tests, and the web release build.
-- The local checkout showed modified generated plugin registrants for Linux/macOS/Windows and a modified `pubspec.lock` after package resolution. Preserve these until their diff is understood.
-- The user reported 60 local diagnostics, predominantly undefined `Offset`, `Radius`, and `Size`, plus cascading `invalid_constant` messages.
+## Cross-Platform CI Results
+
+Workflow run: [49034083249](https://github.com/haseebsoul/vet_aware_ai/actions/runs/49034083249)  
+PR head commit: `ce323b3eecfcd9f7393e1d4354e62fd302b4e29b)  
+Application base commit: `c7e6a8ae373a87e8f736dab150caaf375132b299)
+
+Both jobs ran Flutter stable 3.47.5 / Dart 3.13.4 on the same application source:
+
+| Check | Windows | Ubuntu |
+|---|---|---|
+| `flutter pub get` | Passed | Passed |
+| `flutter analyze` | Passed — no issues found | Passed |
+| `flutter test --reporter expanded` | Passed — all 25 tests | Passed — all 25 tests |
+| `flutter build web --release` | Passed | Passed |
+
+The Windows runner recorded:
+- Framework revision: `6a19cca56475dbfba1478ee68d7bd0c2ef891da1`
+- Engine revision: `af7e796e161ae0bb1ff0758c71a7105418bd9ded`
+- Dart SDK: `3.13.4`
+
+These exactly match the user's local output.
+
+### CI Bootstrap Correction
+
+The first Windows matrix run failed before analysis because the hosted Windows image did not provide `unzip`, which the Flutter setup action expected. The workflow now installs a pinned Info-ZIP package before the Flutter action. The subsequent Windows job completed successfully. This was a CI bootstrap issue, not the original local analyzer error.
 
 ## Source Inspection
 
-The affected application files already import `package:flutter/material.dart`. `lib/screens/add_pet_screen.dart` additionally imports `dart:ui` directly. The same symbols are used across screen animations, shadows, borders and theme button dimensions.
+- The affected application Dart files import `package:flutter/material.dart`.
+- `lib/screens/add_pet_screen.dart` also imports `dart:ui` directly.
+- The app uses `Offset`, `Radius`, and `Size` for ordinary Flutter animation, geometry, border, and theme values.
+- Flutter 3.47.5 publicly exposes these geometry types through its framework and `dart:ui`; they must not be reimplemented in application code.
+- The source commit that introduced the oat/emerald UI palette change is the exact application base checked by the matrix; the matrix does not expose a project-level unresolved-geometry failure.
 
-The Flutter 3.47.5 source repository confirms that Flutter's painting/basic-types layer publicly re-exports `Offset`, `Radius`, and `Size` from `dart:ui`. These are standard framework types, not application-specific types that should be recreated or replaced. See Flutter's pinned source:
-- `packages/flutter/lib/src/painting/basic_types.dart` at tag `3.47.5`.
-- `packages/flutter/lib/material.dart` at tag `3.47.5`.
+## What Is Ruled Out
 
-## Updated Hypotheses
+1. **PATH pointing at a different Flutter/Dart install:** ruled out by the user's executable-path output.
+2. **Flutter/Dart version mismatch:** ruled out; versions match CI.
+3. **Framework/engine revision mismatch:** ruled out; both revisions match CI exactly.
+4. **Missing Flutter/Flutter Test/sky_engine package roots:** ruled out by package_config output.
+5. **Missing sky_engine geometry source:** ruled out by the directory listing.
+6. **Missing Material import in affected Dart files:** ruled out by repository inspection; Add Pet also imports dart:ui.
+7. **A general Windows incompatibility in this repository:** not supported; clean Windows CI passes the full verification suite.
 
-The local PATH and SDK version mismatch hypothesis is ruled out by the user's executable-path and version output.
+## What Remains Unresolved
 
-Remaining hypotheses for the user's local 60 diagnostics:
-1. The local `.dart_tool/package_config.json` resolves Flutter's framework package or SDK library mapping incorrectly.
-2. The local Dart/Flutter analyzer context or SDK platform artifacts are incomplete/inconsistent.
-3. A Windows-specific analyzer behavior exists in Flutter 3.47.5.
-4. A discrepancy exists between local Windows package resolution and the clean Windows CI checkout.
+The remote repository cannot inspect the user's uncommitted local generated-file diffs or the actual state of their local analyzer process/platform artifacts. The remaining explanations are limited to a local SDK cache/platform-artifact inconsistency, stale IDE analysis-server state, or a local working-tree difference not represented by the tested commit. The evidence does not distinguish those possibilities, so none is recorded as the confirmed root cause.
 
-The generated plugin registrant and lockfile modifications are recorded but are not yet shown to cause the geometry-type diagnostics.
+Local generated registrant and lockfile modifications reported after `flutter pub get` remain the user's local files. They were not changed by this investigation.
 
-## Diagnostic Order
+## Final Engineering Decision
 
-1. Allow the Windows CI setup bootstrap fix to run.
-2. Compare analyzer/test/build results on Windows and Linux on the same commit.
-3. Capture the local `.dart_tool/package_config.json` Flutter and sky_engine package roots.
-4. Preserve and inspect the generated-file and lockfile diffs.
-5. Make a minimal correction only after the failing layer is identified.
-
-## Design Decision
-
-No application restructuring or blanket import rewrite is justified by current evidence. If Windows CI passes, focus on local SDK package resolution/artifact state. If Windows CI fails identically after a successful setup, investigate the Flutter 3.47.5 Windows toolchain or framework integration before changing app source.
+- No Dart source changes.
+- No dependency changes.
+- No changes to auth, validation, navigation, Pet data flow, image picker, or image assets.
+- No broad UI or architecture rewrite as a workaround for unresolved Flutter SDK geometry symbols.
+- Keep the Windows + Ubuntu CI matrix as the repository-level regression guard.
+- Treat the user's local analyzer problem as a separate local-tooling issue until a local platform artifact or analyzer process is positively identified.
