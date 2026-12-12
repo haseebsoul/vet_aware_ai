@@ -1,6 +1,6 @@
 import '../models/pet.dart';
 
-// The pile of 4 filled forms. Fake data only, no real pets.
+// Five sample pet entities. Data stays in memory for Assignment 3.
 // Later (Assignment 4) we replace this with real saved data.
 final List<Pet> dummyPets = [
   Pet(
