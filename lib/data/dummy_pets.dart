@@ -2,7 +2,7 @@ import '../models/pet.dart';
 
 // The pile of 4 filled forms. Fake data only, no real pets.
 // Later (Assignment 4) we replace this with real saved data.
-const List<Pet> dummyPets = [
+final List<Pet> dummyPets = [
   Pet(
     name: 'Bella',
     breed: 'Labrador',
