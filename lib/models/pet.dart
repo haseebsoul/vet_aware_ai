@@ -6,6 +6,7 @@ class Pet {
   final int age;
   final String imagePath;
   final bool isVaccinated;
+  final String notes;
 
   // Constructor = the order form. "required" = you must fill it in.
   const Pet({
@@ -14,5 +15,6 @@ class Pet {
     required this.age,
     required this.imagePath,
     required this.isVaccinated,
+    this.notes = '',
   });
 }
