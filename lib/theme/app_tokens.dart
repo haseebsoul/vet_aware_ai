@@ -87,11 +87,21 @@ abstract final class AppMetrics {
   static const double bottomNavigationHeight = 76;
   static const double navigationRailWidth = 104;
   static const double navigationRailBreakpoint = 960;
+  static const double navigationRailGroupAlignment = -0.35;
   static const double contentMaxWidth = 1240;
   static const double petCardImageSize = 72;
   static const double avatarSmall = 36;
   static const double avatarMedium = 48;
   static const double avatarLarge = 88;
+  static const double touchTargetMinimum = 44;
+  static const double borderWidth = 1;
+  static const double borderWidthSelected = 1.5;
+  static const double borderWidthFocused = 1.6;
+  static const double iconSmall = 14;
+  static const double iconMedium = 20;
+  static const double iconDefault = 22;
+  static const double iconLarge = 30;
+  static const double iconBrand = 25;
 }
 
 abstract final class AppMotion {
@@ -100,6 +110,10 @@ abstract final class AppMotion {
   static const Duration standard = Duration(milliseconds: 220);
   static const Duration entrance = Duration(milliseconds: 360);
   static const Duration slow = Duration(milliseconds: 460);
+
+  static const double cardEntranceOffset = 0.035;
+  static const double buttonPressedScale = 0.985;
+  static const double favoritePressedScale = 1.12;
 
   static const Curve standardCurve = Curves.easeOutCubic;
   static const Curve emphasizedCurve = Curves.easeInOutCubic;
