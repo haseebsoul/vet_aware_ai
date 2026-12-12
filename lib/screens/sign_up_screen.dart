@@ -7,8 +7,7 @@ import '../services/local_auth_service.dart';
 
 // =====================================================
 // SIGN UP SCREEN — peeking cat banner and glass form.
-// The current app validates this demo form locally;
-// it does not create or verify a real account.
+// Creates a process-memory demo account; no remote auth or persistence.
 // =====================================================
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -62,7 +61,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     return null;
   }
 
-  void _createDemoAccount() {
+  void _createAccount() {
     if (!_formKey.currentState!.validate()) return;
 
     final result = LocalAuthService.register(
@@ -232,7 +231,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 SizedBox(
                   height: 52,
                   child: ElevatedButton(
-                    onPressed: _createDemoAccount,
+                    onPressed: _createAccount,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.teal,
                       foregroundColor: Colors.white,
