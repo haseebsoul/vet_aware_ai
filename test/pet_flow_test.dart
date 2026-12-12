@@ -56,6 +56,11 @@ void main() {
       expect(find.text('Beagle'), findsOneWidget);
       expect(find.text('Friendly and playful.'), findsOneWidget);
       expect(find.byType(Hero), findsWidgets);
+
+      // Back navigation returns to the updated list.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('6 companions'), findsOneWidget);
     },
   );
 
