@@ -58,7 +58,7 @@ class _PetCardState extends State<PetCard>
 
     _fadeAnimation = entranceCurve;
     _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.035),
+      begin: const Offset(0, AppMotion.cardEntranceOffset),
       end: Offset.zero,
     ).animate(entranceCurve);
   }
@@ -130,7 +130,7 @@ class _PetCardState extends State<PetCard>
                     child: const Icon(
                       Icons.pets_rounded,
                       color: AppColors.primary,
-                      size: 30,
+                      size: AppMetrics.iconLarge,
                     ),
                   );
                 },
@@ -176,12 +176,12 @@ class _PetCardState extends State<PetCard>
               });
             },
             constraints: const BoxConstraints(
-              minWidth: 44,
-              minHeight: 44,
+              minWidth: AppMetrics.touchTargetMinimum,
+              minHeight: AppMetrics.touchTargetMinimum,
             ),
             padding: EdgeInsets.zero,
             icon: AnimatedScale(
-              scale: _isFavorite ? 1.12 : 1,
+              scale: _isFavorite ? AppMotion.favoritePressedScale : 1,
               duration: AppMotion.duration(context, AppMotion.fast),
               curve: Curves.easeOut,
               child: AnimatedSwitcher(
@@ -201,7 +201,7 @@ class _PetCardState extends State<PetCard>
                       : Icons.favorite_border_rounded,
                   key: ValueKey(_isFavorite),
                   color: _isFavorite ? AppColors.accent : AppColors.iconMuted,
-                  size: 22,
+                  size: AppMetrics.iconDefault,
                 ),
               ),
             ),
@@ -236,7 +236,7 @@ class _PetCardState extends State<PetCard>
               widget.isVaccinated
                   ? Icons.verified_rounded
                   : Icons.warning_amber_rounded,
-              size: 14,
+              size: AppMetrics.iconSmall,
               color: statusColor,
             ),
             const SizedBox(width: AppSpacing.xs),
