@@ -84,7 +84,7 @@ abstract final class AppMetrics {
   static const double buttonHeightSmall = 44;
   static const double buttonHeight = 52;
   static const double buttonHeightLarge = 56;
-  static const double bottomNavigationHeight = 76;
+  static const double bottomNavigationHeight = 80;
   static const double navigationRailWidth = 104;
   static const double navigationRailBreakpoint = 960;
   static const double navigationRailGroupAlignment = -0.35;
