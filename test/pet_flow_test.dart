@@ -75,7 +75,7 @@ void main() {
       expect(find.byType(Hero), findsWidgets);
 
       // Back navigation preserves the updated in-memory List.
-      await tester.pageBack();
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
       await tester.pumpAndSettle();
       expect(find.text('6 companions'), findsOneWidget);
       expect(find.text('Milo'), findsOneWidget);
