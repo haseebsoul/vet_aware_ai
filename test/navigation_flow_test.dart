@@ -20,7 +20,10 @@ void main() {
       await tester.pumpAndSettle();
 
       // Bella is one of the static pet previews on Home.
-      await tester.tap(find.text('Bella').last);
+      final bellaPreview = find.text('Bella').last;
+      await tester.ensureVisible(bellaPreview);
+      await tester.pumpAndSettle();
+      await tester.tap(bellaPreview);
       await tester.pumpAndSettle();
 
       expect(find.text('Pet Profile'), findsOneWidget);
