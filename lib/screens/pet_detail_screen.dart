@@ -561,7 +561,7 @@ class PetProfileScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    const Text(
+                    Text(
                       '${pet.name} is a ${pet.breed.toLowerCase()} and is part of your family. '
                       'Keep this profile updated with important health '
                       'information and care notes.',
