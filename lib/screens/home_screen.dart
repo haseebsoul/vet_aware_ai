@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 
 // =====================================================
@@ -87,10 +88,10 @@ class HomeScreen extends StatelessWidget {
                             width: 44,
                             height: 44,
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
+                              color: Colors.white.withValues(alpha: 0.2),
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: Colors.white.withOpacity(0.4),
+                                color: Colors.white.withValues(alpha: 0.4),
                                 width: 1,
                               ),
                             ),
@@ -127,7 +128,7 @@ class HomeScreen extends StatelessWidget {
                           border: Border.all(color: Colors.white, width: 2.5),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.15),
+                              color: Colors.black.withValues(alpha: 0.15),
                               blurRadius: 10,
                               offset: const Offset(0, 4),
                             ),
@@ -181,7 +182,7 @@ class HomeScreen extends StatelessWidget {
                   border: Border.all(color: mintAccent, width: 1.2),
                   boxShadow: [
                     BoxShadow(
-                      color: mintDeep.withOpacity(0.08),
+                      color: mintDeep.withValues(alpha: 0.08),
                       blurRadius: 24,
                       offset: const Offset(0, 8),
                     ),
@@ -275,7 +276,7 @@ class HomeScreen extends StatelessWidget {
                     Container(
                       height: 1,
                       margin: const EdgeInsets.symmetric(horizontal: 18),
-                      color: mintAccent.withOpacity(0.6),
+                      color: mintAccent.withValues(alpha: 0.6),
                     ),
 
                     // Vaccination progress.
@@ -331,7 +332,7 @@ class HomeScreen extends StatelessWidget {
                           color: const Color(0xFFFFF9EE),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: amber.withOpacity(0.2),
+                            color: amber.withValues(alpha: 0.2),
                             width: 1,
                           ),
                         ),
@@ -341,7 +342,7 @@ class HomeScreen extends StatelessWidget {
                               width: 40,
                               height: 40,
                               decoration: BoxDecoration(
-                                color: amber.withOpacity(0.15),
+                                color: amber.withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: const Icon(
@@ -432,7 +433,7 @@ class HomeScreen extends StatelessWidget {
                   border: Border.all(color: lavenderAccent, width: 1.2),
                   boxShadow: [
                     BoxShadow(
-                      color: purpleDeep.withOpacity(0.08),
+                      color: purpleDeep.withValues(alpha: 0.08),
                       blurRadius: 24,
                       offset: const Offset(0, 8),
                     ),
@@ -501,7 +502,7 @@ class HomeScreen extends StatelessWidget {
                               color: const Color(0xFFFFF9EE),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: amber.withOpacity(0.2),
+                                color: amber.withValues(alpha: 0.2),
                                 width: 1,
                               ),
                             ),
@@ -532,7 +533,7 @@ class HomeScreen extends StatelessWidget {
                     Container(
                       height: 1,
                       margin: const EdgeInsets.symmetric(horizontal: 18),
-                      color: lavenderAccent.withOpacity(0.6),
+                      color: lavenderAccent.withValues(alpha: 0.6),
                     ),
 
                     // Specialty chips.
@@ -779,7 +780,7 @@ class HomeScreen extends StatelessWidget {
     return Container(
       width: 1,
       height: 28,
-      color: Colors.white.withOpacity(0.3),
+      color: Colors.white.withValues(alpha: 0.3),
     );
   }
 
@@ -838,7 +839,7 @@ class _PetRow extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 16,
               offset: const Offset(0, 6),
             ),
@@ -859,7 +860,7 @@ class _PetRow extends StatelessWidget {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: healthColor.withOpacity(0.4),
+                  color: healthColor.withValues(alpha: 0.4),
                   width: 2,
                 ),
               ),

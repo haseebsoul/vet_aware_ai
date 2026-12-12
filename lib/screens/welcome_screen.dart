@@ -59,8 +59,8 @@ class WelcomeScreen extends StatelessWidget {
                     decoration: BoxDecoration(
                       gradient: RadialGradient(
                         colors: [
-                          peach.withOpacity(0.35),
-                          peach.withOpacity(0.1),
+                          peach.withValues(alpha: 0.35),
+                          peach.withValues(alpha: 0.1),
                           Colors.transparent,
                         ],
                         stops: const [0.0, 0.4, 1.0],
@@ -108,10 +108,10 @@ class WelcomeScreen extends StatelessWidget {
                               8, 7, 14, 7,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.18),
+                              color: Colors.white.withValues(alpha: 0.18),
                               borderRadius: BorderRadius.circular(30),
                               border: Border.all(
-                                color: Colors.white.withOpacity(0.3),
+                                color: Colors.white.withValues(alpha: 0.3),
                                 width: 1,
                               ),
                             ),
@@ -127,7 +127,7 @@ class WelcomeScreen extends StatelessWidget {
                                     shape: BoxShape.circle,
                                     boxShadow: [
                                       BoxShadow(
-                                        color: teal.withOpacity(0.7),
+                                        color: teal.withValues(alpha: 0.7),
                                         blurRadius: 16,
                                         spreadRadius: 1,
                                         offset: const Offset(0, 2),
@@ -288,12 +288,12 @@ class WelcomeScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(30),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.25),
+                                color: Colors.black.withValues(alpha: 0.25),
                                 blurRadius: 24,
                                 offset: const Offset(0, 8),
                               ),
                               BoxShadow(
-                                color: peach.withOpacity(0.3),
+                                color: peach.withValues(alpha: 0.3),
                                 blurRadius: 30,
                                 offset: const Offset(0, 4),
                               ),
@@ -342,7 +342,7 @@ class WelcomeScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
+            color: Colors.black.withValues(alpha: 0.2),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -369,7 +369,7 @@ class WelcomeScreen extends StatelessWidget {
       angle: rotation,
       child: Icon(
         Icons.pets,
-        color: Colors.white.withOpacity(opacity),
+        color: Colors.white.withValues(alpha: opacity),
         size: size,
       ),
     );

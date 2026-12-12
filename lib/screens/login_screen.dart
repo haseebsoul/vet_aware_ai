@@ -1,13 +1,9 @@
 import 'dart:ui';
-
 import 'package:flutter/material.dart';
-
 import '../theme/app_theme.dart';
 
 // =====================================================
 // LOGIN SCREEN — full dog image + Continue button.
-// Tapping Continue opens a modal bottom sheet with
-// the actual login form (progressive disclosure).
 // =====================================================
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
@@ -17,10 +13,7 @@ class LoginScreen extends StatelessWidget {
     return Scaffold(
       body: Stack(
         children: [
-          // -----------------------------------------
-          // LAYER 1: DOG IMAGE — full screen background.
-          // Scale 1.3 zooms it in so it fills beautifully.
-          // -----------------------------------------
+          // LAYER 1: DOG IMAGE
           Positioned.fill(
             child: Transform.scale(
               scale: 1.3,
@@ -31,11 +24,7 @@ class LoginScreen extends StatelessWidget {
             ),
           ),
 
-          // -----------------------------------------
-          // LAYER 2: CONTINUE BUTTON — floating at
-          // the bottom of the screen.
-          // Tapping it opens the login sheet.
-          // -----------------------------------------
+          // LAYER 2: CONTINUE BUTTON
           Positioned(
             left: 24,
             right: 24,
@@ -71,24 +60,19 @@ class LoginScreen extends StatelessWidget {
     );
   }
 
-  // =====================================================
-  // Opens the modal bottom sheet with the login form.
-  // showModalBottomSheet = Flutter built-in sheet.
-  // =====================================================
   void _openLoginSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      isScrollControlled: true, // allows taller sheet
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withOpacity(0.4),
+      barrierColor: Colors.black.withValues(alpha: 0.4),
       builder: (context) => const _LoginSheet(),
     );
   }
 }
 
 // =====================================================
-// LOGIN SHEET — the content inside the bottom sheet.
-// Glass panel look with the full login form.
+// LOGIN SHEET
 // =====================================================
 class _LoginSheet extends StatelessWidget {
   const _LoginSheet();
@@ -106,7 +90,6 @@ class _LoginSheet extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.fromLTRB(28, 12, 28, 32),
             decoration: const BoxDecoration(
-              // Warm white at 85% opacity — readable glass.
               color: Color(0xD9FFF9F0),
               borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
             ),
@@ -114,20 +97,18 @@ class _LoginSheet extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Drag handle bar at the top.
                 Center(
                   child: Container(
                     width: 44,
                     height: 5,
                     margin: const EdgeInsets.only(bottom: 20),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.15),
+                      color: Colors.black.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
                 ),
 
-                // Title + subtitle.
                 const Text(
                   'Welcome!',
                   textAlign: TextAlign.center,
@@ -145,7 +126,6 @@ class _LoginSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
 
-                // Social buttons row (Google, Facebook, Apple).
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -161,7 +141,6 @@ class _LoginSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
 
-                // Divider with "Or continue with email".
                 Row(
                   children: const [
                     Expanded(child: Divider(color: AppTheme.lightBorder)),
@@ -180,7 +159,6 @@ class _LoginSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
 
-                // Email + Password input fields.
                 _inputField(hint: 'Email', icon: Icons.email_outlined),
                 const SizedBox(height: 14),
                 _inputField(
@@ -190,15 +168,19 @@ class _LoginSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
 
-                // Sign In button.
+                // 👉 [SPRINT 2 BUG FIX] Capture navigator before popping the sheet
                 SizedBox(
                   height: 52,
                   child: ElevatedButton(
-                    // 👉 [ROUTING] Inside the Login Sheet: Sign In action
                     onPressed: () {
-                      Navigator.pop(context); // Close the sheet first
-                      // 👉 [ROUTING] Go to Home and remove Login from back-stack
-                      Navigator.pushReplacementNamed(context, '/home');
+                      // 1. Get the navigator while the context is still alive
+                      final NavigatorState navigator = Navigator.of(context);
+                      
+                      // 2. Safely close the modal
+                      navigator.pop(); 
+                      
+                      // 3. Use the saved navigator to go to Home
+                      navigator.pushReplacementNamed('/home');
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.teal,
@@ -219,7 +201,7 @@ class _LoginSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
 
-                // Footer: Don't have an account? Sign Up
+                // 👉 [SPRINT 2 BUG FIX] Same fix for the Sign Up text link
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -227,14 +209,16 @@ class _LoginSheet extends StatelessWidget {
                       "Don't have an account? ",
                       style: TextStyle(fontSize: 13, color: AppTheme.greyText),
                     ),
-                    
-                    // 👉 [ROUTING] Wrapping the text in GestureDetector to make it tappable
                     GestureDetector(
-                      // 👉 [ROUTING] Inside the Login Sheet: Sign Up action
                       onTap: () {
-                        Navigator.pop(context); // Close the sheet first
-                        // 👉 [ROUTING] Go to Sign Up screen
-                        Navigator.pushNamed(context, '/signup');
+                        // 1. Get the navigator
+                        final NavigatorState navigator = Navigator.of(context);
+                        
+                        // 2. Close the sheet
+                        navigator.pop();
+                        
+                        // 3. Navigate to Sign Up
+                        navigator.pushNamed('/signup');
                       },
                       child: const Text(
                         'Sign Up',
@@ -255,9 +239,6 @@ class _LoginSheet extends StatelessWidget {
     );
   }
 
-  // =====================================================
-  // HELPER: Round social button (Google/Facebook/Apple).
-  // =====================================================
   Widget _socialButton({
     required IconData icon,
     Color color = AppTheme.darkText,
@@ -270,7 +251,7 @@ class _LoginSheet extends StatelessWidget {
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -280,9 +261,6 @@ class _LoginSheet extends StatelessWidget {
     );
   }
 
-  // =====================================================
-  // HELPER: Rounded white input field.
-  // =====================================================
   Widget _inputField({
     required String hint,
     required IconData icon,
