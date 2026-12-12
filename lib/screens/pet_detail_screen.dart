@@ -108,16 +108,14 @@ class PetProfileScreen extends StatelessWidget {
                           height: 30,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            image: const DecorationImage(
-                              image: AssetImage(
-                                '${pet.imagePath}',
-                              ),
+                            image: DecorationImage(
+                              image: AssetImage(pet.imagePath),
                               fit: BoxFit.cover,
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Text(
+                        Text(
                           pet.name,
                           style: TextStyle(
                             fontSize: 13,
