@@ -6,7 +6,12 @@ import '../widgets/pet_card.dart';
 import 'add_pet_screen.dart';
 
 class MyPetsScreen extends StatefulWidget {
-  const MyPetsScreen({super.key});
+  final PetImageBytesPicker? pickImageBytes;
+
+  const MyPetsScreen({
+    super.key,
+    this.pickImageBytes,
+  });
 
   @override
   State<MyPetsScreen> createState() => _MyPetsScreenState();
@@ -29,7 +34,7 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
   Future<void> _openAddPet() async {
     final newPet = await Navigator.of(context).push<Pet>(
       MaterialPageRoute<Pet>(
-        builder: (context) => const AddPetScreen(),
+        builder: (context) => AddPetScreen(pickImageBytes: widget.pickImageBytes),
       ),
     );
 
