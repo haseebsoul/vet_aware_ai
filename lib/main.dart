@@ -6,8 +6,8 @@ import 'screens/welcome_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/sign_up_screen.dart';
 import 'screens/main_shell.dart';
-import 'screens/add_pet_screen.dart';
 import 'screens/pet_detail_screen.dart';
+import 'models/pet.dart';
 
 void main() {
   runApp(const VetAwareApp());
@@ -39,8 +39,10 @@ class VetAwareApp extends StatelessWidget {
         '/profile': (context) => const MainShell(initialIndex: 4),
 
         // Other screens remain separate routes.
-        '/add-pet': (context) => const AddPetScreen(),
-        '/pet-profile': (context) => const PetProfileScreen(),
+        '/pet-profile': (context) {
+          final pet = ModalRoute.of(context)!.settings.arguments as Pet;
+          return PetProfileScreen(pet: pet);
+        },
       },
     );
   }

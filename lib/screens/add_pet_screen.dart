@@ -1,17 +1,12 @@
+
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../widgets/bottom_nav_bar.dart';
+import '../models/pet.dart';
 
-// =====================================================
-// ADD PET SCREEN — clean two-section layout.
-// Top: descriptive text + button.
-// Bottom: clean cat image (no overlay).
-// Form opens in glass sheet on tap.
-// =====================================================
 class AddPetScreen extends StatelessWidget {
   const AddPetScreen({super.key});
 
-  // Palette.
   static const Color cream = Color(0xFFF7F4EF);
   static const Color darkText = Color(0xFF1F2421);
   static const Color greyText = Color(0xFF7A8781);
@@ -22,239 +17,275 @@ class AddPetScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: cream,
-      body: Column(
-        children: [
 
-          // =========================================
-          // SECTION 1: TOP — cream with text + button.
-          // =========================================
-          Expanded(
-            flex: 6,
-            child: SafeArea(
-              bottom: false,
-              child: Stack(
-                children: [
-
-                  // Decorative pink blob top-right.
-                  Positioned(
-                    top: -100,
-                    right: -80,
-                    child: Container(
-                      width: 220,
-                      height: 220,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: pink.withOpacity(0.7),
+      // The body receives only the space above the bottom navigation.
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          return Column(
+            children: [
+              // TOP SECTION
+              Expanded(
+                flex: 6,
+                child: SafeArea(
+                  bottom: false,
+                  child: Stack(
+                    children: [
+                      // Decorative background circle.
+                      Positioned(
+                        top: -100,
+                        right: -80,
+                        child: Container(
+                          width: 220,
+                          height: 220,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: pink.withValues(alpha: 0.7),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
 
-                  // Content.
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-
-                        const SizedBox(height: 16),
-
-                        // Top bar.
-                        Row(
-                          children: [
-                            Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(14),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.05),
-                                    blurRadius: 12,
-                                    offset: const Offset(0, 4),
+                      // Scrollable content prevents vertical overflow.
+                      SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(
+                          24, 16, 24, 24,
+                        ),
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0, end: 1),
+                          duration: const Duration(milliseconds: 700),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, value, child) {
+                            return Opacity(
+                              opacity: value,
+                              child: Transform.translate(
+                                offset: Offset(0, 18 * (1 - value)),
+                                child: child,
+                              ),
+                            );
+                          },
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // HEADER
+                              Row(
+                                children: [
+                                  Material(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(14),
+                                    elevation: 2,
+                                    shadowColor:
+                                        Colors.black.withValues(alpha: 0.05),
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(14),
+                                      onTap: () => Navigator.pop(context),
+                                      child: const SizedBox(
+                                        width: 46,
+                                        height: 46,
+                                        child: Icon(
+                                          Icons.arrow_back_rounded,
+                                          color: darkText,
+                                          size: 21,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  const Text(
+                                    'Add New Pet',
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w800,
+                                      color: darkText,
+                                      letterSpacing: -0.4,
+                                    ),
                                   ),
                                 ],
                               ),
-                              child: const Icon(
-                                Icons.arrow_back_rounded,
-                                color: darkText,
-                                size: 20,
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            const Text(
-                              'Add New Pet',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                                color: darkText,
-                                letterSpacing: -0.4,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 32),
 
-                        // Heading.
-                        const Text(
-                          'Bring a new',
-                          style: TextStyle(
-                            fontSize: 34,
-                            fontWeight: FontWeight.w500,
-                            color: darkText,
-                            height: 1.05,
-                            letterSpacing: -1,
-                          ),
-                        ),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            const Text(
-                              'friend home',
-                              style: TextStyle(
-                                fontSize: 34,
-                                fontWeight: FontWeight.w800,
-                                color: darkText,
-                                height: 1.05,
-                                letterSpacing: -1,
+                              const SizedBox(height: 30),
+
+                              // MAIN HEADING
+                              const Text(
+                                'Bring a new',
+                                style: TextStyle(
+                                  fontSize: 34,
+                                  fontWeight: FontWeight.w500,
+                                  color: darkText,
+                                  height: 1.05,
+                                  letterSpacing: -1,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            const Padding(
-                              padding: EdgeInsets.only(bottom: 8),
-                              child: Icon(
-                                Icons.favorite,
-                                color: teal,
-                                size: 20,
+
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  const Flexible(
+                                    child: Text(
+                                      'friend home',
+                                      style: TextStyle(
+                                        fontSize: 34,
+                                        fontWeight: FontWeight.w800,
+                                        color: darkText,
+                                        height: 1.05,
+                                        letterSpacing: -1,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Padding(
+                                    padding: EdgeInsets.only(bottom: 8),
+                                    child: Icon(
+                                      Icons.favorite,
+                                      color: teal,
+                                      size: 20,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
 
-                        // Paragraph.
-                        const Text(
-                          'Add your pet\'s details, photos, and health '
-                          'records. We\'ll keep everything organized.',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: greyText,
-                            height: 1.55,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 22),
+                              const SizedBox(height: 16),
 
-                        // Feature bullets.
-                        _featureBullet(
-                          Icons.photo_camera_outlined,
-                          'Upload photos',
-                          'Show your pet at their best.',
-                        ),
-                        const SizedBox(height: 12),
-                        _featureBullet(
-                          Icons.medical_information_outlined,
-                          'Track health',
-                          'Vaccines, checkups, notes — in one.',
-                        ),
-                        const SizedBox(height: 12),
-                        _featureBullet(
-                          Icons.notifications_active_outlined,
-                          'Smart reminders',
-                          'Never miss a vet visit.',
-                        ),
-
-                        const Spacer(),
-
-                        // Add Pet button.
-                        SizedBox(
-                          height: 58,
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: () => _openFormSheet(context),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: teal,
-                              foregroundColor: Colors.white,
-                              elevation: 8,
-                              shadowColor: teal.withOpacity(0.5),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(29),
+                              // DESCRIPTION
+                              const Text(
+                                "Add your pet's details, photos, and health "
+                                "records. We'll keep everything organized.",
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: greyText,
+                                  height: 1.55,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
-                            ),
-                            child: const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.pets, size: 20),
-                                SizedBox(width: 10),
-                                Text(
-                                  'Add Pet',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.2,
+
+                              const SizedBox(height: 22),
+
+                              // FEATURE ROWS
+                              _featureBullet(
+                                Icons.photo_camera_outlined,
+                                'Upload photos',
+                                'Show your pet at their best.',
+                              ),
+
+                              const SizedBox(height: 12),
+
+                              _featureBullet(
+                                Icons.medical_information_outlined,
+                                'Track health',
+                                'Vaccines, checkups, notes — in one.',
+                              ),
+
+                              const SizedBox(height: 12),
+
+                              _featureBullet(
+                                Icons.notifications_active_outlined,
+                                'Smart reminders',
+                                'Never miss a vet visit.',
+                              ),
+
+                              const SizedBox(height: 24),
+
+                              // ADD PET BUTTON
+                              SizedBox(
+                                height: 56,
+                                width: double.infinity,
+                                child: ElevatedButton(
+                                  onPressed: () => _openFormSheet(context),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: teal,
+                                    foregroundColor: Colors.white,
+                                    elevation: 6,
+                                    shadowColor:
+                                        teal.withValues(alpha: 0.35),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(29),
+                                    ),
+                                  ),
+                                  child: const Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(Icons.pets, size: 20),
+                                      SizedBox(width: 10),
+                                      Text(
+                                        'Add Pet',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 0.2,
+                                        ),
+                                      ),
+                                      SizedBox(width: 8),
+                                      Icon(
+                                        Icons.arrow_forward_rounded,
+                                        size: 18,
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                SizedBox(width: 8),
-                                Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 18,
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 20),
-                      ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // BOTTOM IMAGE SECTION
+              Expanded(
+                flex: 5,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0.0, end: 1.0),
+                    duration: const Duration(milliseconds: 900),
+                    curve: Curves.easeOut,
+                    builder: (context, value, child) {
+                      return Opacity(
+                        opacity: value,
+                        child: child,
+                      );
+                    },
+                    child: Image.asset(
+                      'assets/images/pet_care_hero.png',
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                      width: double.infinity,
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
-
-          // =========================================
-          // SECTION 2: BOTTOM — clean cat image.
-          // No Stack, no overlay, no gradient.
-          // The image is fully visible.
-          // =========================================
-          Expanded(
-            flex: 5,
-            child: SizedBox(
-              width: double.infinity,
-              child: Image.asset(
-                'assets/images/pet_care_hero.png',
-                fit: BoxFit.cover,
-                alignment: Alignment.topCenter,
-              ),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
 
-      // Bottom nav — Pets tab active.
+      // Keep the Pets tab selected.
       bottomNavigationBar: const BottomNavBar(activeIndex: 1),
     );
   }
 
-  // =====================================================
-  // HELPER: Feature bullet.
-  // =====================================================
+  // FEATURE ROW
   Widget _featureBullet(
     IconData icon,
     String title,
     String subtitle,
   ) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
-          width: 34,
-          height: 34,
+          width: 38,
+          height: 38,
           decoration: BoxDecoration(
-            color: teal.withOpacity(0.15),
-            borderRadius: BorderRadius.circular(10),
+            color: teal.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(11),
           ),
-          child: Icon(icon, color: teal, size: 17),
+          child: Icon(
+            icon,
+            color: teal,
+            size: 19,
+          ),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -270,7 +301,7 @@ class AddPetScreen extends StatelessWidget {
                   letterSpacing: -0.2,
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 3),
               Text(
                 subtitle,
                 style: const TextStyle(
@@ -286,29 +317,69 @@ class AddPetScreen extends StatelessWidget {
     );
   }
 
-  // =====================================================
-  // Opens the glass form sheet.
-  // =====================================================
-  void _openFormSheet(BuildContext context) {
-    showModalBottomSheet(
+  // OPEN ADD PET FORM
+  Future<void> _openFormSheet(BuildContext context) async {
+    final newPet = await showModalBottomSheet<Pet>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withOpacity(0.4),
+      barrierColor: Colors.black.withValues(alpha: 0.4),
       builder: (context) => const _AddPetSheet(),
     );
+
+    if (newPet != null && context.mounted) {
+      Navigator.pop(context, newPet);
+    }
   }
 }
 
 // =====================================================
-// ADD PET SHEET — glassmorphism form (perfected).
+// ADD PET FORM SHEET
 // =====================================================
-class _AddPetSheet extends StatelessWidget {
+
+class _AddPetSheet extends StatefulWidget {
   const _AddPetSheet();
 
+  @override
+  State<_AddPetSheet> createState() => _AddPetSheetState();
+}
+
+class _AddPetSheetState extends State<_AddPetSheet> {
   static const Color darkText = Color(0xFF1F2421);
   static const Color greyText = Color(0xFF7A8781);
   static const Color teal = Color(0xFF2BB5A8);
+
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _breedController = TextEditingController();
+  final _ageController = TextEditingController();
+  final _notesController = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _breedController.dispose();
+    _ageController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  void _savePet() {
+    if (!_formKey.currentState!.validate()) return;
+
+    final pet = Pet(
+      name: _nameController.text.trim(),
+      breed: _breedController.text.trim(),
+      age: int.parse(_ageController.text.trim()),
+      imagePath: 'assets/images/pet_care_hero.png',
+      isVaccinated: false,
+      notes: _notesController.text.trim(),
+    );
+
+    // Return the newly created entity to AddPetScreen.
+    Navigator.pop(context, pet);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -319,149 +390,76 @@ class _AddPetSheet extends StatelessWidget {
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
           child: Container(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.88,
+            ),
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
             decoration: const BoxDecoration(
               color: Color(0xE6FFF9F0),
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(32),
-              ),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
             ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-
-                  // Drag handle.
-                  Center(
-                    child: Container(
-                      width: 44,
-                      height: 5,
-                      margin: const EdgeInsets.only(bottom: 20),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-
-                  // ================================
-                  // HEADER with teal circle badge.
-                  // ================================
-                  Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 44,
+                        height: 5,
+                        margin: const EdgeInsets.only(bottom: 20),
                         decoration: BoxDecoration(
-                          color: teal,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: teal.withOpacity(0.4),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
+                          color: Colors.black.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(
-                          Icons.pets_rounded,
-                          color: Colors.white,
-                          size: 24,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Add New Pet',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                              color: darkText,
-                              letterSpacing: -0.4,
-                            ),
-                          ),
-                          SizedBox(height: 3),
-                          Text(
-                            "Fill in your pet's details.",
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: greyText,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 26),
-
-                  // ================================
-                  // PHOTO CARD — bigger, more impressive.
-                  // ================================
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Colors.white.withOpacity(0.95),
-                          Colors.white.withOpacity(0.75),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: teal.withOpacity(0.3),
-                        width: 1.5,
                       ),
                     ),
-                    child: Row(
+                    Row(
                       children: [
                         Container(
-                          width: 56,
-                          height: 56,
+                          width: 48,
+                          height: 48,
                           decoration: BoxDecoration(
                             color: teal,
-                            borderRadius: BorderRadius.circular(16),
+                            shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
-                                color: teal.withOpacity(0.4),
+                                color: teal.withValues(alpha: 0.3),
                                 blurRadius: 14,
-                                offset: const Offset(0, 6),
+                                offset: const Offset(0, 5),
                               ),
                             ],
                           ),
                           child: const Icon(
-                            Icons.add_a_photo_outlined,
+                            Icons.pets_rounded,
                             color: Colors.white,
-                            size: 26,
+                            size: 24,
                           ),
                         ),
                         const SizedBox(width: 14),
                         const Expanded(
                           child: Column(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Add a Photo',
+                                'Add New Pet',
                                 style: TextStyle(
-                                  fontSize: 15,
+                                  fontSize: 22,
                                   fontWeight: FontWeight.w800,
                                   color: darkText,
-                                  letterSpacing: -0.2,
+                                  letterSpacing: -0.4,
                                 ),
                               ),
                               SizedBox(height: 3),
                               Text(
-                                'A clear photo helps vets identify your pet.',
+                                "Fill in your pet's details.",
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 12.5,
                                   color: greyText,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -469,96 +467,124 @@ class _AddPetSheet extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const Icon(
-                          Icons.chevron_right_rounded,
-                          color: greyText,
-                          size: 22,
-                        ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 22),
-
-                  // ================================
-                  // PET NAME
-                  // ================================
-                  _label('Pet Name'),
-                  const SizedBox(height: 6),
-                  _inputField(
-                    hint: "Enter pet's name",
-                    icon: Icons.pets_outlined,
-                  ),
-                  const SizedBox(height: 14),
-
-                  // ================================
-                  // BREED
-                  // ================================
-                  _label('Breed'),
-                  const SizedBox(height: 6),
-                  _inputField(
-                    hint: 'e.g., Labrador, Persian Cat',
-                    icon: Icons.category_outlined,
-                  ),
-                  const SizedBox(height: 14),
-
-                  // ================================
-                  // AGE
-                  // ================================
-                  _label('Age'),
-                  const SizedBox(height: 6),
-                  _inputField(
-                    hint: 'e.g., 3 years',
-                    icon: Icons.cake_outlined,
-                    keyboardType: TextInputType.number,
-                  ),
-                  const SizedBox(height: 14),
-
-                  // ================================
-                  // NOTES
-                  // ================================
-                  _label('Notes'),
-                  const SizedBox(height: 6),
-                  _inputField(
-                    hint: 'Any special notes about your pet...',
-                    icon: Icons.notes_outlined,
-                    maxLines: 3,
-                  ),
-                  const SizedBox(height: 26),
-
-                  // ================================
-                  // SAVE BUTTON — bigger, bolder.
-                  // ================================
-                  SizedBox(
-                    height: 58,
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.pop(context),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: teal,
-                        foregroundColor: Colors.white,
-                        elevation: 8,
-                        shadowColor: teal.withOpacity(0.5),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(29),
+                    const SizedBox(height: 24),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Colors.white.withValues(alpha: 0.95),
+                            Colors.white.withValues(alpha: 0.75),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: teal.withValues(alpha: 0.3),
+                          width: 1.5,
                         ),
                       ),
                       child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.check_rounded, size: 22),
-                          SizedBox(width: 10),
-                          Text(
-                            'Save Pet',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.2,
+                          Icon(Icons.add_a_photo_outlined, color: teal, size: 30),
+                          SizedBox(width: 14),
+                          Expanded(
+                            child: Text(
+                              'Your pet will use a default photo for now.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: greyText,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 22),
+                    _label('Pet Name'),
+                    const SizedBox(height: 6),
+                    _inputField(
+                      controller: _nameController,
+                      hint: "Enter pet's name",
+                      icon: Icons.pets_outlined,
+                      validator: (value) => value == null || value.trim().isEmpty
+                          ? 'Please enter your pet name.'
+                          : null,
+                    ),
+                    const SizedBox(height: 14),
+                    _label('Breed'),
+                    const SizedBox(height: 6),
+                    _inputField(
+                      controller: _breedController,
+                      hint: 'e.g., Labrador, Persian Cat',
+                      icon: Icons.category_outlined,
+                      validator: (value) => value == null || value.trim().isEmpty
+                          ? 'Please enter the breed.'
+                          : null,
+                    ),
+                    const SizedBox(height: 14),
+                    _label('Age'),
+                    const SizedBox(height: 6),
+                    _inputField(
+                      controller: _ageController,
+                      hint: 'Enter age in years (0–30)',
+                      icon: Icons.cake_outlined,
+                      keyboardType: TextInputType.number,
+                      validator: (value) {
+                        final age = int.tryParse(value?.trim() ?? '');
+                        if (age == null) return 'Enter a whole number.';
+                        if (age < 0 || age > 30) {
+                          return 'Age must be between 0 and 30.';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    _label('Notes (optional)'),
+                    const SizedBox(height: 6),
+                    _inputField(
+                      controller: _notesController,
+                      hint: 'Any special notes about your pet...',
+                      icon: Icons.notes_outlined,
+                      maxLines: 3,
+                    ),
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      height: 56,
+                      child: ElevatedButton(
+                        onPressed: _savePet,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: teal,
+                          foregroundColor: Colors.white,
+                          elevation: 6,
+                          shadowColor: teal.withValues(alpha: 0.35),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(29),
+                          ),
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.check_rounded, size: 22),
+                            SizedBox(width: 10),
+                            Text(
+                              'Save Pet',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -567,9 +593,6 @@ class _AddPetSheet extends StatelessWidget {
     );
   }
 
-  // =====================================================
-  // HELPER: Section label.
-  // =====================================================
   Widget _label(String text) {
     return Text(
       text,
@@ -582,18 +605,19 @@ class _AddPetSheet extends StatelessWidget {
     );
   }
 
-  // =====================================================
-  // HELPER: Input field with teal icon.
-  // =====================================================
   Widget _inputField({
+    required TextEditingController controller,
     required String hint,
     required IconData icon,
+    String? Function(String?)? validator,
     int maxLines = 1,
     TextInputType keyboardType = TextInputType.text,
   }) {
-    return TextField(
+    return TextFormField(
+      controller: controller,
       maxLines: maxLines,
       keyboardType: keyboardType,
+      validator: validator,
       style: const TextStyle(
         color: darkText,
         fontSize: 14,
@@ -627,7 +651,7 @@ class _AddPetSheet extends StatelessWidget {
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             width: 1,
           ),
         ),

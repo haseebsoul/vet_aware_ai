@@ -1,16 +1,21 @@
-import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
 
-// PetCard = our cookie cutter. One design, many pets.
-class PetCard extends StatelessWidget {
-  // The details every card needs. "final" = set once, never changed.
+import 'package:flutter/material.dart';
+
+// =====================================================
+// PET CARD
+// Light premium design + entrance and heart animations.
+// =====================================================
+
+class PetCard extends StatefulWidget {
   final String name;
   final String breed;
   final int age;
   final String imagePath;
   final bool isVaccinated;
 
-  // Constructor = the order form. "required" means you must fill it in.
+  final VoidCallback? onTap;
+  final Duration animationDelay;
+
   const PetCard({
     super.key,
     required this.name,
@@ -18,73 +23,316 @@ class PetCard extends StatelessWidget {
     required this.age,
     required this.imagePath,
     required this.isVaccinated,
+    this.onTap,
+    this.animationDelay = Duration.zero,
   });
 
   @override
-  Widget build(BuildContext context) {
-    // ===== CARD: dark rounded box =====
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(20),
+  State<PetCard> createState() => _PetCardState();
+}
+
+class _PetCardState extends State<PetCard>
+    with SingleTickerProviderStateMixin {
+
+  // LIGHT COLOUR PALETTE
+  static const Color darkText = Color(0xFF1A2E28);
+  static const Color greyText = Color(0xFF7A8781);
+  static const Color teal = Color(0xFF2BB5A8);
+  static const Color white = Color(0xFFFFFFFF);
+
+  // Entrance animation controller.
+  late final AnimationController _controller;
+
+  late final Animation<double> _fadeAnimation;
+  late final Animation<double> _scaleAnimation;
+  late final Animation<Offset> _slideAnimation;
+
+  // Local favourite state.
+  bool _isFavorite = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+
+    _fadeAnimation = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOut,
+    );
+
+    _scaleAnimation = Tween<double>(
+      begin: 0.96,
+      end: 1.0,
+    ).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: Curves.easeOutBack,
       ),
+    );
 
-      // ===== ROW: photo | text | heart =====
-      child: Row(
-        children: [
-          // --- Left: pet photo with rounded corners ---
-          // ClipRRect cuts the picture into a rounded shape
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            // BoxFit.cover fills the box without stretching the photo
-            child: Image.asset(imagePath, width: 80, height: 80, fit: BoxFit.cover),
-          ),
-          const SizedBox(width: 14),
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0, 0.10),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: Curves.easeOutCubic,
+      ),
+    );
 
-          // --- Middle: name, details, vaccination badge ---
-          // Expanded = take all the leftover space
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 4),
-                // $breed and $age put the real values inside the sentence
-                Text(
-                  '$breed  •  $age ${age == 1 ? 'year' : 'years'}',
-                  style: const TextStyle(color: AppTheme.softText),
-                ),
-                const SizedBox(height: 8),
+    // Stagger card animations.
+    if (widget.animationDelay == Duration.zero) {
+      _controller.forward();
+    } else {
+      Future.delayed(widget.animationDelay, () {
+        if (mounted) {
+          _controller.forward();
+        }
+      });
+    }
+  }
 
-                // Badge: icon and label change with isVaccinated
-                Row(
-                  children: [
-                    Icon(
-                      isVaccinated ? Icons.verified : Icons.warning_amber,
-                      size: 16,
-                      color: isVaccinated ? AppTheme.teal : Colors.orange,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      isVaccinated ? 'Vaccinated' : 'Not vaccinated',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isVaccinated ? AppTheme.teal : Colors.orange,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // ENTRANCE ANIMATION
+    return FadeTransition(
+      opacity: _fadeAnimation,
+      child: SlideTransition(
+        position: _slideAnimation,
+        child: ScaleTransition(
+          scale: _scaleAnimation,
+          child: _buildCard(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCard() {
+    // White rounded material card.
+    return Material(
+      color: white,
+      elevation: 2,
+      shadowColor: Colors.black.withValues(alpha: 0.055),
+      borderRadius: BorderRadius.circular(23),
+      clipBehavior: Clip.antiAlias,
+
+      child: InkWell(
+        onTap: widget.onTap,
+        borderRadius: BorderRadius.circular(23),
+        splashColor: teal.withValues(alpha: 0.09),
+        highlightColor: teal.withValues(alpha: 0.035),
+
+        child: Container(
+          padding: const EdgeInsets.all(12),
+
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(23),
+            border: Border.all(
+              color: const Color(0xFFECEBE5),
+              width: 1,
             ),
           ),
 
-          // --- Right: heart icon ---
-          const Icon(Icons.favorite_border, color: AppTheme.softText),
+          child: Row(
+            children: [
+              // =====================================
+              // PET IMAGE
+              // =====================================
+
+              Hero(
+                tag: 'pet-${widget.name}',
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.asset(
+                    widget.imagePath,
+                    width: 76,
+                    height: 76,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        width: 76,
+                        height: 76,
+                        color: const Color(0xFFE5F3EC),
+                        child: const Icon(
+                          Icons.pets_rounded,
+                          color: teal,
+                          size: 32,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+
+              const SizedBox(width: 13),
+
+              // =====================================
+              // PET DETAILS
+              // =====================================
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // NAME
+                    Text(
+                      widget.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w800,
+                        color: darkText,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+
+                    const SizedBox(height: 5),
+
+                    // BREED AND AGE
+                    Text(
+                      '${widget.breed}  •  ${widget.age} '
+                      '${widget.age == 1 ? 'year' : 'years'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: greyText,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+
+                    const SizedBox(height: 9),
+
+                    // VACCINATION BADGE
+                    _vaccinationBadge(),
+                  ],
+                ),
+              ),
+
+              const SizedBox(width: 5),
+
+              // =====================================
+              // ANIMATED FAVOURITE BUTTON
+              // =====================================
+
+              IconButton(
+                tooltip: _isFavorite
+                    ? 'Remove from favourites'
+                    : 'Add to favourites',
+
+                onPressed: () {
+                  setState(() {
+                    _isFavorite = !_isFavorite;
+                  });
+                },
+
+                constraints: const BoxConstraints(
+                  minWidth: 42,
+                  minHeight: 42,
+                ),
+
+                padding: EdgeInsets.zero,
+
+                icon: AnimatedScale(
+                  scale: _isFavorite ? 1.2 : 1.0,
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.elasticOut,
+
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    transitionBuilder: (child, animation) {
+                      return ScaleTransition(
+                        scale: animation,
+                        child: FadeTransition(
+                          opacity: animation,
+                          child: child,
+                        ),
+                      );
+                    },
+
+                    child: Icon(
+                      _isFavorite
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+
+                      key: ValueKey(_isFavorite),
+
+                      color: _isFavorite
+                          ? const Color(0xFFE97886)
+                          : const Color(0xFF9AA6A0),
+
+                      size: 23,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // =====================================
+  // VACCINATION STATUS
+  // =====================================
+
+  Widget _vaccinationBadge() {
+    final Color statusColor = widget.isVaccinated
+        ? teal
+        : const Color(0xFFD98C28);
+
+    final Color backgroundColor = widget.isVaccinated
+        ? const Color(0xFFE6F5EF)
+        : const Color(0xFFFFF3DF);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 8,
+        vertical: 5,
+      ),
+
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(20),
+      ),
+
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            widget.isVaccinated
+                ? Icons.verified_rounded
+                : Icons.warning_amber_rounded,
+            size: 14,
+            color: statusColor,
+          ),
+
+          const SizedBox(width: 5),
+
+          Text(
+            widget.isVaccinated
+                ? 'Vaccinated'
+                : 'Not vaccinated',
+
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: statusColor,
+            ),
+          ),
         ],
       ),
     );

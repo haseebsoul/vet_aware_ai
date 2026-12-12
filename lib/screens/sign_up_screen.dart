@@ -233,7 +233,7 @@ class SignUpScreen extends StatelessWidget {
         hintStyle: const TextStyle(fontSize: 14, color: AppTheme.greyText),
         prefixIcon: Icon(icon, color: AppTheme.greyText, size: 20),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.95),
+        fillColor: Colors.white.withValues(alpha: 0.95),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         border: OutlineInputBorder(

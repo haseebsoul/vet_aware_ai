@@ -53,7 +53,7 @@ class CheckScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(14),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
+                          color: Colors.black.withValues(alpha: 0.05),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),
@@ -324,7 +324,7 @@ class CheckScreen extends StatelessWidget {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: teal.withOpacity(0.25),
+                    color: teal.withValues(alpha: 0.25),
                     width: 1.5,
                     style: BorderStyle.solid,
                   ),
@@ -445,12 +445,12 @@ class CheckScreen extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: selected ? color.withOpacity(0.5) : Colors.transparent,
+          color: selected ? color.withValues(alpha: 0.5) : Colors.transparent,
           width: selected ? 1.5 : 0,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),

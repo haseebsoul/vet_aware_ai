@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import '../widgets/bottom_nav_bar.dart';
+import '../models/pet.dart';
 
 // =====================================================
 // PET PROFILE SCREEN — polished, no bugs.
 // =====================================================
 class PetProfileScreen extends StatelessWidget {
-  const PetProfileScreen({super.key});
+  final Pet pet;
+
+  const PetProfileScreen({super.key, required this.pet});
 
   // Palette.
   static const Color cream = Color(0xFFF7F4EF);
@@ -53,16 +56,22 @@ class PetProfileScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(14),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
+                          color: Colors.black.withValues(alpha: 0.05),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),
                       ],
                     ),
-                    child: const Icon(
-                      Icons.arrow_back_rounded,
-                      color: darkText,
-                      size: 20,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => Navigator.pop(context),
+                      child: const SizedBox.expand(
+                        child: Icon(
+                          Icons.arrow_back_rounded,
+                          color: darkText,
+                          size: 20,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -85,7 +94,7 @@ class PetProfileScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(30),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
+                          color: Colors.black.withValues(alpha: 0.05),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),
@@ -98,17 +107,15 @@ class PetProfileScreen extends StatelessWidget {
                           height: 30,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            image: const DecorationImage(
-                              image: AssetImage(
-                                'assets/images/luna_cat.jpg',
-                              ),
+                            image: DecorationImage(
+                              image: AssetImage(pet.imagePath),
                               fit: BoxFit.cover,
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Text(
-                          'Luna',
+                        Text(
+                          pet.name,
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
@@ -141,9 +148,12 @@ class PetProfileScreen extends StatelessWidget {
                     SizedBox(
                       height: 260,
                       width: double.infinity,
-                      child: Image.asset(
-                        'assets/images/luna_cat.jpg',
-                        fit: BoxFit.cover,
+                      child: Hero(
+                        tag: 'pet-${pet.name}',
+                        child: Image.asset(
+                          pet.imagePath,
+                          fit: BoxFit.cover,
+                        ),
                       ),
                     ),
 
@@ -160,7 +170,7 @@ class PetProfileScreen extends StatelessWidget {
                             end: Alignment.bottomCenter,
                             colors: [
                               Colors.transparent,
-                              Colors.black.withOpacity(0.35),
+                              Colors.black.withValues(alpha: 0.35),
                             ],
                           ),
                         ),
@@ -179,9 +189,9 @@ class PetProfileScreen extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment:
                                   CrossAxisAlignment.start,
-                              children: const [
+                              children: [
                                 Text(
-                                  'Luna',
+                                  pet.name,
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 26,
@@ -197,7 +207,7 @@ class PetProfileScreen extends StatelessWidget {
                                 ),
                                 SizedBox(height: 2),
                                 Text(
-                                  'Persian Cat',
+                                  pet.breed,
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 12.5,
@@ -218,7 +228,7 @@ class PetProfileScreen extends StatelessWidget {
                             width: 38,
                             height: 38,
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.95),
+                              color: Colors.white.withValues(alpha: 0.95),
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
@@ -245,7 +255,7 @@ class PetProfileScreen extends StatelessWidget {
                 children: [
                   _infoChip('Gender', 'Female', mintLight, mintDeep),
                   const SizedBox(width: 10),
-                  _infoChip('Age', '2 years', lavender, purpleDeep),
+                  _infoChip('Age', pet.age == 1 ? '1 year' : '${pet.age} years', lavender, purpleDeep),
                   const SizedBox(width: 10),
                   _infoChip('Weight', '4.2 kg', pink, pinkDeep),
                 ],
@@ -266,7 +276,7 @@ class PetProfileScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(22),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Colors.black.withValues(alpha: 0.05),
                       blurRadius: 20,
                       offset: const Offset(0, 8),
                     ),
@@ -299,7 +309,7 @@ class PetProfileScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Row(
-                            children: const [
+                            children: [
                               Text(
                                 'Up to Date',
                                 style: TextStyle(
@@ -333,7 +343,7 @@ class PetProfileScreen extends StatelessWidget {
                     // Progress.
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: const [
+                      children: [
                         Text(
                           '2 of 3 vaccines completed',
                           style: TextStyle(
@@ -444,7 +454,7 @@ class PetProfileScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(22),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Colors.black.withValues(alpha: 0.05),
                       blurRadius: 20,
                       offset: const Offset(0, 8),
                     ),
@@ -521,7 +531,7 @@ class PetProfileScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(22),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Colors.black.withValues(alpha: 0.05),
                       blurRadius: 20,
                       offset: const Offset(0, 8),
                     ),
@@ -531,7 +541,7 @@ class PetProfileScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
+                      children: [
                         Icon(
                           Icons.notes_rounded,
                           color: amber,
@@ -550,11 +560,10 @@ class PetProfileScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    const Text(
-                      'Luna is very friendly and loves to play with '
-                      'feather toys. She is a picky eater — prefers '
-                      'wet food over dry. Gets nervous around strangers '
-                      'but warms up quickly.',
+                    Text(
+                      pet.notes.trim().isNotEmpty
+                          ? pet.notes
+                          : '${pet.name} is a ${pet.breed.toLowerCase()} and is part of your family.',
                       style: TextStyle(
                         fontSize: 12.5,
                         color: greyText,
@@ -597,7 +606,7 @@ class PetProfileScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
-                color: textColor.withOpacity(0.7),
+                color: textColor.withValues(alpha: 0.7),
                 letterSpacing: 0.2,
               ),
             ),

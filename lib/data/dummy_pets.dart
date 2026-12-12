@@ -1,8 +1,8 @@
 import '../models/pet.dart';
 
-// The pile of 4 filled forms. Fake data only, no real pets.
+// Five sample pet entities. Data stays in memory for Assignment 3.
 // Later (Assignment 4) we replace this with real saved data.
-const List<Pet> dummyPets = [
+final List<Pet> dummyPets = [
   Pet(
     name: 'Bella',
     breed: 'Labrador',
@@ -39,3 +39,7 @@ const List<Pet> dummyPets = [
     isVaccinated: true,
   ),
 ];
+
+// One mutable in-memory collection shared during this app run.
+// It starts with the five sample pets and is reset when the process restarts.
+final List<Pet> petCollection = List<Pet>.from(dummyPets);
