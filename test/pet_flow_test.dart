@@ -55,8 +55,17 @@ void main() {
 
       // Navigator.pop returns the Pet; setState updates the visible List.
       expect(find.text('6 companions'), findsOneWidget);
-      expect(find.text('Milo'), findsOneWidget);
       expect(find.text('Milo was added to your pets.'), findsOneWidget);
+
+      // The new card is appended after the starter pets, so scroll the lazy
+      // ListView until its builder creates the final item.
+      await tester.scrollUntilVisible(
+        find.text('Milo'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Milo'), findsOneWidget);
 
       // The selected Pet is passed to the detail route.
       await tester.tap(find.text('Milo'));
