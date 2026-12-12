@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/dummy_pets.dart';
 import '../models/pet.dart';
 import '../widgets/pet_card.dart';
+import 'add_pet_screen.dart';
 
 class MyPetsScreen extends StatefulWidget {
   const MyPetsScreen({super.key});
@@ -17,11 +18,20 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
   static const Color greyText = Color(0xFF7A8781);
   static const Color teal = Color(0xFF2BB5A8);
 
-  // The list is kept in memory for this assignment (no Firebase required).
+  // Assignment 3 uses an in-memory List. The starter data is copied so each
+  // screen instance can add pets without changing the shared dummy data.
   late final List<Pet> _pets = List<Pet>.from(dummyPets);
 
+  // Use a typed MaterialPageRoute because AddPetScreen returns a Pet object.
+  // The generic result type is important: a named route from MaterialApp's
+  // routes map is created as Route<dynamic> and cannot safely be cast to
+  // Route<Pet?> by Navigator.pushNamed<Pet>.
   Future<void> _openAddPet() async {
-    final newPet = await Navigator.pushNamed<Pet>(context, '/add-pet');
+    final newPet = await Navigator.of(context).push<Pet>(
+      MaterialPageRoute<Pet>(
+        builder: (context) => const AddPetScreen(),
+      ),
+    );
 
     if (!mounted || newPet == null) return;
 
