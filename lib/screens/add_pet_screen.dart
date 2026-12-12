@@ -17,11 +17,11 @@ class AddPetScreen extends StatelessWidget {
     this.pickImageBytes,
   });
 
-  static const Color cream = Color(0xFFF7F4EF);
-  static const Color darkText = Color(0xFF1F2421);
-  static const Color greyText = Color(0xFF7A8781);
-  static const Color teal = Color(0xFF2BB5A8);
-  static const Color pink = Color(0xFFF8E5E0);
+  static const Color cream = Color(0xFFF6F3EA);
+  static const Color darkText = Color(0xFF183B2D);
+  static const Color greyText = Color(0xFF748078);
+  static const Color teal = Color(0xFF216B4C);
+  static const Color pink = Color(0xFFF6EAE3);
 
   @override
   Widget build(BuildContext context) {
@@ -358,9 +358,9 @@ class _AddPetSheet extends StatefulWidget {
 }
 
 class _AddPetSheetState extends State<_AddPetSheet> {
-  static const Color darkText = Color(0xFF1F2421);
-  static const Color greyText = Color(0xFF7A8781);
-  static const Color teal = Color(0xFF2BB5A8);
+  static const Color darkText = Color(0xFF183B2D);
+  static const Color greyText = Color(0xFF748078);
+  static const Color teal = Color(0xFF216B4C);
 
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
@@ -457,7 +457,7 @@ class _AddPetSheetState extends State<_AddPetSheet> {
             ),
             padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
             decoration: const BoxDecoration(
-              color: Color(0xE6FFF9F0),
+              color: Color(0xF2FFFEFA),
               borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
             ),
             child: Form(

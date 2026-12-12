@@ -39,9 +39,9 @@ class _PetCardState extends State<PetCard>
     with SingleTickerProviderStateMixin {
 
   // LIGHT COLOUR PALETTE
-  static const Color darkText = Color(0xFF1A2E28);
-  static const Color greyText = Color(0xFF7A8781);
-  static const Color teal = Color(0xFF2BB5A8);
+  static const Color darkText = Color(0xFF183B2D);
+  static const Color greyText = Color(0xFF748078);
+  static const Color teal = Color(0xFF216B4C);
   static const Color white = Color(0xFFFFFFFF);
 
   // Entrance animation controller.
@@ -142,7 +142,7 @@ class _PetCardState extends State<PetCard>
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(23),
             border: Border.all(
-              color: const Color(0xFFECEBE5),
+              color: const Color(0xFFE3E8E0),
               width: 1,
             ),
           ),
@@ -274,7 +274,7 @@ class _PetCardState extends State<PetCard>
 
                       color: _isFavorite
                           ? const Color(0xFFE97886)
-                          : const Color(0xFF9AA6A0),
+                          : const Color(0xFF748078),
 
                       size: 23,
                     ),
@@ -293,7 +293,7 @@ class _PetCardState extends State<PetCard>
     return Container(
       width: 76,
       height: 76,
-      color: const Color(0xFFE5F3EC),
+      color: const Color(0xFFE7F0E8),
       child: const Icon(
         Icons.pets_rounded,
         color: teal,
@@ -309,11 +309,11 @@ class _PetCardState extends State<PetCard>
   Widget _vaccinationBadge() {
     final Color statusColor = widget.isVaccinated
         ? teal
-        : const Color(0xFFD98C28);
+        : const Color(0xFFA87534);
 
     final Color backgroundColor = widget.isVaccinated
-        ? const Color(0xFFE6F5EF)
-        : const Color(0xFFFFF3DF);
+        ? const Color(0xFFE7F0E8)
+        : const Color(0xFFFAF1DD);
 
     return Container(
       padding: const EdgeInsets.symmetric(

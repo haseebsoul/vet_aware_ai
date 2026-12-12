@@ -18,10 +18,10 @@ class MyPetsScreen extends StatefulWidget {
 }
 
 class _MyPetsScreenState extends State<MyPetsScreen> {
-  static const Color cream = Color(0xFFF7F4EF);
-  static const Color darkText = Color(0xFF1A2E28);
-  static const Color greyText = Color(0xFF7A8781);
-  static const Color teal = Color(0xFF2BB5A8);
+  static const Color cream = Color(0xFFF6F3EA);
+  static const Color darkText = Color(0xFF183B2D);
+  static const Color greyText = Color(0xFF748078);
+  static const Color teal = Color(0xFF216B4C);
 
   // All MyPetsScreen instances use the same app-session List.
   // This keeps newly added pets available if navigation creates another shell.
@@ -117,7 +117,7 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
                               vertical: 5,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFE5F3EC),
+                              color: const Color(0xFFE7F0E8),
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(

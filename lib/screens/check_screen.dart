@@ -9,20 +9,20 @@ class CheckScreen extends StatelessWidget {
   const CheckScreen({super.key});
 
   // Palette.
-  static const Color cream = Color(0xFFF7F4EF);
-  static const Color darkText = Color(0xFF1A2E28);
-  static const Color greyText = Color(0xFF6B7B77);
-  static const Color teal = Color(0xFF2BB5A8);
-  static const Color mintLight = Color(0xFFEAF6F0);
-  static const Color mintDeep = Color(0xFF5FA684);
-  static const Color lavender = Color(0xFFF0EBFA);
-  static const Color purpleDeep = Color(0xFF6E56A8);
-  static const Color amberLight = Color(0xFFFFF6E8);
-  static const Color amber = Color(0xFFE89B2D);
-  static const Color pink = Color(0xFFF8E5E0);
-  static const Color pinkDeep = Color(0xFFE05B7A);
-  static const Color blueLight = Color(0xFFE4EEF7);
-  static const Color blueDeep = Color(0xFF4F7FA8);
+  static const Color cream = Color(0xFFF6F3EA);
+  static const Color darkText = Color(0xFF183B2D);
+  static const Color greyText = Color(0xFF748078);
+  static const Color teal = Color(0xFF216B4C);
+  static const Color mintLight = Color(0xFFE7F0E8);
+  static const Color mintDeep = Color(0xFF216B4C);
+  static const Color lavender = Color(0xFFEEF2EA);
+  static const Color purpleDeep = Color(0xFF567468);
+  static const Color amberLight = Color(0xFFFAF1DD);
+  static const Color amber = Color(0xFFB9833D);
+  static const Color pink = Color(0xFFF6EAE3);
+  static const Color pinkDeep = Color(0xFFB66E55);
+  static const Color blueLight = Color(0xFFE8EFEC);
+  static const Color blueDeep = Color(0xFF58766D);
 
   @override
   Widget build(BuildContext context) {
@@ -526,7 +526,7 @@ class CheckScreen extends StatelessWidget {
         color: selected ? purpleDeep : Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: selected ? purpleDeep : const Color(0xFFE5DDD2),
+          color: selected ? purpleDeep : const Color(0xFFE3E8E0),
           width: 1.5,
         ),
       ),
@@ -569,9 +569,9 @@ class _PetSelector extends StatelessWidget {
             padding: const EdgeInsets.all(2.5),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: selected ? const Color(0xFF2BB5A8) : Colors.transparent,
+              color: selected ? const Color(0xFF216B4C) : Colors.transparent,
               border: Border.all(
-                color: selected ? Colors.transparent : const Color(0xFFE5DDD2),
+                color: selected ? Colors.transparent : const Color(0xFFE3E8E0),
                 width: 2,
               ),
             ),
@@ -584,8 +584,8 @@ class _PetSelector extends StatelessWidget {
               fontSize: 11.5,
               fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
               color: selected
-                  ? const Color(0xFF1A2E28)
-                  : const Color(0xFF6B7B77),
+                  ? const Color(0xFF183B2D)
+                  : const Color(0xFF748078),
             ),
           ),
         ],

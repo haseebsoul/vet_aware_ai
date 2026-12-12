@@ -10,22 +10,22 @@ class PetCareAwarenessScreen extends StatelessWidget {
   const PetCareAwarenessScreen({super.key});
 
   // Palette.
-  static const Color cream = Color(0xFFF7F4EF);
+  static const Color cream = Color(0xFFF6F3EA);
   static const Color cardWhite = Color(0xFFFFFFFF);
-  static const Color darkText = Color(0xFF1F2421);
-  static const Color greyText = Color(0xFF7A8781);
+  static const Color darkText = Color(0xFF183B2D);
+  static const Color greyText = Color(0xFF748078);
   static const Color peach = Color(0xFFE89B6F);
   static const Color peachLight = Color(0xFFF4B894);
-  static const Color mint = Color(0xFF5FA684);
-  static const Color mintLight = Color(0xFFEAF6F0);
-  static const Color lavender = Color(0xFFF0EBFA);
-  static const Color purpleDeep = Color(0xFF6E56A8);
-  static const Color amber = Color(0xFFE89B2D);
-  static const Color amberLight = Color(0xFFFFF6E8);
-  static const Color pink = Color(0xFFF8E5E0);
-  static const Color pinkDeep = Color(0xFFE05B7A);
-  static const Color blueLight = Color(0xFFE4EEF7);
-  static const Color blueDeep = Color(0xFF4F7FA8);
+  static const Color mint = Color(0xFF216B4C);
+  static const Color mintLight = Color(0xFFE7F0E8);
+  static const Color lavender = Color(0xFFEEF2EA);
+  static const Color purpleDeep = Color(0xFF567468);
+  static const Color amber = Color(0xFFB9833D);
+  static const Color amberLight = Color(0xFFFAF1DD);
+  static const Color pink = Color(0xFFF6EAE3);
+  static const Color pinkDeep = Color(0xFFB66E55);
+  static const Color blueLight = Color(0xFFE8EFEC);
+  static const Color blueDeep = Color(0xFF58766D);
 
   @override
   Widget build(BuildContext context) {
@@ -465,10 +465,10 @@ class _CategoryChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color: selected ? const Color(0xFF1F2421) : Colors.white,
+        color: selected ? const Color(0xFF183B2D) : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: selected ? Colors.transparent : const Color(0xFFE5DDD2),
+          color: selected ? Colors.transparent : const Color(0xFFE3E8E0),
           width: 1,
         ),
       ),
@@ -478,7 +478,7 @@ class _CategoryChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w700,
-            color: selected ? Colors.white : const Color(0xFF1F2421),
+            color: selected ? Colors.white : const Color(0xFF183B2D),
           ),
         ),
       ),
@@ -562,7 +562,7 @@ class _ArticleRow extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF1F2421),
+                    color: Color(0xFF183B2D),
                     letterSpacing: -0.2,
                     height: 1.3,
                   ),
@@ -576,14 +576,14 @@ class _ArticleRow extends StatelessWidget {
                     Icon(
                       Icons.schedule_rounded,
                       size: 11,
-                      color: const Color(0xFF7A8781),
+                      color: const Color(0xFF748078),
                     ),
                     const SizedBox(width: 3),
                     Text(
                       readTime,
                       style: const TextStyle(
                         fontSize: 10,
-                        color: Color(0xFF7A8781),
+                        color: Color(0xFF748078),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -596,7 +596,7 @@ class _ArticleRow extends StatelessWidget {
           // Chevron.
           const Icon(
             Icons.chevron_right_rounded,
-            color: Color(0xFFB5C0BD),
+            color: Color(0xFF748078),
             size: 22,
           ),
         ],

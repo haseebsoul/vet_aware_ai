@@ -156,7 +156,7 @@ class _LoginSheetState extends State<_LoginSheet> {
           child: Container(
             padding: const EdgeInsets.fromLTRB(28, 12, 28, 32),
             decoration: const BoxDecoration(
-              color: Color(0xD9FFF9F0),
+              color: Color(0xF2FFFEFA),
               borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
             ),
             child: Form(
