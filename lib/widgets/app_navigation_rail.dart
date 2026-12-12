@@ -77,7 +77,7 @@ class AppNavigationRail extends StatelessWidget {
                     child: const Icon(
                       Icons.pets_rounded,
                       color: AppColors.primary,
-                      size: 25,
+                      size: AppMetrics.iconBrand,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -98,7 +98,7 @@ class AppNavigationRail extends StatelessWidget {
                 selectedIndex: selectedIndex,
                 onDestinationSelected: onDestinationSelected,
                 labelType: NavigationRailLabelType.all,
-                groupAlignment: -0.35,
+                groupAlignment: AppMetrics.navigationRailGroupAlignment,
                 minWidth: AppMetrics.navigationRailWidth,
                 destinations: _destinations,
               ),
