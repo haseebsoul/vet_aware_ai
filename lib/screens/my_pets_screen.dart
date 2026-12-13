@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../data/dummy_pets.dart';
 import '../models/pet.dart';
+import '../theme/app_tokens.dart';
+import '../theme/app_typography.dart';
 import '../widgets/pet_card.dart';
 import 'add_pet_screen.dart';
 
@@ -13,19 +15,8 @@ class MyPetsScreen extends StatefulWidget {
 }
 
 class _MyPetsScreenState extends State<MyPetsScreen> {
-  static const Color cream = Color(0xFFF7F4EF);
-  static const Color darkText = Color(0xFF1A2E28);
-  static const Color greyText = Color(0xFF7A8781);
-  static const Color teal = Color(0xFF2BB5A8);
-
-  // All MyPetsScreen instances use the same app-session List.
-  // This keeps newly added pets available if navigation creates another shell.
   late final List<Pet> _pets = petCollection;
 
-  // Use a typed MaterialPageRoute because AddPetScreen returns a Pet object.
-  // The generic result type is important: a named route from MaterialApp's
-  // routes map is created as Route<dynamic> and cannot safely be cast to
-  // Route<Pet?> by Navigator.pushNamed<Pet>.
   Future<void> _openAddPet() async {
     final newPet = await Navigator.of(context).push<Pet>(
       MaterialPageRoute<Pet>(
@@ -45,7 +36,7 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
         SnackBar(
           content: Text('${newPet.name} was added to your pets.'),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: teal,
+          backgroundColor: AppColors.primary,
         ),
       );
   }
@@ -61,123 +52,137 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: cream,
+      backgroundColor: AppColors.canvas,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 22, 12),
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 1),
-                duration: const Duration(milliseconds: 650),
-                curve: Curves.easeOutCubic,
-                builder: (context, value, child) {
-                  return Opacity(
-                    opacity: value,
-                    child: Transform.translate(
-                      offset: Offset(0, 14 * (1 - value)),
-                      child: child,
-                    ),
-                  );
-                },
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'My Pets',
-                            style: TextStyle(
-                              fontSize: 27,
-                              fontWeight: FontWeight.w800,
-                              color: darkText,
-                              letterSpacing: -0.7,
-                            ),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.xl,
+                AppSpacing.xl,
+                AppSpacing.md,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'My Pets',
+                          style: AppTypography.displaySmall.copyWith(
+                            color: AppColors.ink,
                           ),
-                          const SizedBox(height: 5),
-                          const Text(
-                            'All your little companions in one place.',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: greyText,
-                              fontWeight: FontWeight.w500,
-                            ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          'Every companion has a story.',
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: AppColors.textSecondary,
                           ),
-                          const SizedBox(height: 9),
-                          Container(
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryContainer,
+                            borderRadius: BorderRadius.circular(AppRadii.pill),
+                          ),
+                          child: Padding(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE5F3EC),
-                              borderRadius: BorderRadius.circular(20),
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.xs,
                             ),
                             child: Text(
                               '${_pets.length} companions',
-                              style: const TextStyle(
-                                color: teal,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
+                              style: AppTypography.labelMedium.copyWith(
+                                color: AppColors.primaryStrong,
                               ),
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                    Material(
-                      color: teal,
-                      elevation: 4,
-                      shadowColor: teal.withValues(alpha: 0.3),
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: _openAddPet,
-                        child: const SizedBox(
-                          width: 48,
-                          height: 48,
-                          child: Icon(
-                            Icons.add_rounded,
-                            color: Colors.white,
-                            size: 29,
-                          ),
+                  ),
+                  Material(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(AppRadii.md),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppRadii.md),
+                      onTap: _openAddPet,
+                      child: const SizedBox(
+                        width: AppMetrics.avatarMedium,
+                        height: AppMetrics.avatarMedium,
+                        child: Icon(
+                          Icons.add_rounded,
+                          color: AppColors.onPrimary,
+                          size: AppMetrics.iconLarge,
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Expanded(
               child: _pets.isEmpty
-                  ? const Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.pets_rounded, color: teal, size: 48),
-                          SizedBox(height: 12),
-                          Text(
-                            'No pets added yet.',
-                            style: TextStyle(
-                              color: greyText,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.xxl),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: AppMetrics.avatarLarge,
+                              height: AppMetrics.avatarLarge,
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryContainer,
+                                borderRadius: BorderRadius.circular(
+                                  AppRadii.xl,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.pets_rounded,
+                                color: AppColors.primary,
+                                size: AppMetrics.iconLarge,
+                              ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
+                              'No pets added yet',
+                              style: AppTypography.titleMedium.copyWith(
+                                color: AppColors.ink,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              'Add your first companion to begin their care record.',
+                              textAlign: TextAlign.center,
+                              style: AppTypography.bodySmall.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     )
                   : ListView.builder(
                       physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.xl,
+                        AppSpacing.sm,
+                        AppSpacing.xl,
+                        AppSpacing.xxl,
+                      ),
                       itemCount: _pets.length,
                       itemBuilder: (context, index) {
                         final pet = _pets[index];
                         return Padding(
-                          padding: const EdgeInsets.only(bottom: 13),
+                          padding: const EdgeInsets.only(
+                            bottom: AppSpacing.md,
+                          ),
                           child: PetCard(
                             key: ValueKey('${pet.name}-$index'),
                             name: pet.name,
