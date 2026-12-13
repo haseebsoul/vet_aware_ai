@@ -103,7 +103,7 @@ class AddPetScreen extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(width: 14),
-                                  const Text(
+                                  Text(
                                     widget.initialPet == null ? 'Add New Pet' : 'Edit Pet',
                                     style: TextStyle(
                                       fontSize: 20,
