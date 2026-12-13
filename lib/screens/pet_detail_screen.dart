@@ -233,23 +233,34 @@ class PetProfileScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '2 of 3 vaccines completed',
-                  style: AppTypography.labelMedium.copyWith(
-                    color: AppColors.ink,
-                  ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final completed = Text(
+                '2 of 3 vaccines completed',
+                style: AppTypography.labelMedium.copyWith(
+                  color: AppColors.ink,
                 ),
-              ),
-              Text(
+              );
+              final percentage = Text(
                 '67%',
                 style: AppTypography.labelMedium.copyWith(
                   color: AppColors.cobaltDeep,
                 ),
-              ),
-            ],
+              );
+              if (constraints.maxWidth < 300) {
+                return Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  runSpacing: AppSpacing.xxs,
+                  children: [completed, percentage],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: completed),
+                  percentage,
+                ],
+              );
+            },
           ),
           const SizedBox(height: AppSpacing.sm),
           ClipRRect(
@@ -338,13 +349,15 @@ class PetProfileScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xxs,
                 children: [
                   const Icon(
                     Icons.sticky_note_2_outlined,
                     color: AppColors.cobalt,
                   ),
-                  const SizedBox(width: AppSpacing.sm),
                   Text(
                     'Owner Notes',
                     style: AppTypography.titleLarge.copyWith(
@@ -375,9 +388,9 @@ class PetProfileScreen extends StatelessWidget {
     required IconData icon,
     required Color color,
   }) {
-    return Row(
-      children: [
-        Container(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final vaccineIcon = Container(
           width: 38,
           height: 38,
           decoration: BoxDecoration(
@@ -385,30 +398,60 @@ class PetProfileScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadii.sm),
           ),
           alignment: Alignment.center,
-          child: Icon(Icons.vaccines_rounded, color: AppColors.cobalt),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Column(
+          child: const Icon(
+            Icons.vaccines_rounded,
+            color: AppColors.cobalt,
+          ),
+        );
+        final details = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              name,
+              softWrap: true,
+              style: AppTypography.labelMedium.copyWith(
+                color: AppColors.ink,
+              ),
+            ),
+            Text(
+              date,
+              softWrap: true,
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColors.inkSoft,
+              ),
+            ),
+          ],
+        );
+        final status = Icon(icon, color: color, size: 19);
+
+        if (constraints.maxWidth < 300) {
+          return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                name,
-                style: AppTypography.labelMedium.copyWith(
-                  color: AppColors.ink,
-                ),
+              Row(
+                children: [
+                  vaccineIcon,
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: details),
+                ],
               ),
-              Text(
-                date,
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.inkSoft,
-                ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: status,
               ),
             ],
-          ),
-        ),
-        Icon(icon, color: color, size: 19),
-      ],
+          );
+        }
+
+        return Row(
+          children: [
+            vaccineIcon,
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(child: details),
+            status,
+          ],
+        );
+      },
     );
   }
 
