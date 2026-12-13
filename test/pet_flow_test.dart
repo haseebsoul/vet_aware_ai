@@ -122,7 +122,7 @@ class _AddPetHarnessState extends State<_AddPetHarness> {
     await tester.pumpAndSettle();
 
     expect(find.text('Save Changes'), findsOneWidget);
-    expect(find.text('Update your pet\\'s details.'), findsOneWidget);
+    expect(find.text("Update your pet's details."), findsOneWidget);
 
     final fields = find.byType(TextFormField);
     expect(tester.widget<TextFormField>(fields.at(0)).controller?.text, 'Luna');
