@@ -38,6 +38,15 @@ jobs:
           choco install unzip --version=6.0.0.20250209 --yes --no-progress
           where.exe unzip
 
+      # A4 intentionally keeps real FlutterFire config local and out of Git.
+      # This placeholder is compile-only; tests/build do not initialize Firebase.
+      - name: Supply compile-only Firebase options for CI
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "lib/firebase_options.dart")) {
+            Copy-Item "tool/ci/firebase_options.dart" "lib/firebase_options.dart"
+          }
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
