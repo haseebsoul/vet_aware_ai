@@ -89,25 +89,21 @@ class CheckScreen extends StatelessWidget {
                     child: ListView(
                       scrollDirection: Axis.horizontal,
                       children: const [
-                        _PetChoice(
+                        _PetSelector(
                           name: 'Luna',
-                          detail: 'Persian cat',
                           image: 'assets/images/luna_cat.jpg',
                           selected: true,
                         ),
-                        _PetChoice(
+                        _PetSelector(
                           name: 'Bella',
-                          detail: 'Labrador',
                           image: 'assets/images/bella_dog.jpg',
                         ),
-                        _PetChoice(
+                        _PetSelector(
                           name: 'Max',
-                          detail: 'German shepherd',
                           image: 'assets/images/max_dog.jpg',
                         ),
-                        _PetChoice(
+                        _PetSelector(
                           name: 'Coco',
-                          detail: 'Parrot',
                           image: 'assets/images/coco_parrot.jpg',
                         ),
                       ],
@@ -254,23 +250,21 @@ class CheckScreen extends StatelessWidget {
   }
 }
 
-class _PetChoice extends StatelessWidget {
-  final String name;
-  final String detail;
+class _PetSelector extends StatelessWidget {
   final String image;
+  final String name;
   final bool selected;
 
-  const _PetChoice({
-    required this.name,
-    required this.detail,
+  const _PetSelector({
     required this.image,
-    this.selected = false,
+    required this.name,
+    required this.selected,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: AppMetrics.avatarLarge * 1.55,
+      width: AppMetrics.avatarLarge * 1.15,
       margin: const EdgeInsets.only(right: AppSpacing.sm),
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
@@ -283,10 +277,10 @@ class _PetChoice extends StatelessWidget {
               : AppMetrics.borderWidth,
         ),
       ),
-      child: Row(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadii.md),
+          ClipOval(
             child: Image.asset(
               image,
               width: AppMetrics.avatarMedium,
@@ -294,131 +288,16 @@ class _PetChoice extends StatelessWidget {
               fit: BoxFit.cover,
             ),
           ),
-          const SizedBox(width: AppSpacing.xs),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: AppTypography.labelLarge.copyWith(
-                    color: AppColors.ink,
-                  ),
-                ),
-                Text(
-                  detail,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.labelSmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.labelMedium.copyWith(
+              color: AppColors.ink,
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SymptomOption extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color color;
-  final Color background;
-  final bool selected;
-
-  const _SymptomOption({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-    required this.background,
-    this.selected = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      selected: selected,
-      child: Row(
-        children: [
-          Container(
-            width: AppMetrics.avatarMedium,
-            height: AppMetrics.avatarMedium,
-            decoration: BoxDecoration(
-              color: background,
-              borderRadius: BorderRadius.circular(AppRadii.md),
-            ),
-            child: Icon(icon, color: color, size: AppMetrics.iconDefault),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: AppTypography.titleSmall.copyWith(
-                    color: AppColors.ink,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(
-                  subtitle,
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Icon(
-            selected
-                ? Icons.check_circle_rounded
-                : Icons.radio_button_unchecked_rounded,
-            color: selected ? AppColors.primary : AppColors.iconMuted,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DurationChoice extends StatelessWidget {
-  final String label;
-  final bool selected;
-
-  const _DurationChoice({
-    required this.label,
-    this.selected = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: selected ? AppColors.primary : AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(
-          color: selected ? AppColors.primary : AppColors.border,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.sm,
-        ),
-        child: Text(
-          label,
-          style: AppTypography.labelMedium.copyWith(
-            color: selected ? AppColors.onPrimary : AppColors.textSecondary,
-          ),
-        ),
       ),
     );
   }
