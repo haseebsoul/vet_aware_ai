@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vet_aware_ai/data/dummy_pets.dart';
+import 'package:vet_aware_ai/models/pet.dart';
 import 'package:vet_aware_ai/screens/add_pet_screen.dart';
 import 'package:vet_aware_ai/screens/main_shell.dart';
 import 'package:vet_aware_ai/screens/pet_detail_screen.dart';
 import 'package:vet_aware_ai/screens/login_screen.dart';
 import 'package:vet_aware_ai/screens/sign_up_screen.dart';
 import 'package:vet_aware_ai/screens/welcome_screen.dart';
+import 'package:vet_aware_ai/widgets/bottom_nav_bar.dart';
 
 void main() {
   setUp(() {
@@ -35,7 +37,7 @@ void main() {
               '/profile': (context) => const MainShell(initialIndex: 4),
               '/pet-profile': (context) => PetProfileScreen(
                     pet: ModalRoute.of(context)!.settings.arguments
-                        as dynamic,
+                        as Pet,
                   ),
             },
             builder: (context, child) {
