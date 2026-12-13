@@ -60,37 +60,38 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
           final wide = constraints.maxWidth >= AppMetrics.wideBreakpoint ||
               MediaQuery.sizeOf(context).width >= AppMetrics.wideBreakpoint;
           final columns = wide ? 3 : 2;
+
           return SafeArea(
-            child: ListView(
+            child: Padding(
               padding: EdgeInsets.fromLTRB(
                 wide ? AppSpacing.xxxl : AppSpacing.lg,
                 AppSpacing.xl,
                 wide ? AppSpacing.xxxl : AppSpacing.lg,
-                AppSpacing.xxxl,
+                AppSpacing.xl,
               ),
-              children: [
-                _directoryHeader(context, wide),
-                const SizedBox(height: AppSpacing.lg),
-                _searchStrip(),
-                const SizedBox(height: AppSpacing.lg),
-                if (wide)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        flex: 7,
-                        child: _petGallery(columns),
-                      ),
-                      const SizedBox(width: AppSpacing.lg),
-                      Expanded(
-                        flex: 3,
-                        child: _spotlight(),
-                      ),
-                    ],
-                  )
-                else
-                  _petGallery(columns),
-              ],
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppMetrics.contentMaxWidth,
+                  ),
+                  child: wide
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 7,
+                              child: _directoryColumn(columns, wide),
+                            ),
+                            const SizedBox(width: AppSpacing.lg),
+                            Expanded(
+                              flex: 3,
+                              child: _spotlight(),
+                            ),
+                          ],
+                        )
+                      : _directoryColumn(columns, wide),
+                ),
+              ),
             ),
           );
         },
@@ -98,7 +99,20 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
     );
   }
 
-  Widget _directoryHeader(BuildContext context, bool wide) {
+  Widget _directoryColumn(int columns, bool wide) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _directoryHeader(wide),
+        const SizedBox(height: AppSpacing.lg),
+        _searchStrip(),
+        const SizedBox(height: AppSpacing.lg),
+        Expanded(child: _petGallery(columns)),
+      ],
+    );
+  }
+
+  Widget _directoryHeader(bool wide) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -155,80 +169,105 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
   }
 
   Widget _searchStrip() {
-    return Row(
-      children: [
-        Expanded(
-          child: TextField(
-            readOnly: true,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search_rounded),
-              hintText: 'Find a companion',
+    return Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(minHeight: AppMetrics.touchTargetMinimum),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.search_rounded, color: AppColors.inkSoft),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              'Find a companion',
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColors.inkMuted,
+              ),
             ),
           ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Container(
-          width: AppMetrics.touchTargetMinimum,
-          height: AppMetrics.touchTargetMinimum,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadii.md),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: const Icon(
-            Icons.tune_rounded,
-            color: AppColors.inkSoft,
-          ),
-        ),
-      ],
+          const Icon(Icons.tune_rounded, color: AppColors.inkSoft),
+        ],
+      ),
     );
   }
 
   Widget _petGallery(int columns) {
     if (_pets.isEmpty) {
-      return FieldnotePanel(
-        child: Column(
-          children: [
-            const FieldnoteArtwork(
-              icon: Icons.pets_rounded,
-              label: 'Empty pet directory illustration',
-              size: 132,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'No pets added yet.',
-              style: AppTypography.titleMedium.copyWith(
-                color: AppColors.ink,
+      return Center(
+        child: FieldnotePanel(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const FieldnoteArtwork(
+                icon: Icons.pets_rounded,
+                label: 'Empty pet directory illustration',
+                size: 132,
               ),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'No pets added yet.',
+                style: AppTypography.titleMedium.copyWith(
+                  color: AppColors.ink,
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: _pets.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: columns,
-        crossAxisSpacing: AppSpacing.sm,
-        mainAxisSpacing: AppSpacing.sm,
-        mainAxisExtent: 292,
-      ),
-      itemBuilder: (context, index) {
-        final pet = _pets[index];
-        return PetCard(
-          key: ValueKey('${pet.name}-$index'),
-          name: pet.name,
-          breed: pet.breed,
-          age: pet.age,
-          imagePath: pet.imagePath,
-          isVaccinated: pet.isVaccinated,
-          animationDelay: Duration.zero,
-          onTap: () => _openPetDetails(pet),
+    final rowCount = (_pets.length + columns - 1) ~/ columns;
+    return ListView.builder(
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      itemCount: rowCount,
+      itemBuilder: (context, rowIndex) {
+        final firstPetIndex = rowIndex * columns;
+        final rowChildren = <Widget>[];
+
+        for (var columnIndex = 0; columnIndex < columns; columnIndex++) {
+          if (columnIndex > 0) {
+            rowChildren.add(const SizedBox(width: AppSpacing.sm));
+          }
+
+          final petIndex = firstPetIndex + columnIndex;
+          rowChildren.add(
+            Expanded(
+              child: petIndex < _pets.length
+                  ? SizedBox(
+                      height: 292,
+                      child: _petCard(_pets[petIndex], petIndex),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: rowChildren,
+          ),
         );
       },
+    );
+  }
+
+  Widget _petCard(Pet pet, int index) {
+    return PetCard(
+      key: ValueKey('${pet.name}-$index'),
+      name: pet.name,
+      breed: pet.breed,
+      age: pet.age,
+      imagePath: pet.imagePath,
+      isVaccinated: pet.isVaccinated,
+      animationDelay: Duration.zero,
+      onTap: () => _openPetDetails(pet),
     );
   }
 
