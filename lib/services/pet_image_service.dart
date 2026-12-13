@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:image' as img;
+import 'package:image/image.dart' as img;
 
 // Firestore documents are limited to 1 MiB. Keep the encoded photo small
 // enough that Base64 plus the remaining pet fields stays below that limit.
