@@ -98,4 +98,43 @@ class _AddPetHarnessState extends State<_AddPetHarness> {
       ),
     );
   }
+
+  testWidgets('Edit Pet pre-fills stored values and returns edit mode labels',
+      (tester) async {
+    const existing = Pet(
+      id: 'stored-pet-id',
+      name: 'Luna',
+      breed: 'Persian Cat',
+      age: 2,
+      imagePath: 'assets/images/luna_cat.jpg',
+      isVaccinated: true,
+      notes: 'Prefers quiet places.',
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(home: AddPetScreen(initialPet: existing)),
+    );
+
+    expect(find.text('Edit Pet'), findsOneWidget);
+    final openForm = find.widgetWithText(ElevatedButton, 'Add Pet');
+    await tester.ensureVisible(openForm);
+    await tester.tap(openForm);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Save Changes'), findsOneWidget);
+    expect(find.text('Update your pet\\'s details.'), findsOneWidget);
+
+    final fields = find.byType(TextFormField);
+    expect(tester.widget<TextFormField>(fields.at(0)).controller?.text, 'Luna');
+    expect(
+      tester.widget<TextFormField>(fields.at(1)).controller?.text,
+      'Persian Cat',
+    );
+    expect(tester.widget<TextFormField>(fields.at(2)).controller?.text, '2');
+    expect(
+      tester.widget<TextFormField>(fields.at(3)).controller?.text,
+      'Prefers quiet places.',
+    );
+  });
+
 }
