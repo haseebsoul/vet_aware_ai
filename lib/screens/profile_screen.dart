@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
-import '../services/local_auth_service.dart';
+import '../services/firebase_auth_service.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final user = LocalAuthService.currentUser;
+    final user = FirebaseAuthService.currentUser;
 
     return Scaffold(
       backgroundColor: AppTheme.lightBackground,
@@ -171,12 +171,14 @@ class ProfileScreen extends StatelessWidget {
                 height: 54,
                 child: OutlinedButton.icon(
                   onPressed: () {
-                    LocalAuthService.signOut();
-                    Navigator.pushNamedAndRemoveUntil(
-                      context,
-                      '/welcome',
-                      (route) => false,
-                    );
+                    FirebaseAuthService.signOut().then((_) {
+                      if (!context.mounted) return;
+                      Navigator.pushNamedAndRemoveUntil(
+                        context,
+                        '/welcome',
+                        (route) => false,
+                      );
+                    });
                   },
                   icon: const Icon(Icons.logout_rounded, size: 19),
                   label: const Text('Log Out'),
