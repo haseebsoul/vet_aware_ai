@@ -122,8 +122,7 @@ abstract final class AppMotion {
   /// asks the app to simplify movement.
   static bool shouldReduceMotion(BuildContext context) {
     final media = MediaQuery.maybeOf(context);
-    return (media?.disableAnimations ?? false) ||
-        (media?.reduceMotion ?? false);
+    return media?.disableAnimations ?? false;
   }
 
   static Duration duration(
