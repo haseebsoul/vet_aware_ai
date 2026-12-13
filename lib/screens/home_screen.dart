@@ -1,6 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
-import '../data/dummy_pets.dart';
+import '../models/pet.dart';
+import '../services/pet_repository.dart';
 
 // =====================================================
 // HOME SCREEN — refined professional design.
@@ -147,7 +150,13 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 20),
                   Row(
                     children: [
-                      _navStat('5', 'Pets'),
+                      StreamBuilder<List<Pet>>(
+                        stream: PetRepository.instance.watchPets(),
+                        builder: (context, snapshot) => _navStat(
+                          (snapshot.data?.length ?? 0).toString(),
+                          'Pets',
+                        ),
+                      ),
                       _navDivider(),
                       _navStat('4', 'Vaccines'),
                       _navDivider(),
@@ -160,254 +169,168 @@ class HomeScreen extends StatelessWidget {
 
             const SizedBox(height: 24),
 
-            // =========================================
-            // SECTION: Your Pet Today
-            // =========================================
-            _sectionHeader(
-              'Your Pet Today',
-              'View all',
-              onActionTap: onViewAllPets,
-            ),
-            const SizedBox(height: 12),
-
-            // -----------------------------------------
-            // LUNA CARD — refined warm off-white.
-            // Mint accent border on the left.
-            // -----------------------------------------
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(26),
-                  border: Border.all(color: mintAccent, width: 1.2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: mintDeep.withValues(alpha: 0.08),
-                      blurRadius: 24,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
+            StreamBuilder<List<Pet>>(
+              stream: PetRepository.instance.watchPets(),
+              builder: (context, snapshot) {
+                final pets = snapshot.data ?? const <Pet>[];
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Photo + info.
-                    Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Row(
-                        children: [
-                          // Pet photo with mint ring.
-                          Container(
-                            width: 64,
-                            height: 64,
-                            padding: const EdgeInsets.all(2.5),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: mintAccent,
-                            ),
-                            child: ClipOval(
-                              child: Image.asset(
-                                'assets/images/luna_cat.jpg',
-                                fit: BoxFit.cover,
-                              ),
-                            ),
+                    _sectionHeader(
+                      'Your Pet Today',
+                      'View all',
+                      onActionTap: onViewAllPets,
+                    ),
+                    const SizedBox(height: 12),
+                    if (snapshot.connectionState == ConnectionState.waiting &&
+                        !snapshot.hasData)
+                      const Padding(
+                        padding: EdgeInsets.all(28),
+                        child: Center(
+                          child: CircularProgressIndicator(color: mintDeep),
+                        ),
+                      )
+                    else if (snapshot.hasError)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+                        child: Text(
+                          'Your pet summary is temporarily unavailable. Open My Pets to retry.',
+                          style: TextStyle(color: greyText, fontSize: 12),
+                        ),
+                      )
+                    else if (pets.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(color: mintAccent),
                           ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                          child: const Text(
+                            'Your pet records will appear here after you add your first companion.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: greyText, fontSize: 12.5),
+                          ),
+                        ),
+                      )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(26),
+                          onTap: () => Navigator.pushNamed(
+                            context,
+                            '/pet-profile',
+                            arguments: pets.first,
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.all(18),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(26),
+                              border: Border.all(color: mintAccent, width: 1.2),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: mintDeep.withValues(alpha: 0.08),
+                                  blurRadius: 24,
+                                  offset: const Offset(0, 8),
+                                ),
+                              ],
+                            ),
+                            child: Row(
                               children: [
-                                const Text(
-                                  'Luna',
-                                  style: TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w800,
-                                    color: darkText,
-                                    letterSpacing: -0.5,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                const Text(
-                                  'Persian Cat · Female · 2 yrs',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: greyText,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                // All healthy chip.
                                 Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 4,
-                                  ),
+                                  width: 68,
+                                  height: 68,
+                                  padding: const EdgeInsets.all(2.5),
                                   decoration: BoxDecoration(
-                                    color: mintLight,
-                                    borderRadius: BorderRadius.circular(10),
+                                    shape: BoxShape.circle,
+                                    color: mintAccent,
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: const [
-                                      Icon(
-                                        Icons.verified_rounded,
-                                        color: mintDeep,
-                                        size: 13,
-                                      ),
-                                      SizedBox(width: 4),
+                                  child: ClipOval(
+                                    child: pets.first.imageBytes == null
+                                        ? Image.asset(
+                                            pets.first.imagePath.isEmpty
+                                                ? 'assets/images/pet_care_hero.png'
+                                                : pets.first.imagePath,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, __, ___) =>
+                                                const Icon(Icons.pets_rounded),
+                                          )
+                                        : Image.memory(
+                                            pets.first.imageBytes!,
+                                            fit: BoxFit.cover,
+                                          ),
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
                                       Text(
-                                        'All healthy',
-                                        style: TextStyle(
-                                          fontSize: 10.5,
+                                        pets.first.name,
+                                        style: const TextStyle(
+                                          fontSize: 20,
                                           fontWeight: FontWeight.w800,
-                                          color: mintDeep,
+                                          color: darkText,
+                                          letterSpacing: -0.5,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        pets.first.breed + ' · ' +
+                                            pets.first.age.toString() + ' yrs',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: greyText,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: pets.first.isVaccinated
+                                              ? mintLight
+                                              : const Color(0xFFFAF1DD),
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        child: Text(
+                                          pets.first.isVaccinated
+                                              ? 'Vaccinated'
+                                              : 'Vaccination needed',
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: pets.first.isVaccinated
+                                                ? mintDeep
+                                                : amber,
+                                          ),
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
+                                const Icon(Icons.chevron_right_rounded, color: greyText),
                               ],
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-
-                    // Divider.
-                    Container(
-                      height: 1,
-                      margin: const EdgeInsets.symmetric(horizontal: 18),
-                      color: mintAccent.withValues(alpha: 0.6),
-                    ),
-
-                    // Vaccination progress.
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: const [
-                              Text(
-                                'Vaccination Progress',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: darkText,
-                                  letterSpacing: -0.1,
-                                ),
-                              ),
-                              Text(
-                                '3 / 4 done',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  color: mintDeep,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: LinearProgressIndicator(
-                              value: 0.75,
-                              minHeight: 7,
-                              backgroundColor: mintLight,
-                              valueColor: const AlwaysStoppedAnimation(
-                                mintDeep,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // NEXT appointment card.
-                    Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFFEFA),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: amber.withValues(alpha: 0.2),
-                            width: 1,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: amber.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Icon(
-                                Icons.vaccines_rounded,
-                                color: amber,
-                                size: 20,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: const [
-                                  Text(
-                                    'NEXT · BOOSTER VACCINE',
-                                    style: TextStyle(
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: amber,
-                                      letterSpacing: 0.4,
-                                    ),
-                                  ),
-                                  SizedBox(height: 3),
-                                  Text(
-                                    '24 Aug · Fri 13:00',
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: darkText,
-                                      letterSpacing: -0.2,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: darkText,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Text(
-                                'Remind me',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ],
                         ),
                       ),
-                    ),
                   ],
-                ),
-              ),
+                );
+              },
             ),
             const SizedBox(height: 28),
 
-            // =========================================
+                        // =========================================
             // SECTION: Recommended Vets
             // =========================================
             _sectionHeader('Recommended Vets', 'See all'),
@@ -415,7 +338,7 @@ class HomeScreen extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 24),
               child: Text(
-                'Vets specialized for Luna',
+                'Vets specialized for your companions',
                 style: TextStyle(fontSize: 12, color: greyText),
               ),
             ),
@@ -645,61 +568,69 @@ class HomeScreen extends StatelessWidget {
             _sectionHeader('My Pets', 'View all', onActionTap: onViewAllPets),
             const SizedBox(height: 12),
 
-            // PET LIST — horizontal rows.
-            // Handles any image size with BoxFit.cover.
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                children: [
-                  _PetRow(
-                    image: 'assets/images/bella_dog.jpg',
-                    name: 'Bella',
-                    breed: 'Labrador',
-                    age: '3 yrs',
-                    health: 'Healthy',
-                    healthColor: Color(0xFF216B4C),
-                    onTap: () {
-                      _openPetProfile(context, 'Bella');
-                    },
+            StreamBuilder<List<Pet>>(
+              stream: PetRepository.instance.watchPets(),
+              builder: (context, snapshot) {
+                final pets = snapshot.data ?? const <Pet>[];
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: CircularProgressIndicator(color: mintDeep),
+                    ),
+                  );
+                }
+                if (snapshot.hasError) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+                    child: Text(
+                      'Could not load your saved pets. Open My Pets to retry.',
+                      style: TextStyle(color: greyText, fontSize: 12),
+                    ),
+                  );
+                }
+                if (pets.isEmpty) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+                    child: Text(
+                      'No pets saved yet. Add a companion to see it here.',
+                      style: TextStyle(color: greyText, fontSize: 12),
+                    ),
+                  );
+                }
+                final visiblePets = pets.take(4).toList();
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    children: [
+                      for (var index = 0; index < visiblePets.length; index++) ...[
+                        if (index > 0) const SizedBox(height: 12),
+                        _PetRow(
+                          image: visiblePets[index].imagePath.isEmpty
+                              ? 'assets/images/pet_care_hero.png'
+                              : visiblePets[index].imagePath,
+                          imageBytes: visiblePets[index].imageBytes,
+                          name: visiblePets[index].name,
+                          breed: visiblePets[index].breed,
+                          age: visiblePets[index].age.toString() + ' yrs',
+                          health: visiblePets[index].isVaccinated
+                              ? 'Vaccinated'
+                              : 'Vaccination needed',
+                          healthColor: visiblePets[index].isVaccinated
+                              ? mintDeep
+                              : amber,
+                          onTap: () => Navigator.pushNamed(
+                            context,
+                            '/pet-profile',
+                            arguments: visiblePets[index],
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  _PetRow(
-                    image: 'assets/images/luna_cat.jpg',
-                    name: 'Luna',
-                    breed: 'Persian Cat',
-                    age: '2 yrs',
-                    health: 'Healthy',
-                    healthColor: Color(0xFF216B4C),
-                    onTap: () {
-                      _openPetProfile(context, 'Luna');
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  _PetRow(
-                    image: 'assets/images/max_dog.jpg',
-                    name: 'Max',
-                    breed: 'German Shepherd',
-                    age: '5 yrs',
-                    health: 'Due soon',
-                    healthColor: Color(0xFFB9833D),
-                    onTap: () {
-                      _openPetProfile(context, 'Max');
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  _PetRow(
-                    image: 'assets/images/coco_parrot.jpg',
-                    name: 'Coco',
-                    breed: 'Parrot',
-                    age: '1 yr',
-                    health: 'Due soon',
-                    healthColor: Color(0xFFB9833D),
-                    onTap: () {
-                      _openPetProfile(context, 'Coco');
-                    },
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           ],
         ),
@@ -707,22 +638,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // Open a Home preview using the corresponding in-memory Pet object.
-  // If a preview item is no longer in the collection, return to My Pets.
-  void _openPetProfile(BuildContext context, String petName) {
-    final matchingPets = petCollection.where((pet) => pet.name == petName);
-
-    if (matchingPets.isEmpty) {
-      onViewAllPets?.call();
-      return;
-    }
-
-    Navigator.pushNamed(
-      context,
-      '/pet-profile',
-      arguments: matchingPets.first,
-    );
-  }
+  // Home previews now open the matching saved Firestore pet directly.
 
   // =====================================================
   // Section header.
@@ -828,6 +744,7 @@ class HomeScreen extends StatelessWidget {
 // =====================================================
 class _PetRow extends StatelessWidget {
   final String image;
+  final Uint8List? imageBytes;
   final String name;
   final String breed;
   final String age;
@@ -837,6 +754,7 @@ class _PetRow extends StatelessWidget {
 
   const _PetRow({
     required this.image,
+    this.imageBytes,
     required this.name,
     required this.breed,
     required this.age,
@@ -884,7 +802,9 @@ class _PetRow extends StatelessWidget {
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(14),
-                child: Image.asset(image, fit: BoxFit.cover),
+                child: imageBytes == null
+                    ? Image.asset(image, fit: BoxFit.cover)
+                    : Image.memory(imageBytes!, fit: BoxFit.cover),
               ),
             ),
             const SizedBox(width: 14),
