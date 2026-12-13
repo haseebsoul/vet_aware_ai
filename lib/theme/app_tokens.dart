@@ -1,3 +1,4 @@
+import 'dart:ui' show Offset;
 import 'package:flutter/material.dart';
 
 /// Central design tokens for VetAware AI.
