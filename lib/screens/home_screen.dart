@@ -257,7 +257,7 @@ class HomeScreen extends StatelessWidget {
                                                 ? 'assets/images/pet_care_hero.png'
                                                 : pets.first.imagePath,
                                             fit: BoxFit.cover,
-                                            errorBuilder: (_, __, ___) =>
+                                            errorBuilder: (_, _, _) =>
                                                 const Icon(Icons.pets_rounded),
                                           )
                                         : Image.memory(
@@ -282,8 +282,7 @@ class HomeScreen extends StatelessWidget {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        pets.first.breed + ' · ' +
-                                            pets.first.age.toString() + ' yrs',
+                                        '${pets.first.breed} · ${pets.first.age} ${pets.first.age == 1 ? 'yr' : 'yrs'}',
                                         style: const TextStyle(
                                           fontSize: 12,
                                           color: greyText,
@@ -613,7 +612,7 @@ class HomeScreen extends StatelessWidget {
                           imageBytes: visiblePets[index].imageBytes,
                           name: visiblePets[index].name,
                           breed: visiblePets[index].breed,
-                          age: visiblePets[index].age.toString() + ' yrs',
+                          age: '${visiblePets[index].age} ${visiblePets[index].age == 1 ? 'yr' : 'yrs'}',
                           health: visiblePets[index].isVaccinated
                               ? 'Vaccinated'
                               : 'Vaccination needed',
