@@ -154,4 +154,46 @@ void main() {
     },
   );
 
+  testWidgets(
+    'FIELDNOTE breakpoint switches to the Trail Dock at 840dp / 1.3x text',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(840, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: const MainShell(),
+          builder: (context, child) {
+            final media = MediaQuery.of(context);
+            return MediaQuery(
+              data: media.copyWith(textScaler: TextScaler.linear(1.3)),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(TrailDock), findsOneWidget);
+      expect(find.byType(BottomNavBar), findsNothing);
+
+      final targets = find.descendant(
+        of: find.byType(TrailDock),
+        matching: find.byType(InkWell),
+      );
+      expect(targets, findsNWidgets(5));
+      for (final target in tester.widgetList<InkWell>(targets)) {
+        final size = tester.getSize(find.byWidget(target));
+        expect(size.width, greaterThanOrEqualTo(48));
+        expect(size.height, greaterThanOrEqualTo(48));
+      }
+
+      for (final label in ['Home', 'Pets', 'Check', 'Learn', 'Profile']) {
+        expect(find.bySemanticsLabel(label), findsOneWidget);
+      }
+    },
+  );
 }
