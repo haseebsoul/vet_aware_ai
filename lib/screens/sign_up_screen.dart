@@ -3,7 +3,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
-import '../services/local_auth_service.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../services/firebase_auth_service.dart';
 
 // =====================================================
 // SIGN UP SCREEN — peeking cat banner and glass form.
@@ -23,6 +24,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   String? _authError;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -61,34 +63,51 @@ class _SignUpScreenState extends State<SignUpScreen> {
     return null;
   }
 
-  void _createAccount() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _createAccount() async {
+    if (!_formKey.currentState!.validate() || _isLoading) return;
 
-    final result = LocalAuthService.register(
-      displayName: _nameController.text,
-      email: _emailController.text,
-      password: _passwordController.text,
-    );
+    setState(() {
+      _isLoading = true;
+      _authError = null;
+    });
 
-    if (result != LocalAuthResult.success) {
+    try {
+      await FirebaseAuthService.createAccount(
+        displayName: _nameController.text,
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+
+      if (!mounted) return;
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        '/home',
+        (route) => false,
+      );
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
       setState(() {
-        _authError = switch (result) {
-          LocalAuthResult.emailAlreadyRegistered =>
+        _authError = switch (error.code) {
+          'email-already-in-use' =>
             'An account with this email already exists. Sign in instead.',
-          LocalAuthResult.invalidName => 'Enter your full name.',
-          LocalAuthResult.invalidEmail => 'Enter a valid email address.',
-          LocalAuthResult.invalidPassword =>
-            'Password must be at least 8 characters.',
-          LocalAuthResult.accountNotFound => 'Account not found.',
-          LocalAuthResult.incorrectPassword => 'Incorrect password.',
-          LocalAuthResult.success => null,
+          'invalid-email' => 'Enter a valid email address.',
+          'weak-password' =>
+            'Choose a stronger password with at least 8 characters.',
+          'network-request-failed' =>
+            'Network error. Check your internet connection.',
+          'operation-not-allowed' =>
+            'Email/password sign-up is not enabled in Firebase.',
+          _ => error.message ?? 'Could not create your account. Try again.',
         };
       });
-      return;
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _authError = 'Could not create your account. Please try again.';
+      });
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
-
-    // Successful registration creates the session before protected Home opens.
-    Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
   }
 
   @override
@@ -206,7 +225,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Demo account: registration is kept in memory until the app closes. Register again after a restart.',
+                        'Your account is securely managed by Firebase Authentication.',
                         style: TextStyle(
                           fontSize: 11,
                           color: AppTheme.greyText,
@@ -231,7 +250,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 SizedBox(
                   height: 52,
                   child: ElevatedButton(
-                    onPressed: _createAccount,
+                    onPressed: _isLoading ? null : _createAccount,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.teal,
                       foregroundColor: Colors.white,
@@ -240,13 +259,22 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
-                      'Sign Up',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            width: 21,
+                            height: 21,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Sign Up',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                   ),
                 ),
                 const SizedBox(height: 20),
