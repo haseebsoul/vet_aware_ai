@@ -87,7 +87,7 @@ abstract final class AppTypography {
         letterSpacing: 0.15,
       );
 
-  static const TextTheme textTheme = TextTheme(
+  static TextTheme get textTheme => TextTheme(
     displayLarge: displayLarge,
     displayMedium: displayMedium,
     displaySmall: displaySmall,
