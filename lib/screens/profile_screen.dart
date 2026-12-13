@@ -13,7 +13,8 @@ class ProfileScreen extends StatelessWidget {
       backgroundColor: AppColors.canvas,
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final wide = constraints.maxWidth >= AppMetrics.wideBreakpoint;
+          final wide = constraints.maxWidth >= AppMetrics.wideBreakpoint ||
+              MediaQuery.sizeOf(context).width >= AppMetrics.wideBreakpoint;
           return SafeArea(
             child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
@@ -114,7 +115,7 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
           const Divider(color: AppColors.border),
           const SizedBox(height: AppSpacing.md),
-          _identityLine(Icons.mail_outline_rounded, 'Email', 'haseeb@example.com'),
+          _identityLine(Icons.mail_outline_rounded, 'Email', 'Not added'),
           const SizedBox(height: AppSpacing.md),
           _identityLine(Icons.pets_rounded, 'Companions', 'Your care circle'),
         ],
