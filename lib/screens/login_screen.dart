@@ -1,58 +1,85 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
 
-// =====================================================
-// LOGIN SCREEN — full dog image + Continue button.
-// =====================================================
+import '../theme/app_tokens.dart';
+import '../theme/app_typography.dart';
+import '../widgets/fieldnote_widgets.dart';
+
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(
-        children: [
-          // LAYER 1: DOG IMAGE
-          Positioned.fill(
-            child: Transform.scale(
-              scale: 1.3,
-              child: Image.asset(
-                'assets/images/pet_login.png',
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-
-          // LAYER 2: CONTINUE BUTTON
-          Positioned(
-            left: 24,
-            right: 24,
-            bottom: 40,
-            child: SafeArea(
-              child: SizedBox(
-                height: 60,
-                child: ElevatedButton(
-                  onPressed: () => _openLoginSheet(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.teal,
-                    foregroundColor: Colors.white,
-                    elevation: 8,
-                    shadowColor: Colors.black26,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
-                    ),
+      backgroundColor: AppColors.canvas,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= AppMetrics.wideBreakpoint;
+          final visual = _visual(wide);
+          final entry = _entry(context);
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(wide ? AppSpacing.xxxl : AppSpacing.lg),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppMetrics.contentMaxWidth,
                   ),
-                  child: const Text(
-                    'Continue',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
+                  child: wide
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(child: visual),
+                            const SizedBox(width: AppSpacing.xxxl),
+                            Expanded(child: entry),
+                          ],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            visual,
+                            const SizedBox(height: AppSpacing.xl),
+                            entry,
+                          ],
+                        ),
                 ),
               ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _visual(bool wide) {
+    return FieldnotePanel(
+      background: AppColors.surfaceSoft,
+      padding: EdgeInsets.all(wide ? AppSpacing.xxxl : AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const FieldnoteEyebrow('Your care journey starts here'),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'A little more\npeace of mind.',
+            style: (wide
+                    ? AppTypography.displayLarge
+                    : AppTypography.displayMedium)
+                .copyWith(color: AppColors.ink),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'Keep the important details close, from daily routines '
+            'to the next health check.',
+            style: AppTypography.bodyMedium.copyWith(
+              color: AppColors.inkSoft,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Center(
+            child: FieldnoteArtwork(
+              icon: Icons.health_and_safety_rounded,
+              label: 'Pet health and safety illustration',
+              size: wide ? 250 : 180,
             ),
           ),
         ],
@@ -60,20 +87,61 @@ class LoginScreen extends StatelessWidget {
     );
   }
 
+  Widget _entry(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const FieldnoteEyebrow('Welcome back', number: '02'),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          'Your account,\nyour companions.',
+          style: AppTypography.displaySmall.copyWith(
+            color: AppColors.ink,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          'Continue to your personal pet-care space.',
+          style: AppTypography.bodyMedium.copyWith(
+            color: AppColors.inkSoft,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        FieldnoteAction(
+          label: 'Continue',
+          icon: Icons.arrow_forward_rounded,
+          onPressed: () => _openLoginSheet(context),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Center(
+          child: Text(
+            'Secure, simple, and centred on your pet.',
+            textAlign: TextAlign.center,
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColors.inkMuted,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   void _openLoginSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.4),
+      backgroundColor: AppColors.surface,
+      barrierColor: AppColors.ink.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadii.xl),
+        ),
+      ),
       builder: (context) => const _LoginSheet(),
     );
   }
 }
 
-// =====================================================
-// LOGIN SHEET
-// =====================================================
 class _LoginSheet extends StatelessWidget {
   const _LoginSheet();
 
@@ -83,155 +151,124 @@ class _LoginSheet extends StatelessWidget {
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(28, 12, 28, 32),
-            decoration: const BoxDecoration(
-              color: Color(0xD9FFF9F0),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 44,
-                    height: 5,
-                    margin: const EdgeInsets.only(bottom: 20),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-
-                const Text(
-                  'Welcome!',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.darkText,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Sign in or Sign up to continue',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: AppTheme.greyText),
-                ),
-                const SizedBox(height: 24),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _socialButton(icon: Icons.g_mobiledata),
-                    const SizedBox(width: 16),
-                    _socialButton(
-                      icon: Icons.facebook,
-                      color: const Color(0xFF1877F2),
-                    ),
-                    const SizedBox(width: 16),
-                    _socialButton(icon: Icons.apple),
-                  ],
-                ),
-                const SizedBox(height: 24),
-
-                Row(
-                  children: const [
-                    Expanded(child: Divider(color: AppTheme.lightBorder)),
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 12),
-                      child: Text(
-                        'Or continue with email',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.greyText,
-                        ),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.xl,
+            AppSpacing.xl,
+            AppSpacing.xl,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 500),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: AppSpacing.xl),
+                      decoration: BoxDecoration(
+                        color: AppColors.borderStrong,
+                        borderRadius: BorderRadius.circular(AppRadii.pill),
                       ),
                     ),
-                    Expanded(child: Divider(color: AppTheme.lightBorder)),
-                  ],
-                ),
-                const SizedBox(height: 20),
-
-                _inputField(hint: 'Email', icon: Icons.email_outlined),
-                const SizedBox(height: 14),
-                _inputField(
-                  hint: 'Password',
-                  icon: Icons.lock_outline,
-                  isPassword: true,
-                ),
-                const SizedBox(height: 20),
-
-                // 👉 [SPRINT 2 BUG FIX] Capture navigator before popping the sheet
-                SizedBox(
-                  height: 52,
-                  child: ElevatedButton(
+                  ),
+                  const FieldnoteEyebrow('Sign in to VetAware'),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'Welcome back.',
+                    style: AppTypography.displaySmall.copyWith(
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Sign in or create an account to continue.',
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: AppColors.inkSoft,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Row(
+                    children: [
+                      Expanded(child: _socialButton(Icons.g_mobiledata, 'Google')),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(child: _socialButton(Icons.facebook, 'Facebook')),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(child: _socialButton(Icons.apple, 'Apple')),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Row(
+                    children: [
+                      const Expanded(child: Divider(color: AppColors.border)),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                        ),
+                        child: Text(
+                          'OR USE EMAIL',
+                          style: AppTypography.labelSmall.copyWith(
+                            color: AppColors.inkMuted,
+                          ),
+                        ),
+                      ),
+                      const Expanded(child: Divider(color: AppColors.border)),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  _inputField(
+                    hint: 'Email address',
+                    icon: Icons.mail_outline_rounded,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  _inputField(
+                    hint: 'Password',
+                    icon: Icons.lock_outline_rounded,
+                    isPassword: true,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  FieldnoteAction(
+                    label: 'Sign In',
                     onPressed: () {
-                      // 1. Get the navigator while the context is still alive
                       final NavigatorState navigator = Navigator.of(context);
-                      
-                      // 2. Safely close the modal
-                      navigator.pop(); 
-                      
-                      // 3. Use the saved navigator to go to Home
+                      navigator.pop();
                       navigator.pushReplacementNamed('/home');
                     },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.teal,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: const Text(
-                      'Sign In',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-
-                // 👉 [SPRINT 2 BUG FIX] Same fix for the Sign Up text link
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      "Don't have an account? ",
-                      style: TextStyle(fontSize: 13, color: AppTheme.greyText),
-                    ),
-                    GestureDetector(
-                      onTap: () {
-                        // 1. Get the navigator
-                        final NavigatorState navigator = Navigator.of(context);
-                        
-                        // 2. Close the sheet
-                        navigator.pop();
-                        
-                        // 3. Navigate to Sign Up
-                        navigator.pushNamed('/signup');
-                      },
-                      child: const Text(
-                        'Sign Up',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: AppTheme.teal,
-                          fontWeight: FontWeight.bold,
+                  const SizedBox(height: AppSpacing.md),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        "Don't have an account? ",
+                        style: AppTypography.bodySmall.copyWith(
+                          color: AppColors.inkSoft,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      TextButton(
+                        onPressed: () {
+                          final NavigatorState navigator = Navigator.of(context);
+                          navigator.pop();
+                          navigator.pushNamed('/signup');
+                        },
+                        child: Text(
+                          'Sign Up',
+                          style: AppTypography.labelLarge.copyWith(
+                            color: AppColors.cobaltDeep,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -239,25 +276,34 @@ class _LoginSheet extends StatelessWidget {
     );
   }
 
-  Widget _socialButton({
-    required IconData icon,
-    Color color = AppTheme.darkText,
-  }) {
-    return Container(
-      width: 56,
-      height: 56,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+  Widget _socialButton(IconData icon, String label) {
+    return OutlinedButton(
+      onPressed: () {},
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, AppMetrics.buttonHeightLarge),
+        foregroundColor: AppColors.ink,
+        side: const BorderSide(color: AppColors.border),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.md),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 20),
+          const SizedBox(width: AppSpacing.xs),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.labelSmall.copyWith(
+                color: AppColors.ink,
+              ),
+            ),
           ),
         ],
       ),
-      child: Icon(icon, color: color, size: 26),
     );
   }
 
@@ -270,22 +316,7 @@ class _LoginSheet extends StatelessWidget {
       obscureText: isPassword,
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(fontSize: 14, color: AppTheme.greyText),
-        prefixIcon: Icon(icon, color: AppTheme.greyText, size: 20),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
-        ),
+        prefixIcon: Icon(icon, color: AppColors.inkSoft),
       ),
     );
   }
