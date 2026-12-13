@@ -263,17 +263,21 @@ class PetProfileScreen extends StatelessWidget {
                             ),
                           ),
                           // Edit button on the photo.
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.95),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.edit_outlined,
-                              color: darkText,
-                              size: 17,
+                          InkWell(
+                            onTap: () => _editPet(context),
+                            borderRadius: BorderRadius.circular(30),
+                            child: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.95),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.edit_outlined,
+                                color: darkText,
+                                size: 17,
+                              ),
                             ),
                           ),
                         ],
