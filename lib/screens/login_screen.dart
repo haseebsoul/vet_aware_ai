@@ -13,7 +13,8 @@ class LoginScreen extends StatelessWidget {
       backgroundColor: AppColors.canvas,
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final wide = constraints.maxWidth >= AppMetrics.wideBreakpoint;
+          final wide = constraints.maxWidth >= AppMetrics.wideBreakpoint ||
+              MediaQuery.sizeOf(context).width >= AppMetrics.wideBreakpoint;
           final visual = _visual(wide);
           final entry = _entry(context);
           return SafeArea(
