@@ -45,7 +45,7 @@ class AppCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: borderRadius,
+        borderRadius: borderRadius.resolve(Directionality.of(context)),
         splashColor: AppColors.primaryContainer,
         highlightColor: AppColors.transparent,
         child: Padding(
