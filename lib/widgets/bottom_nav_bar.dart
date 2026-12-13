@@ -178,7 +178,7 @@ class TrailDock extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadii.md),
                   child: SizedBox(
                     width: AppMetrics.touchTargetMinimum,
-                    height: AppMetrics.touchTargetMinimum + 8,
+                    height: AppMetrics.touchTargetMinimum + 24,
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
