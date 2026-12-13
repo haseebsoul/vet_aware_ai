@@ -2,7 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 // =====================================================
-// WELCOME SCREEN — glass logo + Welcome title + big image.
+// WELCOME SCREEN — VetAware AI landing experience.
 // =====================================================
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
