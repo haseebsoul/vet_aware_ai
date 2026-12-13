@@ -358,12 +358,10 @@ class PetProfileScreen extends StatelessWidget {
                     Icons.sticky_note_2_outlined,
                     color: AppColors.cobalt,
                   ),
-                  Expanded(
-                    child: Text(
-                      'Owner Notes',
-                      style: AppTypography.titleLarge.copyWith(
-                        color: AppColors.ink,
-                      ),
+                  Text(
+                    'Owner Notes',
+                    style: AppTypography.titleLarge.copyWith(
+                      color: AppColors.ink,
                     ),
                   ),
                 ],
