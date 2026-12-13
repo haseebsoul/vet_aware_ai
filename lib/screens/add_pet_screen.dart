@@ -177,8 +177,8 @@ class AddPetScreen extends StatelessWidget {
     );
   }
 
-  void _openFormSheet(BuildContext context) {
-    showModalBottomSheet<Pet>(
+  Future<void> _openFormSheet(BuildContext context) async {
+    final newPet = await showModalBottomSheet<Pet>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
@@ -189,6 +189,10 @@ class AddPetScreen extends StatelessWidget {
       ),
       builder: (context) => const _AddPetFormSheet(),
     );
+
+    // Pass the typed result through this screen to the My Pets route.
+    if (!context.mounted || newPet == null) return;
+    Navigator.pop(context, newPet);
   }
 
   void _goToSection(BuildContext context, int index) {
