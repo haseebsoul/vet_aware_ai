@@ -28,5 +28,5 @@ Use iconography and geometric vector illustrations, not network images. Copy leg
 
 ## Risks
 - Existing main tests locate several exact strings and icons; preserve those selectors and data journeys.
-- Google Fonts runtime fetching requires network access until fonts are bundled; if the target must work offline, download/manually bundle Manrope and DM Serif Display from fonts.google.com under their OFL licenses.
+- Manrope and DM Serif Display are bundled locally under their SIL Open Font Licenses; no font download or new package is needed at application runtime.
 - The v3 branch can be reviewed by GitHub Actions; do not report successful local Flutter execution unless it actually runs.
