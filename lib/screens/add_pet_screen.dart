@@ -1,313 +1,246 @@
-
-import 'dart:ui';
 import 'package:flutter/material.dart';
-import '../widgets/bottom_nav_bar.dart';
+
 import '../models/pet.dart';
+import '../theme/app_tokens.dart';
+import '../theme/app_typography.dart';
+import '../widgets/bottom_nav_bar.dart';
+import '../widgets/fieldnote_widgets.dart';
 
 class AddPetScreen extends StatelessWidget {
   const AddPetScreen({super.key});
 
-  static const Color cream = Color(0xFFF7F4EF);
-  static const Color darkText = Color(0xFF1F2421);
-  static const Color greyText = Color(0xFF7A8781);
-  static const Color teal = Color(0xFF2BB5A8);
-  static const Color pink = Color(0xFFF8E5E0);
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: cream,
-
-      // The body receives only the space above the bottom navigation.
+      backgroundColor: AppColors.canvas,
       body: LayoutBuilder(
         builder: (context, constraints) {
-          return Column(
+          final wide = constraints.maxWidth >= AppMetrics.wideBreakpoint;
+          final content = _registrationOverview(context, wide);
+          if (!wide) return content;
+          return Row(
             children: [
-              // TOP SECTION
-              Expanded(
-                flex: 6,
-                child: SafeArea(
-                  bottom: false,
-                  child: Stack(
-                    children: [
-                      // Decorative background circle.
-                      Positioned(
-                        top: -100,
-                        right: -80,
-                        child: Container(
-                          width: 220,
-                          height: 220,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: pink.withValues(alpha: 0.7),
-                          ),
-                        ),
-                      ),
-
-                      // Scrollable content prevents vertical overflow.
-                      SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(
-                          24, 16, 24, 24,
-                        ),
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween(begin: 0, end: 1),
-                          duration: const Duration(milliseconds: 700),
-                          curve: Curves.easeOutCubic,
-                          builder: (context, value, child) {
-                            return Opacity(
-                              opacity: value,
-                              child: Transform.translate(
-                                offset: Offset(0, 18 * (1 - value)),
-                                child: child,
-                              ),
-                            );
-                          },
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // HEADER
-                              Row(
-                                children: [
-                                  Material(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(14),
-                                    elevation: 2,
-                                    shadowColor:
-                                        Colors.black.withValues(alpha: 0.05),
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(14),
-                                      onTap: () => Navigator.pop(context),
-                                      child: const SizedBox(
-                                        width: 46,
-                                        height: 46,
-                                        child: Icon(
-                                          Icons.arrow_back_rounded,
-                                          color: darkText,
-                                          size: 21,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 14),
-                                  const Text(
-                                    'Add New Pet',
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w800,
-                                      color: darkText,
-                                      letterSpacing: -0.4,
-                                    ),
-                                  ),
-                                ],
-                              ),
-
-                              const SizedBox(height: 30),
-
-                              // MAIN HEADING
-                              const Text(
-                                'Bring a new',
-                                style: TextStyle(
-                                  fontSize: 34,
-                                  fontWeight: FontWeight.w500,
-                                  color: darkText,
-                                  height: 1.05,
-                                  letterSpacing: -1,
-                                ),
-                              ),
-
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  const Flexible(
-                                    child: Text(
-                                      'friend home',
-                                      style: TextStyle(
-                                        fontSize: 34,
-                                        fontWeight: FontWeight.w800,
-                                        color: darkText,
-                                        height: 1.05,
-                                        letterSpacing: -1,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  const Padding(
-                                    padding: EdgeInsets.only(bottom: 8),
-                                    child: Icon(
-                                      Icons.favorite,
-                                      color: teal,
-                                      size: 20,
-                                    ),
-                                  ),
-                                ],
-                              ),
-
-                              const SizedBox(height: 16),
-
-                              // DESCRIPTION
-                              const Text(
-                                "Add your pet's details, photos, and health "
-                                "records. We'll keep everything organized.",
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: greyText,
-                                  height: 1.55,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-
-                              const SizedBox(height: 22),
-
-                              // FEATURE ROWS
-                              _featureBullet(
-                                Icons.photo_camera_outlined,
-                                'Upload photos',
-                                'Show your pet at their best.',
-                              ),
-
-                              const SizedBox(height: 12),
-
-                              _featureBullet(
-                                Icons.medical_information_outlined,
-                                'Track health',
-                                'Vaccines, checkups, notes — in one.',
-                              ),
-
-                              const SizedBox(height: 12),
-
-                              _featureBullet(
-                                Icons.notifications_active_outlined,
-                                'Smart reminders',
-                                'Never miss a vet visit.',
-                              ),
-
-                              const SizedBox(height: 24),
-
-                              // ADD PET BUTTON
-                              SizedBox(
-                                height: 56,
-                                width: double.infinity,
-                                child: ElevatedButton(
-                                  onPressed: () => _openFormSheet(context),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: teal,
-                                    foregroundColor: Colors.white,
-                                    elevation: 6,
-                                    shadowColor:
-                                        teal.withValues(alpha: 0.35),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(29),
-                                    ),
-                                  ),
-                                  child: const Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(Icons.pets, size: 20),
-                                      SizedBox(width: 10),
-                                      Text(
-                                        'Add Pet',
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: 0.2,
-                                        ),
-                                      ),
-                                      SizedBox(width: 8),
-                                      Icon(
-                                        Icons.arrow_forward_rounded,
-                                        size: 18,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              TrailDock(
+                currentIndex: 1,
+                onTabSelected: (index) => _goToSection(context, index),
               ),
-
-              // BOTTOM IMAGE SECTION
-              Expanded(
-                flex: 5,
-                child: SizedBox(
-                  width: double.infinity,
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0.0, end: 1.0),
-                    duration: const Duration(milliseconds: 900),
-                    curve: Curves.easeOut,
-                    builder: (context, value, child) {
-                      return Opacity(
-                        opacity: value,
-                        child: child,
-                      );
-                    },
-                    child: Image.asset(
-                      'assets/images/pet_care_hero.png',
-                      fit: BoxFit.cover,
-                      alignment: Alignment.topCenter,
-                      width: double.infinity,
-                    ),
-                  ),
-                ),
-              ),
+              Expanded(child: content),
             ],
           );
         },
       ),
-
-      // Keep the Pets tab selected.
-      bottomNavigationBar: const BottomNavBar(activeIndex: 1),
+      bottomNavigationBar: LayoutBuilder(
+        builder: (context, constraints) {
+          return constraints.maxWidth >= AppMetrics.wideBreakpoint
+              ? const SizedBox.shrink()
+              : const BottomNavBar(activeIndex: 1);
+        },
+      ),
     );
   }
 
-  // FEATURE ROW
-  Widget _featureBullet(
-    IconData icon,
-    String title,
-    String subtitle,
-  ) {
+  Widget _registrationOverview(BuildContext context, bool wide) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          wide ? AppSpacing.xxxl : AppSpacing.lg,
+          AppSpacing.lg,
+          wide ? AppSpacing.xxxl : AppSpacing.lg,
+          AppSpacing.xxxl,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppMetrics.contentMaxWidth,
+            ),
+            child: wide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(child: _intro(context, wide)),
+                      const SizedBox(width: AppSpacing.xxxl),
+                      Expanded(child: _registrationPanel(context)),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _backButton(context),
+                      const SizedBox(height: AppSpacing.lg),
+                      _intro(context, wide),
+                      const SizedBox(height: AppSpacing.xl),
+                      _registrationPanel(context),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _intro(BuildContext context, bool wide) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (wide) _backButton(context),
+        if (wide) const SizedBox(height: AppSpacing.xl),
+        const FieldnoteEyebrow('Companion setup', number: '09'),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          'A new friend,\na fresh chapter.',
+          style: (wide
+                  ? AppTypography.displayLarge
+                  : AppTypography.displayMedium)
+              .copyWith(color: AppColors.ink),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          'Start with the essentials. You can keep their care details '
+          'together as your companion grows.',
+          style: AppTypography.bodyMedium.copyWith(
+            color: AppColors.inkSoft,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Center(
+          child: FieldnoteArtwork(
+            icon: Icons.pets_rounded,
+            label: 'New pet registration illustration',
+            size: wide ? 250 : 164,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _backButton(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Go back',
+      child: IconButton(
+        onPressed: () => Navigator.pop(context),
+        constraints: const BoxConstraints(
+          minWidth: AppMetrics.touchTargetMinimum,
+          minHeight: AppMetrics.touchTargetMinimum,
+        ),
+        style: IconButton.styleFrom(
+          backgroundColor: AppColors.surface,
+          foregroundColor: AppColors.ink,
+          side: const BorderSide(color: AppColors.border),
+        ),
+        icon: const Icon(Icons.arrow_back_rounded),
+      ),
+    );
+  }
+
+  Widget _registrationPanel(BuildContext context) {
+    return FieldnotePanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const FieldnoteEyebrow('Your new companion'),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'Create a pet record',
+            style: AppTypography.headlineMedium.copyWith(
+              color: AppColors.ink,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Add a name, breed, and age to begin their profile.',
+            style: AppTypography.bodyMedium.copyWith(
+              color: AppColors.inkSoft,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          const _SetupStep(
+            number: '01',
+            title: 'Basic information',
+            detail: 'Name, breed and age',
+          ),
+          const SizedBox(height: AppSpacing.md),
+          const _SetupStep(
+            number: '02',
+            title: 'Personal notes',
+            detail: 'Optional details to remember',
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          FieldnoteAction(
+            label: 'Add Pet',
+            icon: Icons.add_rounded,
+            onPressed: () => _openFormSheet(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openFormSheet(BuildContext context) {
+    showModalBottomSheet<Pet>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadii.xl),
+        ),
+      ),
+      builder: (context) => const _AddPetFormSheet(),
+    );
+  }
+
+  void _goToSection(BuildContext context, int index) {
+    const routes = ['/home', '/pets', '/check', '/learn', '/profile'];
+    Navigator.pushReplacementNamed(context, routes[index]);
+  }
+}
+
+class _SetupStep extends StatelessWidget {
+  final String number;
+  final String title;
+  final String detail;
+
+  const _SetupStep({
+    required this.number,
+    required this.title,
+    required this.detail,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: teal.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(11),
+            color: AppColors.citronWash,
+            borderRadius: BorderRadius.circular(AppRadii.sm),
           ),
-          child: Icon(
-            icon,
-            color: teal,
-            size: 19,
+          alignment: Alignment.center,
+          child: Text(
+            number,
+            style: AppTypography.labelMedium.copyWith(
+              color: AppColors.ink,
+            ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
-                  color: darkText,
-                  letterSpacing: -0.2,
+                style: AppTypography.titleSmall.copyWith(
+                  color: AppColors.ink,
                 ),
               ),
-              const SizedBox(height: 3),
               Text(
-                subtitle,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  color: greyText,
-                  fontWeight: FontWeight.w500,
+                detail,
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.inkSoft,
                 ),
               ),
             ],
@@ -316,40 +249,16 @@ class AddPetScreen extends StatelessWidget {
       ],
     );
   }
-
-  // OPEN ADD PET FORM
-  Future<void> _openFormSheet(BuildContext context) async {
-    final newPet = await showModalBottomSheet<Pet>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.4),
-      builder: (context) => const _AddPetSheet(),
-    );
-
-    if (newPet != null && context.mounted) {
-      Navigator.pop(context, newPet);
-    }
-  }
 }
 
-// =====================================================
-// ADD PET FORM SHEET
-// =====================================================
-
-class _AddPetSheet extends StatefulWidget {
-  const _AddPetSheet();
+class _AddPetFormSheet extends StatefulWidget {
+  const _AddPetFormSheet();
 
   @override
-  State<_AddPetSheet> createState() => _AddPetSheetState();
+  State<_AddPetFormSheet> createState() => _AddPetFormSheetState();
 }
 
-class _AddPetSheetState extends State<_AddPetSheet> {
-  static const Color darkText = Color(0xFF1F2421);
-  static const Color greyText = Color(0xFF7A8781);
-  static const Color teal = Color(0xFF2BB5A8);
-
+class _AddPetFormSheetState extends State<_AddPetFormSheet> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _breedController = TextEditingController();
@@ -377,7 +286,6 @@ class _AddPetSheetState extends State<_AddPetSheet> {
       notes: _notesController.text.trim(),
     );
 
-    // Return the newly created entity to AddPetScreen.
     Navigator.pop(context, pet);
   }
 
@@ -387,203 +295,113 @@ class _AddPetSheetState extends State<_AddPetSheet> {
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-          child: Container(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * 0.88,
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.9,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xl,
+              AppSpacing.lg,
+              AppSpacing.xl,
+              AppSpacing.xl,
             ),
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-            decoration: const BoxDecoration(
-              color: Color(0xE6FFF9F0),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-            ),
-            child: Form(
-              key: _formKey,
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 44,
-                        height: 5,
-                        margin: const EdgeInsets.only(bottom: 20),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        Container(
-                          width: 48,
-                          height: 48,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 540),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 44,
+                          height: 4,
+                          margin: const EdgeInsets.only(
+                            bottom: AppSpacing.lg,
+                          ),
                           decoration: BoxDecoration(
-                            color: teal,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: teal.withValues(alpha: 0.3),
-                                blurRadius: 14,
-                                offset: const Offset(0, 5),
-                              ),
-                            ],
+                            color: AppColors.borderStrong,
+                            borderRadius: BorderRadius.circular(AppRadii.pill),
                           ),
-                          child: const Icon(
-                            Icons.pets_rounded,
-                            color: Colors.white,
-                            size: 24,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Add New Pet',
-                                style: TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w800,
-                                  color: darkText,
-                                  letterSpacing: -0.4,
-                                ),
-                              ),
-                              SizedBox(height: 3),
-                              Text(
-                                "Fill in your pet's details.",
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: greyText,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            Colors.white.withValues(alpha: 0.95),
-                            Colors.white.withValues(alpha: 0.75),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: teal.withValues(alpha: 0.3),
-                          width: 1.5,
                         ),
                       ),
-                      child: const Row(
-                        children: [
-                          Icon(Icons.add_a_photo_outlined, color: teal, size: 30),
-                          SizedBox(width: 14),
-                          Expanded(
-                            child: Text(
-                              'Your pet will use a default photo for now.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: greyText,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
+                      const FieldnoteEyebrow('Pet record details'),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        'Add New Pet',
+                        style: AppTypography.displaySmall.copyWith(
+                          color: AppColors.ink,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 22),
-                    _label('Pet Name'),
-                    const SizedBox(height: 6),
-                    _inputField(
-                      controller: _nameController,
-                      hint: "Enter pet's name",
-                      icon: Icons.pets_outlined,
-                      validator: (value) => value == null || value.trim().isEmpty
-                          ? 'Please enter your pet name.'
-                          : null,
-                    ),
-                    const SizedBox(height: 14),
-                    _label('Breed'),
-                    const SizedBox(height: 6),
-                    _inputField(
-                      controller: _breedController,
-                      hint: 'e.g., Labrador, Persian Cat',
-                      icon: Icons.category_outlined,
-                      validator: (value) => value == null || value.trim().isEmpty
-                          ? 'Please enter the breed.'
-                          : null,
-                    ),
-                    const SizedBox(height: 14),
-                    _label('Age'),
-                    const SizedBox(height: 6),
-                    _inputField(
-                      controller: _ageController,
-                      hint: 'Enter age in years (0–30)',
-                      icon: Icons.cake_outlined,
-                      keyboardType: TextInputType.number,
-                      validator: (value) {
-                        final age = int.tryParse(value?.trim() ?? '');
-                        if (age == null) return 'Enter a whole number.';
-                        if (age < 0 || age > 30) {
-                          return 'Age must be between 0 and 30.';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    _label('Notes (optional)'),
-                    const SizedBox(height: 6),
-                    _inputField(
-                      controller: _notesController,
-                      hint: 'Any special notes about your pet...',
-                      icon: Icons.notes_outlined,
-                      maxLines: 3,
-                    ),
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      height: 56,
-                      child: ElevatedButton(
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        "Fill in your pet's details.",
+                        style: AppTypography.bodyMedium.copyWith(
+                          color: AppColors.inkSoft,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      _label('Pet Name'),
+                      const SizedBox(height: AppSpacing.xs),
+                      _inputField(
+                        controller: _nameController,
+                        hint: "Enter pet's name",
+                        icon: Icons.pets_outlined,
+                        validator: (value) =>
+                            value == null || value.trim().isEmpty
+                                ? 'Please enter your pet name.'
+                                : null,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      _label('Breed'),
+                      const SizedBox(height: AppSpacing.xs),
+                      _inputField(
+                        controller: _breedController,
+                        hint: 'e.g., Labrador, Persian Cat',
+                        icon: Icons.category_outlined,
+                        validator: (value) =>
+                            value == null || value.trim().isEmpty
+                                ? 'Please enter the breed.'
+                                : null,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      _label('Age'),
+                      const SizedBox(height: AppSpacing.xs),
+                      _inputField(
+                        controller: _ageController,
+                        hint: 'Enter age in years (0–30)',
+                        icon: Icons.cake_outlined,
+                        keyboardType: TextInputType.number,
+                        validator: (value) {
+                          final age = int.tryParse(value?.trim() ?? '');
+                          if (age == null) return 'Enter a whole number.';
+                          if (age < 0 || age > 30) {
+                            return 'Age must be between 0 and 30.';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      _label('Notes (optional)'),
+                      const SizedBox(height: AppSpacing.xs),
+                      _inputField(
+                        controller: _notesController,
+                        hint: 'Any special notes about your pet...',
+                        icon: Icons.notes_outlined,
+                        maxLines: 3,
+                      ),
+                      const SizedBox(height: AppSpacing.xl),
+                      FieldnoteAction(
+                        label: 'Save Pet',
+                        icon: Icons.check_rounded,
                         onPressed: _savePet,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: teal,
-                          foregroundColor: Colors.white,
-                          elevation: 6,
-                          shadowColor: teal.withValues(alpha: 0.35),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(29),
-                          ),
-                        ),
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.check_rounded, size: 22),
-                            SizedBox(width: 10),
-                            Text(
-                              'Save Pet',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.2,
-                              ),
-                            ),
-                          ],
-                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -596,11 +414,8 @@ class _AddPetSheetState extends State<_AddPetSheet> {
   Widget _label(String text) {
     return Text(
       text,
-      style: const TextStyle(
-        fontSize: 12.5,
-        fontWeight: FontWeight.w700,
-        color: darkText,
-        letterSpacing: -0.2,
+      style: AppTypography.labelLarge.copyWith(
+        color: AppColors.ink,
       ),
     );
   }
@@ -618,47 +433,12 @@ class _AddPetSheetState extends State<_AddPetSheet> {
       maxLines: maxLines,
       keyboardType: keyboardType,
       validator: validator,
-      style: const TextStyle(
-        color: darkText,
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
+      style: AppTypography.bodyMedium.copyWith(
+        color: AppColors.ink,
       ),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(
-          color: greyText,
-          fontSize: 13.5,
-          fontWeight: FontWeight.w500,
-        ),
-        prefixIcon: Padding(
-          padding: const EdgeInsets.only(left: 6, right: 8),
-          child: Icon(icon, color: teal, size: 20),
-        ),
-        prefixIconConstraints: const BoxConstraints(
-          minWidth: 46,
-          minHeight: 46,
-        ),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(
-            color: Colors.black.withValues(alpha: 0.05),
-            width: 1,
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: teal, width: 1.5),
-        ),
+        prefixIcon: Icon(icon, color: AppColors.inkSoft, size: 20),
       ),
     );
   }
