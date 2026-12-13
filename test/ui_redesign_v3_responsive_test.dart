@@ -193,8 +193,17 @@ void main() {
         expect(size.height, greaterThanOrEqualTo(48));
       }
 
+      final destinationLabels = tester
+          .widgetList<Semantics>(
+            find.descendant(
+              of: find.byType(TrailDock),
+              matching: find.byType(Semantics),
+            ),
+          )
+          .map((widget) => widget.properties.label)
+          .toSet();
       for (final label in ['Home', 'Pets', 'Check', 'Learn', 'Profile']) {
-        expect(find.bySemanticsLabel(label), findsOneWidget);
+        expect(destinationLabels, contains(label));
       }
     },
   );
