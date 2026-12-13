@@ -6,10 +6,12 @@ on:
       - main
       - assignment-3-work
       - 001-a3-interactive-flow
+      - ui-redesign-v2
   pull_request:
     branches:
       - main
       - assignment-3-work
+      - ui-redesign-v2
   workflow_dispatch:
 
 jobs:
