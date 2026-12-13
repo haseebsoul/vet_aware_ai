@@ -257,7 +257,8 @@ class HomeScreen extends StatelessWidget {
             children: [
               Container(
                 width: 54,
-                height: 60,
+                constraints: const BoxConstraints(minHeight: 60),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                 decoration: BoxDecoration(
                   color: AppColors.citronWash,
                   borderRadius: BorderRadius.circular(AppRadii.md),
