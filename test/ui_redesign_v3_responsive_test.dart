@@ -1,0 +1,88 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vet_aware_ai/data/dummy_pets.dart';
+import 'package:vet_aware_ai/screens/add_pet_screen.dart';
+import 'package:vet_aware_ai/screens/main_shell.dart';
+import 'package:vet_aware_ai/screens/pet_detail_screen.dart';
+import 'package:vet_aware_ai/screens/login_screen.dart';
+import 'package:vet_aware_ai/screens/sign_up_screen.dart';
+import 'package:vet_aware_ai/screens/welcome_screen.dart';
+
+void main() {
+  setUp(() {
+    petCollection
+      ..clear()
+      ..addAll(dummyPets);
+  });
+
+  testWidgets(
+    'FIELDNOTE screens fit a 360dp viewport at 1.3 text scale',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      Future<void> pumpScreen(Widget screen) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: screen,
+            routes: {
+              '/home': (context) => const MainShell(),
+              '/pets': (context) => const MainShell(initialIndex: 1),
+              '/check': (context) => const MainShell(initialIndex: 2),
+              '/learn': (context) => const MainShell(initialIndex: 3),
+              '/profile': (context) => const MainShell(initialIndex: 4),
+              '/pet-profile': (context) => PetProfileScreen(
+                    pet: ModalRoute.of(context)!.settings.arguments
+                        as dynamic,
+                  ),
+            },
+            builder: (context, child) {
+              final media = MediaQuery.of(context);
+              return MediaQuery(
+                data: media.copyWith(
+                  textScaler: TextScaler.linear(1.3),
+                ),
+                child: child ?? const SizedBox.shrink(),
+              );
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${screen.runtimeType} overflowed or clipped at 360dp / 1.3x text.',
+        );
+      }
+
+      await pumpScreen(const WelcomeScreen());
+      await pumpScreen(const LoginScreen());
+      await pumpScreen(const SignUpScreen());
+
+      await pumpScreen(const MainShell());
+      final dock = find.byType(BottomNavBar);
+      for (final icon in [
+        Icons.pets_rounded,
+        Icons.medical_services_rounded,
+        Icons.menu_book_rounded,
+        Icons.person_rounded,
+        Icons.home_rounded,
+      ]) {
+        await tester.tap(
+          find.descendant(of: dock, matching: find.byIcon(icon)),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'A main tab overflowed at 360dp / 1.3x text.',
+        );
+      }
+
+      await pumpScreen(const AddPetScreen());
+      await pumpScreen(PetProfileScreen(pet: dummyPets.first));
+    },
+  );
+}
