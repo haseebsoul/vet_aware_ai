@@ -1,70 +1,68 @@
 import 'package:flutter/material.dart';
 
-// =====================================================
-// APP THEME — all colors and styles for the whole app.
-// We have TWO themes: dark (Home) and light (Login/Signup).
-// =====================================================
-class AppTheme {
+import 'app_tokens.dart';
+import 'app_typography.dart';
 
-  // -----------------------------------------
-  // DARK THEME COLORS (Home, Welcome, AddPet)
-  // -----------------------------------------
-  static const Color black = Color(0xFF0B0C0E);
-  static const Color surface = Color(0xFF17191C);
-  static const Color teal = Color(0xFF2BB5A8);
-  static const Color softText = Color(0xFFB8BCC2);
-  static const Color mint = Color(0xFF1F2A28);
-  static const Color bodyText = Color(0xFFFFFFFF);
-
-  // -----------------------------------------
-  // LIGHT THEME COLORS (Login, Signup)
-  // Cream background + white cards + dark text.
-  // -----------------------------------------
-  static const Color lightBackground = Color(0xFFF7F4EF);
-  static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color darkText = Color(0xFF1A1D1F);
-  static const Color greyText = Color(0xFF7A7E83);
-  static const Color lightBorder = Color(0xFFE5E2DC);
-
-  // -----------------------------------------
-  // DARK THEME — used on Home and Welcome screens.
-  // Brightness.dark makes text white automatically.
-  // -----------------------------------------
-  static ThemeData get darkTheme {
-    return ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.dark,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: teal,
-        brightness: Brightness.dark,
-      ),
-      scaffoldBackgroundColor: black,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-      ),
-    );
-  }
-
-  // -----------------------------------------
-  // LIGHT THEME — used on Login and Signup screens.
-  // Brightness.light makes text dark automatically.
-  // -----------------------------------------
+abstract final class AppTheme {
   static ThemeData get lightTheme {
-    return ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.light,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: teal,
-        brightness: Brightness.light,
+    final base = ThemeData(useMaterial3: true, brightness: Brightness.light);
+    return base.copyWith(
+      scaffoldBackgroundColor: AppColors.canvas,
+      colorScheme: const ColorScheme.light(
+        primary: AppColors.cobalt,
+        onPrimary: AppColors.white,
+        secondary: AppColors.citron,
+        onSecondary: AppColors.ink,
+        surface: AppColors.surface,
+        onSurface: AppColors.ink,
+        error: AppColors.danger,
+        onError: AppColors.white,
       ),
-      scaffoldBackgroundColor: lightBackground,
+      textTheme: AppTypography.textTheme,
       appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.canvas,
+        foregroundColor: AppColors.ink,
         elevation: 0,
-        centerTitle: true,
+        centerTitle: false,
       ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.field,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.md,
+        ),
+        hintStyle: AppTypography.bodyMedium.copyWith(color: AppColors.inkMuted),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadii.md),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadii.md),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadii.md),
+          borderSide: const BorderSide(color: AppColors.cobalt, width: AppMetrics.borderWidthSelected),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          minimumSize: const Size(0, AppMetrics.buttonHeight),
+          backgroundColor: AppColors.cobalt,
+          foregroundColor: AppColors.white,
+          textStyle: AppTypography.labelLarge,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.md)),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.ink,
+        contentTextStyle: AppTypography.bodyMedium.copyWith(color: AppColors.white),
+      ),
+      dividerColor: AppColors.border,
     );
   }
+
+  static ThemeData get darkTheme => lightTheme;
 }
