@@ -3,7 +3,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
-import '../services/local_auth_service.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../services/firebase_auth_service.dart';
 
 // =====================================================
 // LOGIN SCREEN — full dog image + Continue button.
@@ -87,6 +88,7 @@ class _LoginSheetState extends State<_LoginSheet> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   String? _authError;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -110,37 +112,45 @@ class _LoginSheetState extends State<_LoginSheet> {
     return null;
   }
 
-  void _signIn() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _signIn() async {
+    if (!_formKey.currentState!.validate() || _isLoading) return;
 
-    final result = LocalAuthService.signIn(
-      email: _emailController.text,
-      password: _passwordController.text,
-    );
+    setState(() {
+      _isLoading = true;
+      _authError = null;
+    });
 
-    if (result != LocalAuthResult.success) {
+    try {
+      await FirebaseAuthService.signIn(
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+
+      if (!mounted) return;
+      final navigator = Navigator.of(context);
+      navigator.pop();
+      navigator.pushReplacementNamed('/home');
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
       setState(() {
-        _authError = switch (result) {
-          LocalAuthResult.accountNotFound =>
-            'Account not found. Please sign up first.',
-          LocalAuthResult.incorrectPassword =>
-            'Incorrect password. Try again.',
-          LocalAuthResult.invalidEmail => 'Enter a valid email address.',
-          LocalAuthResult.invalidPassword =>
-            'Password must be at least 8 characters.',
-          LocalAuthResult.emailAlreadyRegistered =>
-            'This account already exists. Sign in instead.',
-          LocalAuthResult.invalidName => 'Enter your full name.',
-          LocalAuthResult.success => null,
+        _authError = switch (error.code) {
+          'user-not-found' || 'invalid-credential' =>
+            'No matching account was found. Check your details or sign up.',
+          'wrong-password' => 'Incorrect password. Try again.',
+          'invalid-email' => 'Enter a valid email address.',
+          'user-disabled' => 'This account has been disabled.',
+          'too-many-requests' => 'Too many attempts. Try again later.',
+          'network-request-failed' =>
+            'Network error. Check your internet connection.',
+          _ => error.message ?? 'Could not sign in. Please try again.',
         };
       });
-      return;
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _authError = 'Could not sign in. Please try again.');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
-
-    // Only a registered account with the matching password reaches Home.
-    final navigator = Navigator.of(context);
-    navigator.pop();
-    navigator.pushReplacementNamed('/home');
   }
 
   @override
@@ -242,7 +252,7 @@ class _LoginSheetState extends State<_LoginSheet> {
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Demo accounts are stored only until this app closes. Register first; social sign-in is not connected.',
+                    'Sign in with the email address and password you registered with.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 11,
@@ -265,7 +275,7 @@ class _LoginSheetState extends State<_LoginSheet> {
                   SizedBox(
                     height: 52,
                     child: ElevatedButton(
-                      onPressed: _signIn,
+                      onPressed: _isLoading ? null : _signIn,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.teal,
                         foregroundColor: Colors.white,
@@ -274,13 +284,22 @@ class _LoginSheetState extends State<_LoginSheet> {
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      child: const Text(
-                        'Sign In',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              width: 21,
+                              height: 21,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Sign In',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                     ),
                   ),
                   const SizedBox(height: 16),

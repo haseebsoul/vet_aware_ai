@@ -1,0 +1,5 @@
+# Active Spec Kit feature selection is machine-local.
+feature.json
+
+# Machine-specific extension overrides.
+extensions/*/local-config.yml

@@ -6,15 +6,18 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../models/pet.dart';
+import '../services/pet_image_service.dart';
 
 typedef PetImageBytesPicker = Future<Uint8List?> Function();
 
 class AddPetScreen extends StatelessWidget {
   final PetImageBytesPicker? pickImageBytes;
+  final Pet? initialPet;
 
   const AddPetScreen({
     super.key,
     this.pickImageBytes,
+    this.initialPet,
   });
 
   static const Color cream = Color(0xFFF6F3EA);
@@ -100,8 +103,8 @@ class AddPetScreen extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(width: 14),
-                                  const Text(
-                                    'Add New Pet',
+                                  Text(
+                                    initialPet == null ? 'Add New Pet' : 'Edit Pet',
                                     style: TextStyle(
                                       fontSize: 20,
                                       fontWeight: FontWeight.w800,
@@ -335,7 +338,10 @@ class AddPetScreen extends StatelessWidget {
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.4),
-      builder: (context) => _AddPetSheet(pickImageBytes: pickImageBytes),
+      builder: (context) => _AddPetSheet(
+        pickImageBytes: pickImageBytes,
+        initialPet: initialPet,
+      ),
     );
 
     if (newPet != null && context.mounted) {
@@ -350,8 +356,9 @@ class AddPetScreen extends StatelessWidget {
 
 class _AddPetSheet extends StatefulWidget {
   final PetImageBytesPicker? pickImageBytes;
+  final Pet? initialPet;
 
-  const _AddPetSheet({this.pickImageBytes});
+  const _AddPetSheet({this.pickImageBytes, this.initialPet});
 
   @override
   State<_AddPetSheet> createState() => _AddPetSheetState();
@@ -368,6 +375,20 @@ class _AddPetSheetState extends State<_AddPetSheet> {
   final _ageController = TextEditingController();
   final _notesController = TextEditingController();
   Uint8List? _selectedImageBytes;
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final pet = widget.initialPet;
+    if (pet != null) {
+      _nameController.text = pet.name;
+      _breedController.text = pet.breed;
+      _ageController.text = pet.age.toString();
+      _notesController.text = pet.notes;
+      _selectedImageBytes = pet.imageBytes;
+    }
+  }
 
   @override
   void dispose() {
@@ -382,62 +403,81 @@ class _AddPetSheetState extends State<_AddPetSheet> {
     try {
       Uint8List? imageBytes;
 
-      // Tests inject bytes; the real app opens the browser/device image picker.
+      // Tests can inject image bytes without opening a device picker.
       if (widget.pickImageBytes != null) {
         imageBytes = await widget.pickImageBytes!();
       } else {
-        final pickedImage = await ImagePicker().pickImage(
-          source: ImageSource.gallery,
-          imageQuality: 85,
-          maxWidth: 1600,
-          maxHeight: 1600,
+        final source = await showModalBottomSheet<ImageSource>(
+          context: context,
+          builder: (sheetContext) => SafeArea(
+            child: Wrap(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.camera_alt_outlined),
+                  title: const Text('Take a photo'),
+                  onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo_library_outlined),
+                  title: const Text('Choose from gallery'),
+                  onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
+                ),
+              ],
+            ),
+          ),
         );
 
-        // Closing the file dialog without a selection keeps the form unchanged.
+        if (source == null) return;
+        final pickedImage = await ImagePicker().pickImage(
+          source: source,
+          imageQuality: 90,
+          maxWidth: 2000,
+          maxHeight: 2000,
+        );
+
         if (pickedImage == null) return;
         imageBytes = await pickedImage.readAsBytes();
       }
 
       if (imageBytes == null) return;
-      if (imageBytes.isEmpty) {
-        throw const FormatException('The selected image is empty.');
-      }
-
-      // Keep in-memory image data reasonable for this demo application.
-      if (imageBytes.lengthInBytes > 8 * 1024 * 1024) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Choose an image smaller than 8 MB.'),
-          ),
-        );
-        return;
-      }
+      final compressed = PetImageService.compressForFirestore(imageBytes);
 
       if (!mounted) return;
-      setState(() => _selectedImageBytes = imageBytes);
+      setState(() => _selectedImageBytes = compressed);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Photo compressed and ready to save.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not select that image: $error')),
+        SnackBar(
+          content: Text('Could not use this photo: $error'),
+          behavior: SnackBarBehavior.floating,
+        ),
       );
     }
   }
 
   void _savePet() {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isSaving || !_formKey.currentState!.validate()) return;
 
+    setState(() => _isSaving = true);
+    final existing = widget.initialPet;
     final pet = Pet(
+      id: existing?.id,
       name: _nameController.text.trim(),
       breed: _breedController.text.trim(),
       age: int.parse(_ageController.text.trim()),
-      imagePath: 'assets/images/pet_care_hero.png',
+      imagePath: existing?.imagePath ?? 'assets/images/pet_care_hero.png',
       imageBytes: _selectedImageBytes,
-      isVaccinated: false,
+      isVaccinated: existing?.isVaccinated ?? false,
       notes: _notesController.text.trim(),
     );
 
-    // Return the newly created entity to AddPetScreen.
+    // The parent screen writes this entity to Firestore.
     Navigator.pop(context, pet);
   }
 
@@ -502,23 +542,25 @@ class _AddPetSheetState extends State<_AddPetSheet> {
                           ),
                         ),
                         const SizedBox(width: 14),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Add New Pet',
-                                style: TextStyle(
+                                widget.initialPet == null ? 'Add New Pet' : 'Edit Pet',
+                                style: const TextStyle(
                                   fontSize: 22,
                                   fontWeight: FontWeight.w800,
                                   color: darkText,
                                   letterSpacing: -0.4,
                                 ),
                               ),
-                              SizedBox(height: 3),
+                              const SizedBox(height: 3),
                               Text(
-                                "Fill in your pet's details.",
-                                style: TextStyle(
+                                widget.initialPet == null
+                                    ? "Fill in your pet's details."
+                                    : "Update your pet's details.",
+                                style: const TextStyle(
                                   fontSize: 12.5,
                                   color: greyText,
                                   fontWeight: FontWeight.w500,
@@ -569,11 +611,11 @@ class _AddPetSheetState extends State<_AddPetSheet> {
                             const SizedBox(height: 12),
                           ],
                           OutlinedButton.icon(
-                            onPressed: _pickPetImage,
-                            icon: const Icon(Icons.computer_rounded),
+                            onPressed: _isSaving ? null : _pickPetImage,
+                            icon: const Icon(Icons.add_a_photo_outlined),
                             label: Text(
                               _selectedImageBytes == null
-                                  ? 'Choose photo from computer'
+                                  ? 'Choose photo from camera or gallery'
                                   : 'Change photo',
                             ),
                             style: OutlinedButton.styleFrom(
@@ -590,7 +632,7 @@ class _AddPetSheetState extends State<_AddPetSheet> {
                           const SizedBox(height: 6),
                           Text(
                             _selectedImageBytes == null
-                                ? 'Select a JPG or PNG image from your device (maximum 8 MB).'
+                                ? 'Images are compressed before saving to your private pet record.'
                                 : 'Photo selected — tap to change',
                             textAlign: TextAlign.center,
                             style: const TextStyle(
@@ -654,7 +696,7 @@ class _AddPetSheetState extends State<_AddPetSheet> {
                     SizedBox(
                       height: 56,
                       child: ElevatedButton(
-                        onPressed: _savePet,
+                        onPressed: _isSaving ? null : _savePet,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: teal,
                           foregroundColor: Colors.white,
@@ -664,14 +706,14 @@ class _AddPetSheetState extends State<_AddPetSheet> {
                             borderRadius: BorderRadius.circular(29),
                           ),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.check_rounded, size: 22),
-                            SizedBox(width: 10),
+                            const Icon(Icons.check_rounded, size: 22),
+                            const SizedBox(width: 10),
                             Text(
-                              'Save Pet',
-                              style: TextStyle(
+                              widget.initialPet == null ? 'Save Pet' : 'Save Changes',
+                              style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.2,

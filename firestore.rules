@@ -1,0 +1,44 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each signed-in user can access only their own pet collection.
+    match /users/{userId}/pets/{petId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function validPet() {
+        return request.resource.data.ownerUid == userId
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 80
+          && request.resource.data.breed is string
+          && request.resource.data.breed.size() <= 100
+          && request.resource.data.age is int
+          && request.resource.data.age >= 0
+          && request.resource.data.age <= 100
+          && request.resource.data.isVaccinated is bool
+          && request.resource.data.notes is string
+          && request.resource.data.notes.size() <= 2000
+          && (
+            request.resource.data.imageBase64 == null
+            || (
+              request.resource.data.imageBase64 is string
+              && request.resource.data.imageBase64.size() <= 770000
+            )
+          );
+      }
+
+      allow read: if isOwner();
+      allow create: if isOwner() && validPet();
+      allow update: if isOwner() && validPet()
+        && request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if isOwner();
+    }
+
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

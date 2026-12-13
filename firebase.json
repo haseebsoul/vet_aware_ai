@@ -1,0 +1,25 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "vetaware-ai-a4",
+          "appId": "1:170035541866:android:75feb515c7e172d9a61713",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "vetaware-ai-a4",
+          "configurations": {
+            "android": "1:170035541866:android:75feb515c7e172d9a61713",
+            "web": "1:170035541866:web:65df428530f0d532a61713"
+          }
+        }
+      }
+    }
+  }
+}
