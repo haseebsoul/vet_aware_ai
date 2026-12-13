@@ -13,7 +13,8 @@ class WelcomeScreen extends StatelessWidget {
       backgroundColor: AppColors.canvas,
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final wide = constraints.maxWidth >= AppMetrics.wideBreakpoint;
+          final wide = constraints.maxWidth >= AppMetrics.wideBreakpoint ||
+              MediaQuery.sizeOf(context).width >= AppMetrics.wideBreakpoint;
           final intro = _intro(context, wide);
           final artwork = _artwork(context, wide);
           return SafeArea(
