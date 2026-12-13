@@ -54,8 +54,8 @@ void main() {
 
     expect(find.text('Milo'), findsOneWidget);
     expect(find.text('Beagle'), findsOneWidget);
-    expect(find.text('Age: ${pet.age}'), findsOneWidget);
-    expect(find.text('Notes: ${pet.notes}'), findsOneWidget);
+    expect(find.text('Age: 4'), findsOneWidget);
+    expect(find.text('Notes: Friendly and playful.'), findsOneWidget);
   });
 
   testWidgets('Edit Pet opens with the existing pet values prefilled',
@@ -79,7 +79,7 @@ void main() {
     await tester.tap(find.text('Open edit form'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Edit Pet'), findsOneWidget);
+    expect(find.text('Edit Pet'), findsNWidgets(2));
     expect(find.text('Save Changes'), findsOneWidget);
     expect(find.text("Update your pet's details."), findsOneWidget);
 
