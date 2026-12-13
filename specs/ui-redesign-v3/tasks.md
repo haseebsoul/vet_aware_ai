@@ -5,18 +5,19 @@
 - [x] Reuse only the v2 token/typography file structure; replace its palette and font choices.
 - [x] Archive the 14 legacy images under assets/images_backup by reusing the original blobs unchanged.
 - [x] Add image provenance notes and confirm no new image files are required.
-- [ ] Implement responsive Trail Dock and shared Fieldnote illustration/surface primitives.
-- [ ] Redesign Welcome.
-- [ ] Redesign Login.
-- [ ] Redesign Sign Up.
-- [ ] Redesign Home.
-- [ ] Redesign My Pets.
-- [ ] Redesign Health Check.
-- [ ] Redesign Learn.
-- [ ] Redesign Profile.
-- [ ] Redesign Add Pet.
-- [ ] Redesign Pet Profile.
-- [ ] Add ui-redesign-v3 to push CI branch filter.
-- [ ] Check phone 360 dp and 1.3 text scale for overflow and clipping.
-- [ ] Run hard palette and color-location scans.
-- [ ] Run Flutter analyzer, tests and release web build through CI.
+- [x] Implement responsive Trail Dock and shared Fieldnote illustration/surface primitives.
+- [x] Redesign Welcome.
+- [x] Redesign Login.
+- [x] Redesign Sign Up.
+- [x] Redesign Home.
+- [x] Redesign My Pets.
+- [x] Redesign Health Check.
+- [x] Redesign Learn.
+- [x] Redesign Profile.
+- [x] Redesign Add Pet.
+- [x] Redesign Pet Profile.
+- [x] Add ui-redesign-v3 to push and pull-request CI branch filters.
+- [x] Verify 360 dp and 1.3 text scale layouts.
+- [x] Verify the 840 dp breakpoint and wide layouts at 1.3 text scale.
+- [x] Run hard palette, literal-color, imagery and contrast scans.
+- [x] Run Flutter analyzer, existing and responsive tests, and release web build through CI.
