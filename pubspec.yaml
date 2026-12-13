@@ -10,7 +10,6 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
-  google_fonts: ^9.0.0
 
 dev_dependencies:
   flutter_test:
@@ -22,3 +21,11 @@ flutter:
   assets:
     - assets/images/
     - assets/images_backup/
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope[wght].ttf
+          weight: 400
+    - family: DM Serif Display
+      fonts:
+        - asset: assets/fonts/DMSerifDisplay-Regular.ttf
