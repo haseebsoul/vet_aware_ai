@@ -1,10 +1,10 @@
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-// =====================================================
-// PET CARD
-// Light premium design + entrance and heart animations.
-// =====================================================
+import '../theme/app_tokens.dart';
+import '../theme/app_typography.dart';
+import 'fieldnote_widgets.dart';
 
 class PetCard extends StatefulWidget {
   final String name;
@@ -12,7 +12,6 @@ class PetCard extends StatefulWidget {
   final int age;
   final String imagePath;
   final bool isVaccinated;
-
   final VoidCallback? onTap;
   final Duration animationDelay;
 
@@ -33,307 +32,138 @@ class PetCard extends StatefulWidget {
 
 class _PetCardState extends State<PetCard>
     with SingleTickerProviderStateMixin {
-
-  // LIGHT COLOUR PALETTE
-  static const Color darkText = Color(0xFF1A2E28);
-  static const Color greyText = Color(0xFF7A8781);
-  static const Color teal = Color(0xFF2BB5A8);
-  static const Color white = Color(0xFFFFFFFF);
-
-  // Entrance animation controller.
   late final AnimationController _controller;
-
   late final Animation<double> _fadeAnimation;
-  late final Animation<double> _scaleAnimation;
-  late final Animation<Offset> _slideAnimation;
-
-  // Local favourite state.
+  Timer? _delayTimer;
   bool _isFavorite = false;
 
   @override
   void initState() {
     super.initState();
-
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 600),
+      duration: const Duration(milliseconds: 280),
     );
-
     _fadeAnimation = CurvedAnimation(
       parent: _controller,
       curve: Curves.easeOut,
     );
-
-    _scaleAnimation = Tween<double>(
-      begin: 0.96,
-      end: 1.0,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeOutBack,
-      ),
-    );
-
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.10),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeOutCubic,
-      ),
-    );
-
-    // Stagger card animations.
     if (widget.animationDelay == Duration.zero) {
       _controller.forward();
     } else {
-      Future.delayed(widget.animationDelay, () {
-        if (mounted) {
-          _controller.forward();
-        }
+      _delayTimer = Timer(widget.animationDelay, () {
+        if (mounted) _controller.forward();
       });
     }
   }
 
   @override
   void dispose() {
+    _delayTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    // ENTRANCE ANIMATION
     return FadeTransition(
       opacity: _fadeAnimation,
-      child: SlideTransition(
-        position: _slideAnimation,
-        child: ScaleTransition(
-          scale: _scaleAnimation,
-          child: _buildCard(),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCard() {
-    // White rounded material card.
-    return Material(
-      color: white,
-      elevation: 2,
-      shadowColor: Colors.black.withValues(alpha: 0.055),
-      borderRadius: BorderRadius.circular(23),
-      clipBehavior: Clip.antiAlias,
-
-      child: InkWell(
-        onTap: widget.onTap,
-        borderRadius: BorderRadius.circular(23),
-        splashColor: teal.withValues(alpha: 0.09),
-        highlightColor: teal.withValues(alpha: 0.035),
-
-        child: Container(
-          padding: const EdgeInsets.all(12),
-
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(23),
-            border: Border.all(
-              color: const Color(0xFFECEBE5),
-              width: 1,
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onTap,
+          borderRadius: BorderRadius.circular(AppRadii.card),
+          child: Container(
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadii.card),
+              border: Border.all(color: AppColors.border),
             ),
-          ),
-
-          child: Row(
-            children: [
-              // =====================================
-              // PET IMAGE
-              // =====================================
-
-              Hero(
-                tag: 'pet-${widget.name}',
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Image.asset(
-                    widget.imagePath,
-                    width: 76,
-                    height: 76,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        width: 76,
-                        height: 76,
-                        color: const Color(0xFFE5F3EC),
-                        child: const Icon(
-                          Icons.pets_rounded,
-                          color: teal,
-                          size: 32,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-
-              const SizedBox(width: 13),
-
-              // =====================================
-              // PET DETAILS
-              // =====================================
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Stack(
                   children: [
-                    // NAME
-                    Text(
-                      widget.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w800,
-                        color: darkText,
-                        letterSpacing: -0.3,
+                    Hero(
+                      tag: 'pet-${widget.name}',
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 116,
+                        child: Center(
+                          child: PetIllustration(
+                            imagePath: widget.imagePath,
+                            label: widget.name,
+                            size: 108,
+                          ),
+                        ),
                       ),
                     ),
-
-                    const SizedBox(height: 5),
-
-                    // BREED AND AGE
-                    Text(
-                      '${widget.breed}  •  ${widget.age} '
-                      '${widget.age == 1 ? 'year' : 'years'}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: greyText,
-                        fontWeight: FontWeight.w500,
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: Semantics(
+                        button: true,
+                        label: _isFavorite
+                            ? 'Remove ${widget.name} from favourites'
+                            : 'Add ${widget.name} to favourites',
+                        child: IconButton(
+                          constraints: const BoxConstraints(
+                            minWidth: AppMetrics.touchTargetMinimum,
+                            minHeight: AppMetrics.touchTargetMinimum,
+                          ),
+                          onPressed: () {
+                            setState(() => _isFavorite = !_isFavorite);
+                          },
+                          icon: Icon(
+                            _isFavorite
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            color: _isFavorite
+                                ? AppColors.danger
+                                : AppColors.inkSoft,
+                          ),
+                        ),
                       ),
                     ),
-
-                    const SizedBox(height: 9),
-
-                    // VACCINATION BADGE
-                    _vaccinationBadge(),
                   ],
                 ),
-              ),
-
-              const SizedBox(width: 5),
-
-              // =====================================
-              // ANIMATED FAVOURITE BUTTON
-              // =====================================
-
-              IconButton(
-                tooltip: _isFavorite
-                    ? 'Remove from favourites'
-                    : 'Add to favourites',
-
-                onPressed: () {
-                  setState(() {
-                    _isFavorite = !_isFavorite;
-                  });
-                },
-
-                constraints: const BoxConstraints(
-                  minWidth: 42,
-                  minHeight: 42,
-                ),
-
-                padding: EdgeInsets.zero,
-
-                icon: AnimatedScale(
-                  scale: _isFavorite ? 1.2 : 1.0,
-                  duration: const Duration(milliseconds: 280),
-                  curve: Curves.elasticOut,
-
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    transitionBuilder: (child, animation) {
-                      return ScaleTransition(
-                        scale: animation,
-                        child: FadeTransition(
-                          opacity: animation,
-                          child: child,
-                        ),
-                      );
-                    },
-
-                    child: Icon(
-                      _isFavorite
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
-
-                      key: ValueKey(_isFavorite),
-
-                      color: _isFavorite
-                          ? const Color(0xFFE97886)
-                          : const Color(0xFF9AA6A0),
-
-                      size: 23,
-                    ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  widget.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleMedium.copyWith(
+                    color: AppColors.ink,
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // =====================================
-  // VACCINATION STATUS
-  // =====================================
-
-  Widget _vaccinationBadge() {
-    final Color statusColor = widget.isVaccinated
-        ? teal
-        : const Color(0xFFD98C28);
-
-    final Color backgroundColor = widget.isVaccinated
-        ? const Color(0xFFE6F5EF)
-        : const Color(0xFFFFF3DF);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 8,
-        vertical: 5,
-      ),
-
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            widget.isVaccinated
-                ? Icons.verified_rounded
-                : Icons.warning_amber_rounded,
-            size: 14,
-            color: statusColor,
-          ),
-
-          const SizedBox(width: 5),
-
-          Text(
-            widget.isVaccinated
-                ? 'Vaccinated'
-                : 'Not vaccinated',
-
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              color: statusColor,
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  '${widget.breed} · ${widget.age} ${widget.age == 1 ? 'year' : 'years'}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.inkSoft,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                FieldnotePill(
+                  label: widget.isVaccinated ? 'Vaccinated' : 'Needs review',
+                  background: widget.isVaccinated
+                      ? AppColors.successWash
+                      : AppColors.warningWash,
+                  foreground: widget.isVaccinated
+                      ? AppColors.success
+                      : AppColors.warning,
+                  icon: widget.isVaccinated
+                      ? Icons.verified_rounded
+                      : Icons.schedule_rounded,
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
