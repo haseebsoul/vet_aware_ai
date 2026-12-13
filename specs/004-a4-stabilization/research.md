@@ -52,3 +52,12 @@ The first analyzer pass then reported:
 - five informational style findings in \`lib/screens/home_screen.dart\` (repeated placeholder parameter underscores and string concatenation, corrected without disabling lints).
 
 The run stopped at analysis, so its test and web-build steps were skipped. A new workflow run is required to verify the follow-up corrections.
+
+
+## First Ubuntu Test Pass
+
+After analyzer passed, the first widget-test pass exposed two harness navigation omissions in \`test/pet_flow_test.dart\`:
+- The add test pushed the Add Pet page but entered fields before tapping that page's \`Add Pet\` action, so the form sheet had not opened.
+- The edit test made the same omission, so it saw the page heading only rather than the form sheet heading.
+
+The tests now tap the page action and wait for the bottom sheet before querying fields or checking edit-mode labels. The application flow itself follows this same two-step route-and-sheet interaction.
