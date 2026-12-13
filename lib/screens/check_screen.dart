@@ -97,14 +97,17 @@ class CheckScreen extends StatelessWidget {
                         _PetSelector(
                           name: 'Bella',
                           image: 'assets/images/bella_dog.jpg',
+                          selected: false,
                         ),
                         _PetSelector(
                           name: 'Max',
                           image: 'assets/images/max_dog.jpg',
+                          selected: false,
                         ),
                         _PetSelector(
                           name: 'Coco',
                           image: 'assets/images/coco_parrot.jpg',
+                          selected: false,
                         ),
                       ],
                     ),
@@ -298,6 +301,119 @@ class _PetSelector extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+
+/// Presentational symptom row used by the Health Check screen.
+class _SymptomOption extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final Color background;
+  final bool selected;
+
+  const _SymptomOption({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.background,
+    required this.selected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      selected: selected,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Row(
+        children: [
+          Container(
+            width: AppMetrics.avatarMedium,
+            height: AppMetrics.avatarMedium,
+            decoration: BoxDecoration(
+              color: background,
+              borderRadius: BorderRadius.circular(AppRadii.md),
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              icon,
+              color: color,
+              size: AppMetrics.iconDefault,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: AppTypography.titleSmall.copyWith(
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  subtitle,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Icon(
+            selected
+                ? Icons.check_circle_rounded
+                : Icons.circle_outlined,
+            color: selected ? AppColors.primary : AppColors.iconMuted,
+            size: AppMetrics.iconDefault,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Static duration pill; selection styling is driven by the existing screen
+/// configuration and does not change the Health Check flow.
+class _DurationChoice extends StatelessWidget {
+  final String label;
+  final bool selected;
+
+  const _DurationChoice({
+    required this.label,
+    this.selected = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: selected ? AppColors.primaryContainer : AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        border: Border.all(
+          color: selected ? AppColors.primary : AppColors.border,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
+        child: Text(
+          label,
+          style: AppTypography.labelMedium.copyWith(
+            color: selected ? AppColors.primaryStrong : AppColors.textSecondary,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
       ),
     );
   }
