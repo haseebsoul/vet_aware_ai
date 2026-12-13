@@ -1,590 +1,303 @@
 import 'package:flutter/material.dart';
 
-// import '../widgets/bottom_nav_bar.dart';
+import '../theme/app_tokens.dart';
+import '../theme/app_typography.dart';
+import '../widgets/app_card.dart';
+import '../widgets/app_section_header.dart';
 
-// =====================================================
-// LEARN SCREEN — the "Learn" tab of the app.
-// Hero card + categories + featured + articles.
-// =====================================================
 class PetCareAwarenessScreen extends StatelessWidget {
   const PetCareAwarenessScreen({super.key});
-
-  // Palette.
-  static const Color cream = Color(0xFFF7F4EF);
-  static const Color cardWhite = Color(0xFFFFFFFF);
-  static const Color darkText = Color(0xFF1F2421);
-  static const Color greyText = Color(0xFF7A8781);
-  static const Color peach = Color(0xFFE89B6F);
-  static const Color peachLight = Color(0xFFF4B894);
-  static const Color mint = Color(0xFF5FA684);
-  static const Color mintLight = Color(0xFFEAF6F0);
-  static const Color lavender = Color(0xFFF0EBFA);
-  static const Color purpleDeep = Color(0xFF6E56A8);
-  static const Color amber = Color(0xFFE89B2D);
-  static const Color amberLight = Color(0xFFFFF6E8);
-  static const Color pink = Color(0xFFF8E5E0);
-  static const Color pinkDeep = Color(0xFFE05B7A);
-  static const Color blueLight = Color(0xFFE4EEF7);
-  static const Color blueDeep = Color(0xFF4F7FA8);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: cream,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // =========================================
-            // TOP BAR
-            // =========================================
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                MediaQuery.of(context).padding.top + 12,
-                20,
-                8,
+      backgroundColor: AppColors.canvas,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppMetrics.contentMaxWidth,
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Expanded(
-                    child: Text(
-                      'Learn',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: darkText,
-                        letterSpacing: -0.5,
-                      ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.xl,
+                      AppSpacing.xl,
+                      AppSpacing.xl,
+                      AppSpacing.lg,
                     ),
-                  ),
-                  // Search icon.
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Learn',
+                                style: AppTypography.displaySmall.copyWith(
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                'Reliable routines start with useful knowledge.',
+                                style: AppTypography.bodyMedium.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Search care articles',
+                          onPressed: () {},
+                          icon: const Icon(Icons.search_rounded),
                         ),
                       ],
                     ),
-                    child: const Icon(
-                      Icons.search_rounded,
-                      color: darkText,
-                      size: 20,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                    ),
+                    child: _learnHero(),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  SizedBox(
+                    height: AppMetrics.buttonHeight,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xl,
+                      ),
+                      children: const [
+                        _CategoryTag(label: 'All topics', selected: true),
+                        _CategoryTag(label: 'Nutrition'),
+                        _CategoryTag(label: 'Health'),
+                        _CategoryTag(label: 'Behaviour'),
+                        _CategoryTag(label: 'Grooming'),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ),
-
-            // =========================================
-            // HERO — the section you like.
-            // =========================================
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-              child: Container(
-                height: 190,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(26),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [peach, peachLight],
+                  const SizedBox(height: AppSpacing.section),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                    ),
+                    child: const AppSectionHeader(
+                      eyebrow: 'EDITOR’S PICK',
+                      title: 'Featured guide',
+                      subtitle: 'A useful place to start this week.',
+                    ),
                   ),
-                ),
-                child: Stack(
-                  children: [
-                    // Decorative circle top-right.
-                    Positioned(
-                      top: -40,
-                      right: -40,
-                      child: Container(
-                        width: 160,
-                        height: 160,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: 0.15),
+                  const SizedBox(height: AppSpacing.md),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                    ),
+                    child: _featuredArticle(),
+                  ),
+                  const SizedBox(height: AppSpacing.section),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                    ),
+                    child: const AppSectionHeader(
+                      eyebrow: 'KEEP EXPLORING',
+                      title: 'Care library',
+                      subtitle: 'Short reads for healthier everyday habits.',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                    ),
+                    child: Column(
+                      children: const [
+                        _ArticleRow(
+                          image: 'assets/images/tip_hydration.jpg',
+                          title: 'Hydration basics for pets',
+                          category: 'HEALTH',
+                          readTime: '3 min read',
+                          color: AppColors.info,
+                          background: AppColors.infoContainer,
                         ),
-                      ),
+                        SizedBox(height: AppSpacing.sm),
+                        _ArticleRow(
+                          image: 'assets/images/tip_exercise.jpg',
+                          title: 'Daily exercise routines',
+                          category: 'BEHAVIOUR',
+                          readTime: '4 min read',
+                          color: AppColors.secondary,
+                          background: AppColors.secondaryContainer,
+                        ),
+                        SizedBox(height: AppSpacing.sm),
+                        _ArticleRow(
+                          image: 'assets/images/tip_vaccine.jpg',
+                          title: 'Understanding vaccination schedules',
+                          category: 'PREVENTION',
+                          readTime: '6 min read',
+                          color: AppColors.success,
+                          background: AppColors.successContainer,
+                        ),
+                        SizedBox(height: AppSpacing.sm),
+                        _ArticleRow(
+                          image: 'assets/images/luna_cat.jpg',
+                          title: 'Grooming tips for long-haired cats',
+                          category: 'GROOMING',
+                          readTime: '5 min read',
+                          color: AppColors.accentStrong,
+                          background: AppColors.accentContainer,
+                        ),
+                      ],
                     ),
-
-                    Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Chip.
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.25),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: const Text(
-                              '🐾  Daily Care',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          const Spacer(),
-
-                          // Row: text left, cat avatar right.
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              const Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      'Caring for',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                    SizedBox(height: 2),
-                                    Text(
-                                      'Your Pet',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 28,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: -0.6,
-                                      ),
-                                    ),
-                                    SizedBox(height: 6),
-                                    Text(
-                                      'Simple daily habits for a healthy, happy pet.',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11.5,
-                                        height: 1.4,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              // Cat avatar.
-                              Container(
-                                width: 80,
-                                height: 80,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.8),
-                                    width: 3,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.15),
-                                      blurRadius: 12,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: ClipOval(
-                                  child: Image.asset(
-                                    'assets/images/pet_care_hero.png',
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // =========================================
-            // CATEGORY CHIPS — horizontal scroll.
-            // =========================================
-            SizedBox(
-              height: 40,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                children: const [
-                  _CategoryChip(label: 'All', selected: true),
-                  SizedBox(width: 8),
-                  _CategoryChip(label: 'Nutrition', selected: false),
-                  SizedBox(width: 8),
-                  _CategoryChip(label: 'Health', selected: false),
-                  SizedBox(width: 8),
-                  _CategoryChip(label: 'Behavior', selected: false),
-                  SizedBox(width: 8),
-                  _CategoryChip(label: 'Grooming', selected: false),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // =========================================
-            // SECTION HEADER: Featured
-            // =========================================
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                'Featured Article',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: darkText,
-                  letterSpacing: -0.3,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // =========================================
-            // FEATURED ARTICLE — big card.
-            // =========================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: cardWhite,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Image.
-                    ClipRRect(
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(22),
-                        topRight: Radius.circular(22),
-                      ),
-                      child: Image.asset(
-                        'assets/images/tip_feeding.jpg',
-                        width: double.infinity,
-                        height: 160,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Category chip.
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: mintLight,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Text(
-                              'NUTRITION',
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w800,
-                                color: mint,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Complete guide to feeding your pet',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: darkText,
-                              letterSpacing: -0.3,
-                              height: 1.3,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          const Text(
-                            'Portion sizes, schedules, and food types '
-                            'for different pets.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: greyText,
-                              height: 1.4,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          // Meta row.
-                          Row(
-                            children: const [
-                              Icon(
-                                Icons.schedule_rounded,
-                                size: 12,
-                                color: greyText,
-                              ),
-                              SizedBox(width: 4),
-                              Text(
-                                '5 min read',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  color: greyText,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              SizedBox(width: 12),
-                              Icon(
-                                Icons.visibility_rounded,
-                                size: 12,
-                                color: greyText,
-                              ),
-                              SizedBox(width: 4),
-                              Text(
-                                '2.1k views',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  color: greyText,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 28),
-
-            // =========================================
-            // SECTION HEADER: All Articles
-            // =========================================
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                'All Articles',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: darkText,
-                  letterSpacing: -0.3,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // =========================================
-            // ARTICLE LIST — small rows.
-            // =========================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                children: const [
-                  _ArticleRow(
-                    image: 'assets/images/tip_hydration.jpg',
-                    title: 'Hydration basics for pets',
-                    category: 'HEALTH',
-                    readTime: '3 min',
-                    color: blueDeep,
-                    bgColor: blueLight,
-                  ),
-                  SizedBox(height: 12),
-                  _ArticleRow(
-                    image: 'assets/images/tip_exercise.jpg',
-                    title: 'Daily exercise routines',
-                    category: 'BEHAVIOR',
-                    readTime: '4 min',
-                    color: purpleDeep,
-                    bgColor: lavender,
-                  ),
-                  SizedBox(height: 12),
-                  _ArticleRow(
-                    image: 'assets/images/tip_vaccine.jpg',
-                    title: 'Vaccination schedule',
-                    category: 'HEALTH',
-                    readTime: '6 min',
-                    color: amber,
-                    bgColor: amberLight,
-                  ),
-                  SizedBox(height: 12),
-                  _ArticleRow(
-                    image: 'assets/images/luna_cat.jpg',
-                    title: 'Grooming tips for long-haired cats',
-                    category: 'GROOMING',
-                    readTime: '5 min',
-                    color: pinkDeep,
-                    bgColor: pink,
                   ),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// =====================================================
-// CATEGORY CHIP
-// =====================================================
-class _CategoryChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-
-  const _CategoryChip({required this.label, required this.selected});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: selected ? const Color(0xFF1F2421) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: selected ? Colors.transparent : const Color(0xFFE5DDD2),
-          width: 1,
-        ),
-      ),
-      child: Center(
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            color: selected ? Colors.white : const Color(0xFF1F2421),
           ),
         ),
       ),
     );
   }
-}
 
-// =====================================================
-// ARTICLE ROW — small horizontal card.
-// =====================================================
-class _ArticleRow extends StatelessWidget {
-  final String image;
-  final String title;
-  final String category;
-  final String readTime;
-  final Color color;
-  final Color bgColor;
-
-  const _ArticleRow({
-    required this.image,
-    required this.title,
-    required this.category,
-    required this.readTime,
-    required this.color,
-    required this.bgColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _learnHero() {
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(AppSpacing.xl),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        color: AppColors.primaryStrong,
+        borderRadius: BorderRadius.circular(AppRadii.xl),
       ),
       child: Row(
         children: [
-          // Image.
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: Image.asset(image, width: 72, height: 72, fit: BoxFit.cover),
-          ),
-          const SizedBox(width: 14),
-
-          // Info.
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Category chip.
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
+                DecoratedBox(
                   decoration: BoxDecoration(
-                    color: bgColor,
-                    borderRadius: BorderRadius.circular(6),
+                    color: AppColors.onPrimary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
                   ),
-                  child: Text(
-                    category,
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w800,
-                      color: color,
-                      letterSpacing: 0.4,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.xs,
+                    ),
+                    child: Text(
+                      'DAILY CARE',
+                      style: AppTypography.labelSmall.copyWith(
+                        color: AppColors.onPrimary,
+                        letterSpacing: 0.8,
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 6),
-                // Title.
+                const SizedBox(height: AppSpacing.lg),
                 Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF1F2421),
-                    letterSpacing: -0.2,
-                    height: 1.3,
+                  'Small habits.\nBetter wellbeing.',
+                  style: AppTypography.headlineLarge.copyWith(
+                    color: AppColors.onPrimary,
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 6),
-                // Meta.
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Practical guidance for the life you share.',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.onPrimary.withValues(alpha: 0.82),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadii.lg),
+            child: Image.asset(
+              'assets/images/pet_care_hero.png',
+              width: AppMetrics.avatarLarge * 1.3,
+              height: AppMetrics.avatarLarge * 1.3,
+              fit: BoxFit.cover,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _featuredArticle() {
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadii.card),
+            ),
+            child: Image.asset(
+              'assets/images/tip_feeding.jpg',
+              width: double.infinity,
+              height: 176,
+              fit: BoxFit.cover,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const _CategoryTag(
+                  label: 'NUTRITION',
+                  selected: true,
+                  compact: true,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'A thoughtful guide to feeding your pet',
+                  style: AppTypography.titleLarge.copyWith(
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Understand portions, routines, and food choices '
+                  'for different stages of your pet’s life.',
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
                 Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.schedule_rounded,
-                      size: 11,
-                      color: const Color(0xFF7A8781),
+                      color: AppColors.iconMuted,
+                      size: AppMetrics.iconSmall,
                     ),
-                    const SizedBox(width: 3),
+                    const SizedBox(width: AppSpacing.xs),
                     Text(
-                      readTime,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        color: Color(0xFF7A8781),
-                        fontWeight: FontWeight.w600,
+                      '5 min read',
+                      style: AppTypography.labelSmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.lg),
+                    const Icon(
+                      Icons.auto_stories_outlined,
+                      color: AppColors.iconMuted,
+                      size: AppMetrics.iconSmall,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Text(
+                      'Beginner friendly',
+                      style: AppTypography.labelSmall.copyWith(
+                        color: AppColors.textSecondary,
                       ),
                     ),
                   ],
@@ -592,12 +305,131 @@ class _ArticleRow extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
 
-          // Chevron.
+class _CategoryTag extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final bool compact;
+
+  const _CategoryTag({
+    required this.label,
+    this.selected = false,
+    this.compact = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: compact
+          ? EdgeInsets.zero
+          : const EdgeInsets.only(right: AppSpacing.sm),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? AppSpacing.sm : AppSpacing.md,
+        vertical: compact ? AppSpacing.xs : AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: selected ? AppColors.primary : AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        border: Border.all(
+          color: selected ? AppColors.primary : AppColors.border,
+        ),
+      ),
+      child: Center(
+        child: Text(
+          label,
+          style: AppTypography.labelSmall.copyWith(
+            color: selected ? AppColors.onPrimary : AppColors.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ArticleRow extends StatelessWidget {
+  final String image;
+  final String title;
+  final String category;
+  final String readTime;
+  final Color color;
+  final Color background;
+
+  const _ArticleRow({
+    required this.image,
+    required this.title,
+    required this.category,
+    required this.readTime,
+    required this.color,
+    required this.background,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadii.md),
+            child: Image.asset(
+              image,
+              width: AppMetrics.avatarLarge,
+              height: AppMetrics.avatarLarge,
+              fit: BoxFit.cover,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: background,
+                    borderRadius: BorderRadius.circular(AppRadii.xs),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                      vertical: AppSpacing.xxs,
+                    ),
+                    child: Text(
+                      category,
+                      style: AppTypography.labelSmall.copyWith(
+                        color: color,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleSmall.copyWith(
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  readTime,
+                  style: AppTypography.labelSmall.copyWith(
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
           const Icon(
             Icons.chevron_right_rounded,
-            color: Color(0xFFB5C0BD),
-            size: 22,
+            color: AppColors.iconMuted,
           ),
         ],
       ),
