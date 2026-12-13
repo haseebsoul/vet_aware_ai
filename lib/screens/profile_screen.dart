@@ -170,7 +170,7 @@ class ProfileScreen extends StatelessWidget {
               crossAxisCount: columns,
               crossAxisSpacing: AppSpacing.sm,
               mainAxisSpacing: AppSpacing.sm,
-              childAspectRatio: columns == 2 ? 1.8 : 3.0,
+              childAspectRatio: columns == 2 ? 1.8 : 2.4,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               children: const [
