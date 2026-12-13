@@ -37,3 +37,18 @@ The output contains an independent WebAssembly dry-run summarizer exception. The
 ## Live Firebase Status
 
 The user-provided terminal output confirms the Firestore rules deployment succeeded. It does not yet confirm an end-to-end authenticated CRUD session, image round trip, or cross-user security test. Those remain manual verification tasks.
+
+
+## First GitHub Actions Analyzer Pass
+
+The Ubuntu runner successfully:
+- checked out the branch;
+- supplied the compile-only Firebase options file;
+- installed Flutter 3.47.5 / Dart 3.13.4;
+- completed \`flutter pub get\` and resolved \`image 4.13.1\`.
+
+The first analyzer pass then reported:
+- one undefined matcher in the new compression test (\`lessThanOrEqual\`, corrected to \`lessThanOrEqualTo\`);
+- five informational style findings in \`lib/screens/home_screen.dart\` (repeated placeholder parameter underscores and string concatenation, corrected without disabling lints).
+
+The run stopped at analysis, so its test and web-build steps were skipped. A new workflow run is required to verify the follow-up corrections.
