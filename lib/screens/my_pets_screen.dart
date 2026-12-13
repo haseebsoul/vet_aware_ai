@@ -57,7 +57,8 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
       backgroundColor: AppColors.canvas,
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final wide = constraints.maxWidth >= AppMetrics.wideBreakpoint;
+          final wide = constraints.maxWidth >= AppMetrics.wideBreakpoint ||
+              MediaQuery.sizeOf(context).width >= AppMetrics.wideBreakpoint;
           final columns = wide ? 3 : 2;
           return SafeArea(
             child: ListView(
@@ -213,7 +214,7 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
         crossAxisCount: columns,
         crossAxisSpacing: AppSpacing.sm,
         mainAxisSpacing: AppSpacing.sm,
-        mainAxisExtent: 252,
+        mainAxisExtent: 292,
       ),
       itemBuilder: (context, index) {
         final pet = _pets[index];
