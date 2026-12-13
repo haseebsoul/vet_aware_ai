@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
+import '../theme/app_tokens.dart';
+import '../theme/app_typography.dart';
+import '../widgets/app_card.dart';
+import '../widgets/app_section_header.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -8,148 +11,220 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.lightBackground,
+      backgroundColor: AppColors.canvas,
       body: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 24),
-          child: Column(
-            children: [
-              const SizedBox(height: 20),
-              const Center(
-                child: Text(
-                  'My Profile',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.darkText,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Column(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.xl,
+            AppSpacing.xl,
+            AppSpacing.xxl,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppTheme.teal, width: 3),
-                      image: const DecorationImage(
-                        image: AssetImage('assets/images/user_avatar.png'),
-                        fit: BoxFit.cover,
+                  AppSectionHeader(
+                    eyebrow: 'YOUR ACCOUNT',
+                    title: 'My Profile',
+                    subtitle: 'The details connected to your care space.',
+                    trailing: IconButton(
+                      tooltip: 'Profile options',
+                      onPressed: () {},
+                      icon: const Icon(Icons.more_horiz_rounded),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  AppCard(
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(AppRadii.pill),
+                          child: Image.asset(
+                            'assets/images/user_avatar.png',
+                            width: AppMetrics.avatarLarge,
+                            height: AppMetrics.avatarLarge,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.lg),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Haseeb',
+                                style: AppTypography.headlineSmall.copyWith(
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.xxs),
+                              Text(
+                                'haseeb@example.com',
+                                style: AppTypography.bodyMedium.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: AppColors.successContainer,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadii.pill,
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.sm,
+                                    vertical: AppSpacing.xs,
+                                  ),
+                                  child: Text(
+                                    'PET PARENT',
+                                    style: AppTypography.labelSmall.copyWith(
+                                      color: AppColors.success,
+                                      letterSpacing: 0.6,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Edit profile',
+                          onPressed: () {},
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.section),
+                  const AppSectionHeader(
+                    eyebrow: 'PREFERENCES',
+                    title: 'Account settings',
+                    subtitle: 'Manage your details and app preferences.',
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        _SettingsTile(
+                          icon: Icons.person_outline_rounded,
+                          title: 'Personal information',
+                          subtitle: 'Name and contact details',
+                        ),
+                        const Divider(height: AppMetrics.borderWidth),
+                        _SettingsTile(
+                          icon: Icons.pets_outlined,
+                          title: 'My Pets',
+                          subtitle: 'Your companion profiles',
+                        ),
+                        const Divider(height: AppMetrics.borderWidth),
+                        _SettingsTile(
+                          icon: Icons.notifications_none_rounded,
+                          title: 'Notifications',
+                          subtitle: 'Reminders and updates',
+                        ),
+                        const Divider(height: AppMetrics.borderWidth),
+                        _SettingsTile(
+                          icon: Icons.help_outline_rounded,
+                          title: 'Help & Support',
+                          subtitle: 'Guidance and assistance',
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xxl),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.pushNamedAndRemoveUntil(
+                          context,
+                          '/welcome',
+                          (route) => false,
+                        );
+                      },
+                      icon: const Icon(Icons.logout_rounded),
+                      label: const Text('Log out'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                        side: const BorderSide(color: AppColors.error),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Haseeb',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.darkText,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'haseeb@example.com',
-                    style: TextStyle(fontSize: 14, color: AppTheme.greyText),
                   ),
                 ],
               ),
-              const SizedBox(height: 32),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Column(
-                  children: [
-                    _settingsTile(
-                      icon: Icons.person_outline,
-                      title: 'Personal Information',
-                    ),
-                    const SizedBox(height: 12),
-                    _settingsTile(icon: Icons.pets, title: 'My Pets'),
-                    const SizedBox(height: 12),
-                    _settingsTile(
-                      icon: Icons.notifications_none,
-                      title: 'Notifications',
-                    ),
-                    const SizedBox(height: 12),
-                    _settingsTile(
-                      icon: Icons.help_outline,
-                      title: 'Help & Support',
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 40),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pushNamedAndRemoveUntil(
-                        context,
-                        '/welcome',
-                        (route) => false,
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red.withValues(alpha: 0.1),
-                      foregroundColor: Colors.red,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        side: const BorderSide(color: Colors.red, width: 1),
-                      ),
-                    ),
-                    child: const Text(
-                      'Log Out',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _settingsTile({required IconData icon, required String title}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+class _SettingsTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  const _SettingsTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
       ),
       child: Row(
         children: [
-          Icon(icon, color: AppTheme.teal, size: 24),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: AppTheme.darkText,
-              ),
+          Container(
+            width: AppMetrics.avatarMedium,
+            height: AppMetrics.avatarMedium,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceVariant,
+              borderRadius: BorderRadius.circular(AppRadii.md),
+            ),
+            child: Icon(
+              icon,
+              color: AppColors.primary,
+              size: AppMetrics.iconDefault,
             ),
           ),
-          const Icon(Icons.chevron_right, color: AppTheme.greyText),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: AppTypography.titleSmall.copyWith(
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  subtitle,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(
+            Icons.chevron_right_rounded,
+            color: AppColors.iconMuted,
+          ),
         ],
       ),
     );
