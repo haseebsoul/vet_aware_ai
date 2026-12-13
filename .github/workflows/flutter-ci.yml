@@ -5,11 +5,13 @@ on:
     branches:
       - main
       - assignment-3-work
+      - assignment-4-work
       - 001-a3-interactive-flow
   pull_request:
     branches:
       - main
       - assignment-3-work
+      - assignment-4-work
   workflow_dispatch:
 
 jobs:
