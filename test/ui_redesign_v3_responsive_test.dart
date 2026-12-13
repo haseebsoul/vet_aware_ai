@@ -57,11 +57,12 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(
-          tester.takeException(),
-          isNull,
-          reason: '${screen.runtimeType} overflowed or clipped at 360dp / 1.3x text.',
-        );
+        final exception = tester.takeException();
+        if (exception != null) {
+          debugPrint('Responsive failure in ${screen.runtimeType}: $exception');
+          debugDumpRenderTree();
+          fail('${screen.runtimeType} overflowed or clipped at 360dp / 1.3x text.');
+        }
       }
 
       await pumpScreen(const WelcomeScreen());
