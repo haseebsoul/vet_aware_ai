@@ -4,6 +4,11 @@ import 'package:vet_aware_ai/data/dummy_pets.dart';
 import 'package:vet_aware_ai/models/pet.dart';
 import 'package:vet_aware_ai/screens/add_pet_screen.dart';
 import 'package:vet_aware_ai/screens/main_shell.dart';
+import 'package:vet_aware_ai/screens/home_screen.dart';
+import 'package:vet_aware_ai/screens/my_pets_screen.dart';
+import 'package:vet_aware_ai/screens/check_screen.dart';
+import 'package:vet_aware_ai/screens/pet_care_awareness_screen.dart';
+import 'package:vet_aware_ai/screens/profile_screen.dart';
 import 'package:vet_aware_ai/screens/pet_detail_screen.dart';
 import 'package:vet_aware_ai/screens/login_screen.dart';
 import 'package:vet_aware_ai/screens/sign_up_screen.dart';
@@ -63,6 +68,20 @@ void main() {
       await pumpScreen(const LoginScreen());
       await pumpScreen(const SignUpScreen());
 
+      // Check each tab in isolation so any 360dp overflow is attributed to
+      // the screen that owns it before testing the combined MainShell.
+      await pumpScreen(const HomeScreen());
+      await pumpScreen(const MyPetsScreen());
+      await pumpScreen(const CheckScreen());
+      await pumpScreen(const PetCareAwarenessScreen());
+      await pumpScreen(const ProfileScreen());
+
+      await pumpScreen(
+        Scaffold(
+          body: const SizedBox.expand(),
+          bottomNavigationBar: const BottomNavBar(activeIndex: 0),
+        ),
+      );
       await pumpScreen(const MainShell());
       final dock = find.byType(BottomNavBar);
       for (final icon in [
