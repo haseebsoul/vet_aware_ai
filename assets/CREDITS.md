@@ -6,7 +6,7 @@ No third-party photographic images are used by the redesigned screens. Pet and h
 
 ## Archived legacy images
 
-The following files are byte-identical copies of the pre-existing `assets/images/` files on the main branch. They are preserved under `assets/images_backup/` and are not referenced by FIELDNOTE v3 screens. Their original source URLs and license records were not present in the repository at the time of this redesign; this file does not assert that they are cleared for reuse.
+The following files are byte-identical copies of the pre-existing `assets/images/` files on the main branch. They are preserved under `assets/images_backup/` are not referenced by FIELDNOTE v3 screens, and are excluded from the Flutter runtime asset manifest. Their original source URLs and license records were not present in the repository at the time of this redesign; this file does not assert that they are cleared for reuse.
 
 | Archived file | Original source | License |
 |---|---|---|
