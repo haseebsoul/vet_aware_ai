@@ -26,3 +26,10 @@ The following files are byte-identical copies of the pre-existing `assets/images
 | `welcome_bg.jpg` | Legacy project asset; source URL not recorded | Not documented; archived only |
 
 No external image file needs to be added to run the redesigned screens.
+
+## Bundled typefaces
+
+- **Manrope** — bundled from Google Fonts repository `google/fonts/ofl/manrope`, source: https://github.com/google/fonts/tree/main/ofl/manrope. Licensed under the SIL Open Font License 1.1. The complete license is included as `assets/fonts/OFL-Manrope.txt`.
+- **DM Serif Display** — bundled from Google Fonts repository `google/fonts/ofl/dmserifdisplay`, source: https://github.com/google/fonts/tree/main/ofl/dmserifdisplay. Licensed under the SIL Open Font License 1.1. The complete license is included as `assets/fonts/OFL-DM-Serif-Display.txt`.
+
+Both fonts are included locally in `assets/fonts/`; application startup does not need a font download or additional package.
