@@ -83,7 +83,7 @@ class CheckScreen extends StatelessWidget {
                           children: [
                             _petPicker(),
                             const SizedBox(height: AppSpacing.lg),
-                            _symptomMatrix(),
+                            _symptomMatrix(wide),
                             const SizedBox(height: AppSpacing.lg),
                             _durationPanel(),
                             const SizedBox(height: AppSpacing.lg),
