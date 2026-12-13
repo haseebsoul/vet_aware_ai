@@ -18,6 +18,9 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  // Wait for Firebase to restore a previous sign-in before selecting the first route.
+  await FirebaseAuthService.authStateChanges.first;
   await AppPreferences.initialize();
 
   runApp(const VetAwareApp());
