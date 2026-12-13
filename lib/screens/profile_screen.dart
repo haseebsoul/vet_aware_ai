@@ -53,7 +53,7 @@ class ProfileScreen extends StatelessWidget {
                           children: [
                             _identityPanel(),
                             const SizedBox(height: AppSpacing.lg),
-                            _settingsPanel(context),
+                            _settingsPanel(context, wide),
                           ],
                         ),
                     ],
