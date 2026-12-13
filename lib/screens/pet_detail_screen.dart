@@ -59,37 +59,7 @@ class PetProfileScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      constraints: const BoxConstraints(
-                        minWidth: AppMetrics.touchTargetMinimum,
-                        minHeight: AppMetrics.touchTargetMinimum,
-                      ),
-                      style: IconButton.styleFrom(
-                        backgroundColor: AppColors.surface,
-                        foregroundColor: AppColors.ink,
-                        side: const BorderSide(color: AppColors.border),
-                      ),
-                      icon: const Icon(Icons.arrow_back_rounded),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        'Pet Profile',
-                        style: AppTypography.titleLarge.copyWith(
-                          color: AppColors.ink,
-                        ),
-                      ),
-                    ),
-                    const FieldnotePill(
-                      label: 'PET RECORD',
-                      background: AppColors.citronWash,
-                      foreground: AppColors.ink,
-                    ),
-                  ],
-                ),
+                _profileHeader(context, wide),
                 const SizedBox(height: AppSpacing.lg),
                 if (wide)
                   Row(
@@ -125,6 +95,64 @@ class PetProfileScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _profileHeader(BuildContext context, bool wide) {
+    final backButton = IconButton(
+      onPressed: () => Navigator.pop(context),
+      constraints: const BoxConstraints(
+        minWidth: AppMetrics.touchTargetMinimum,
+        minHeight: AppMetrics.touchTargetMinimum,
+      ),
+      style: IconButton.styleFrom(
+        backgroundColor: AppColors.surface,
+        foregroundColor: AppColors.ink,
+        side: const BorderSide(color: AppColors.border),
+      ),
+      icon: const Icon(Icons.arrow_back_rounded),
+    );
+
+    final heading = Text(
+      'Pet Profile',
+      style: AppTypography.titleLarge.copyWith(
+        color: AppColors.ink,
+      ),
+    );
+
+    const tag = FieldnotePill(
+      label: 'PET RECORD',
+      background: AppColors.citronWash,
+      foreground: AppColors.ink,
+    );
+
+    if (wide) {
+      return Row(
+        children: [
+          backButton,
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(child: heading),
+          tag,
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            backButton,
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(child: heading),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        const Align(
+          alignment: Alignment.centerRight,
+          child: tag,
+        ),
+      ],
     );
   }
 
