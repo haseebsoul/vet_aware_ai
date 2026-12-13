@@ -15,6 +15,8 @@
 - [x] T003 [US1] Correct add/edit form test assertions to use expected values and verify prefilled edit fields.
 - [x] T004 [US1] Add a unit test in \`test/pet_photo_test.dart\` that exercises the compression service and verifies the returned payload is decodable and within the configured binary limit.
 
+- [x] T019 [US1] Add `assignment-4-work` to GitHub Actions and supply compile-only placeholder Firebase options in CI; live Firebase configuration remains untracked.
+
 **Checkpoint**: Source corrections are committed to the feature branch. Automated verification is still pending.
 
 ## Phase 2: Automated Verification
