@@ -58,7 +58,7 @@ class CheckScreen extends StatelessWidget {
                                 children: [
                                   _petPicker(),
                                   const SizedBox(height: AppSpacing.lg),
-                                  _symptomMatrix(),
+                                  _symptomMatrix(wide),
                                 ],
                               ),
                             ),
@@ -130,7 +130,7 @@ class CheckScreen extends StatelessWidget {
     );
   }
 
-  Widget _symptomMatrix() {
+  Widget _symptomMatrix(bool wide) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -141,24 +141,19 @@ class CheckScreen extends StatelessWidget {
           style: AppTypography.titleLarge.copyWith(color: AppColors.ink),
         ),
         const SizedBox(height: AppSpacing.sm),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final count = constraints.maxWidth >= 560 ? 2 : 1;
-            return GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _symptoms.length,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: count,
-                crossAxisSpacing: AppSpacing.sm,
-                mainAxisSpacing: AppSpacing.sm,
-                mainAxisExtent: 120,
-              ),
-              itemBuilder: (context, index) => _SymptomCard(
-                symptom: _symptoms[index],
-              ),
-            );
-          },
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _symptoms.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: wide ? 2 : 1,
+            crossAxisSpacing: AppSpacing.sm,
+            mainAxisSpacing: AppSpacing.sm,
+            mainAxisExtent: 120,
+          ),
+          itemBuilder: (context, index) => _SymptomCard(
+            symptom: _symptoms[index],
+          ),
         ),
       ],
     );
