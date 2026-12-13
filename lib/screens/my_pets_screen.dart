@@ -239,7 +239,7 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
             Expanded(
               child: petIndex < _pets.length
                   ? SizedBox(
-                      height: 292,
+                      height: 312,
                       child: _petCard(_pets[petIndex], petIndex),
                     )
                   : const SizedBox.shrink(),
