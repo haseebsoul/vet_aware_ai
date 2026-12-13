@@ -21,7 +21,7 @@ flutterfire configure --project=vetaware-ai-a4 --platforms=android,web
 flutter pub get
 \`\`\`
 
-FlutterFire generates \`lib/firebase_options.dart\` and \`android/app/google-services.json\`. Both files are machine-specific configuration and are excluded from Git. Never commit them. The Android application ID is \`com.example.vet_aware_ai\`.
+FlutterFire generates \`lib/firebase_options.dart\` and \`android/app/google-services.json\`. Both files are machine-specific configuration and are excluded from Git. Never commit them. The generated Android configuration is local-only on each machine. The Android application ID is \`com.example.vet_aware_ai\`.
 
 ## Authentication and database
 Enable Email/Password in Firebase Authentication. Create the Cloud Firestore default database in \`asia-south1\`. Deploy the included ownership rules from a Firebase CLI session with project access:
