@@ -44,7 +44,7 @@ class ProfileScreen extends StatelessWidget {
                           children: [
                             Expanded(flex: 4, child: _identityPanel()),
                             const SizedBox(width: AppSpacing.lg),
-                            Expanded(flex: 6, child: _settingsPanel(context)),
+                            Expanded(flex: 6, child: _settingsPanel(context, wide)),
                           ],
                         )
                       else
@@ -152,7 +152,7 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _settingsPanel(BuildContext context) {
+  Widget _settingsPanel(BuildContext context, bool wide) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -163,14 +163,11 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final columns = constraints.maxWidth >= 560 ? 2 : 1;
-            return GridView.count(
-              crossAxisCount: columns,
+        GridView.count(
+              crossAxisCount: wide ? 2 : 1,
               crossAxisSpacing: AppSpacing.sm,
               mainAxisSpacing: AppSpacing.sm,
-              childAspectRatio: columns == 2 ? 1.8 : 2.4,
+              childAspectRatio: wide ? 1.8 : 2.4,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               children: const [
@@ -195,9 +192,7 @@ class ProfileScreen extends StatelessWidget {
                   detail: 'Guidance and support',
                 ),
               ],
-            );
-          },
-        ),
+            ),
         const SizedBox(height: AppSpacing.lg),
         FieldnotePanel(
           background: AppColors.surface,
