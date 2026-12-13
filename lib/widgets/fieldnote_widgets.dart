@@ -200,7 +200,15 @@ class FieldnotePill extends StatelessWidget {
             Icon(icon, size: 14, color: foreground),
             const SizedBox(width: AppSpacing.xs),
           ],
-          Text(label, style: AppTypography.labelSmall.copyWith(color: foreground)),
+          Flexible(
+            child: Text(
+              label,
+              softWrap: true,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.labelSmall.copyWith(color: foreground),
+            ),
+          ),
         ],
       ),
     );
