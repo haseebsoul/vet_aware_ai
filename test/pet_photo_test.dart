@@ -34,7 +34,7 @@ void main() {
 
     final compressed = PetImageService.compressForFirestore(sourceBytes);
 
-    expect(compressed.length, lessThanOrEqual(PetImageService.maxEncodedBytes));
+    expect(compressed.length, lessThanOrEqualTo(PetImageService.maxEncodedBytes));
     expect(img.decodeImage(compressed), isNotNull);
   });
 }
