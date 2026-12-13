@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_tokens.dart';
+import '../widgets/bottom_nav_bar.dart';
 import 'home_screen.dart';
 import 'my_pets_screen.dart';
 import 'check_screen.dart';
 import 'pet_care_awareness_screen.dart';
 import 'profile_screen.dart';
-import '../widgets/bottom_nav_bar.dart';
 
 // MainShell manages the five main navigation tabs.
 class MainShell extends StatefulWidget {
@@ -31,7 +32,7 @@ class _MainShellState extends State<MainShell> {
     _currentIndex = widget.initialIndex;
   }
 
-  // Change the selected tab.
+  // Change the tab without changing the existing route/index contract.
   void _selectTab(int index) {
     if (_currentIndex == index) {
       return;
@@ -42,37 +43,65 @@ class _MainShellState extends State<MainShell> {
     });
   }
 
+  Widget _tabContent() {
+    return IndexedStack(
+      index: _currentIndex,
+      children: [
+        // 0 — Home
+        HomeScreen(
+          onViewAllPets: () {
+            _selectTab(1);
+          },
+        ),
+
+        // 1 — My Pets
+        const MyPetsScreen(),
+
+        // 2 — Health Check
+        const CheckScreen(),
+
+        // 3 — Learn
+        const PetCareAwarenessScreen(),
+
+        // 4 — Profile
+        const ProfileScreen(),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: [
-          // 0 — Home
-          HomeScreen(
-            onViewAllPets: () {
-              _selectTab(1);
-            },
-          ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= AppMetrics.wideBreakpoint;
+          final content = _tabContent();
 
-          // 1 — My Pets
-          const MyPetsScreen(),
+          if (!wide) {
+            return content;
+          }
 
-          // 2 — Health Check
-          const CheckScreen(),
-
-          // 3 — Learn
-          const PetCareAwarenessScreen(),
-
-          // 4 — Profile
-          const ProfileScreen(),
-        ],
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TrailDock(
+                currentIndex: _currentIndex,
+                onTabSelected: _selectTab,
+              ),
+              Expanded(child: content),
+            ],
+          );
+        },
       ),
-
-      // One shared navigation bar for these five screens.
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: _currentIndex,
-        onTabSelected: _selectTab,
+      bottomNavigationBar: LayoutBuilder(
+        builder: (context, constraints) {
+          return constraints.maxWidth >= AppMetrics.wideBreakpoint
+              ? const SizedBox.shrink()
+              : BottomNavBar(
+                  currentIndex: _currentIndex,
+                  onTabSelected: _selectTab,
+                );
+        },
       ),
     );
   }
