@@ -41,6 +41,12 @@ void main() {
     await tester.tap(find.text('Open add form'));
     await tester.pumpAndSettle();
 
+    // The AddPetScreen page opens first; tap its button to reveal the form sheet.
+    final showAddForm = find.widgetWithText(ElevatedButton, 'Add Pet');
+    await tester.ensureVisible(showAddForm);
+    await tester.tap(showAddForm);
+    await tester.pumpAndSettle();
+
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'Milo');
     await tester.enterText(fields.at(1), 'Beagle');
@@ -77,6 +83,12 @@ void main() {
     );
 
     await tester.tap(find.text('Open edit form'));
+    await tester.pumpAndSettle();
+
+    // The Edit Pet page opens first; tap its Add Pet action to reveal the edit sheet.
+    final showEditForm = find.widgetWithText(ElevatedButton, 'Add Pet');
+    await tester.ensureVisible(showEditForm);
+    await tester.tap(showEditForm);
     await tester.pumpAndSettle();
 
     expect(find.text('Edit Pet'), findsNWidgets(2));
