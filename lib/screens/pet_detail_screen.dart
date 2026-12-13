@@ -366,7 +366,9 @@ class PetProfileScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
-                  pet.breed,
+                  pet.isVaccinated
+                      ? 'Care record · Vaccinated'
+                      : 'Care record · Review recommended',
                   style: AppTypography.bodyMedium.copyWith(
                     color: AppColors.onPrimary.withValues(alpha: 0.84),
                   ),
