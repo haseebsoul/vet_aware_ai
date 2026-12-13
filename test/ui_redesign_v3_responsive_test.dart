@@ -106,4 +106,51 @@ void main() {
       await pumpScreen(PetProfileScreen(pet: dummyPets.first));
     },
   );
+  testWidgets(
+    'FIELDNOTE split layouts fit a wide viewport at 1.3 text scale',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1100, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final screens = <Widget>[
+        const WelcomeScreen(),
+        const LoginScreen(),
+        const SignUpScreen(),
+        const HomeScreen(),
+        const MyPetsScreen(),
+        const CheckScreen(),
+        const PetCareAwarenessScreen(),
+        const ProfileScreen(),
+        const MainShell(),
+        const AddPetScreen(),
+        PetProfileScreen(pet: dummyPets.first),
+      ];
+
+      for (final screen in screens) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: screen,
+            builder: (context, child) {
+              final media = MediaQuery.of(context);
+              return MediaQuery(
+                data: media.copyWith(
+                  textScaler: TextScaler.linear(1.3),
+                ),
+                child: child ?? const SizedBox.shrink(),
+              );
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${screen.runtimeType} overflowed at 1100dp / 1.3x text.',
+        );
+      }
+    },
+  );
+
 }
