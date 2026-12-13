@@ -27,7 +27,7 @@ flutter analyze
 flutter build web --debug --no-wasm-dry-run
 \`\`\`
 
-Record the full output and exit status. Do not report any command as passed unless it exits successfully.
+Record the full output and exit status. Do not report any command as passed unless it exits successfully. GitHub Actions also runs these checks on both Ubuntu and Windows for pushes to `assignment-4-work`; the workflow uses a compile-only placeholder because real FlutterFire configuration is deliberately not tracked.
 
 ## 3. Live smoke test
 
