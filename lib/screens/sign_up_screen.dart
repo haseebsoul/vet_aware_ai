@@ -1,226 +1,192 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
 
-// =====================================================
-// SIGN UP SCREEN — peeking cat banner at top, glass
-// panel with registration form below. Light theme.
-// Works on both mobile and wide screens.
-// =====================================================
+import '../theme/app_tokens.dart';
+import '../theme/app_typography.dart';
+import '../widgets/fieldnote_widgets.dart';
+
 class SignUpScreen extends StatelessWidget {
   const SignUpScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.lightBackground,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24,
-              vertical: 20,
-            ),
-            child: ConstrainedBox(
-              // Limit width on wide screens so it looks nice.
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-
-                  // -----------------------------------------
-                  // PEEKING CAT BANNER — top of the screen.
-                  // Rounded corners for a soft, friendly look.
-                  // -----------------------------------------
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(24),
-                    child: Image.asset(
-                      'assets/images/pet_signup.png',
-                      width: double.infinity,
-                      height: 180,
-                      fit: BoxFit.cover,
-                    ),
+      backgroundColor: AppColors.canvas,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= AppMetrics.wideBreakpoint;
+          final profile = _profilePanel(wide);
+          final form = _glassForm(context);
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(wide ? AppSpacing.xxxl : AppSpacing.lg),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppMetrics.contentMaxWidth,
                   ),
-                  const SizedBox(height: 24),
-
-                  // -----------------------------------------
-                  // GLASS FORM — semi-transparent panel
-                  // with the full registration form.
-                  // -----------------------------------------
-                  // 👉 [ROUTING] Passing context so buttons inside can navigate
-                  _glassForm(context),
-                ],
+                  child: wide
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(flex: 5, child: profile),
+                            const SizedBox(width: AppSpacing.xxxl),
+                            Expanded(flex: 6, child: form),
+                          ],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            profile,
+                            const SizedBox(height: AppSpacing.xl),
+                            form,
+                          ],
+                        ),
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
 
-  // =====================================================
-  // GLASS FORM — warm white panel with the form.
-  // =====================================================
-  // 👉 [ROUTING] Added context parameter here
-  Widget _glassForm(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(28),
-      child: BackdropFilter(
-        // Subtle blur — barely there.
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Container(
-          padding: const EdgeInsets.all(28),
-          decoration: BoxDecoration(
-            // Warm white at 70% opacity — glass look.
-            color: const Color(0xB3FFF9F0),
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(
-              color: const Color(0x99FFFFFF),
-              width: 1.2,
+  Widget _profilePanel(bool wide) {
+    return FieldnotePanel(
+      background: AppColors.surfaceSoft,
+      padding: EdgeInsets.all(wide ? AppSpacing.xxxl : AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const FieldnoteEyebrow('Join the field guide', number: '03'),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'Make room for\nbetter care.',
+            style: (wide
+                    ? AppTypography.displayLarge
+                    : AppTypography.displayMedium)
+                .copyWith(color: AppColors.ink),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Create a home for the little details that help you '
+            'care with confidence.',
+            style: AppTypography.bodyMedium.copyWith(
+              color: AppColors.inkSoft,
             ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          const SizedBox(height: AppSpacing.lg),
+          Center(
+            child: FieldnoteArtwork(
+              icon: Icons.family_restroom_rounded,
+              label: 'Pet family illustration',
+              size: wide ? 232 : 166,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          const FieldnotePill(
+            label: 'One profile for every companion',
+            background: AppColors.citronWash,
+            foreground: AppColors.ink,
+            icon: Icons.check_circle_outline_rounded,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _glassForm(BuildContext context) {
+    return FieldnotePanel(
+      background: AppColors.surface,
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const FieldnoteEyebrow('New account'),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Create your account',
+            style: AppTypography.displaySmall.copyWith(
+              color: AppColors.ink,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Join VetAware AI and keep your pets’ care in one place.',
+            style: AppTypography.bodyMedium.copyWith(
+              color: AppColors.inkSoft,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          _inputField(hint: 'Full name', icon: Icons.person_outline_rounded),
+          const SizedBox(height: AppSpacing.sm),
+          _inputField(hint: 'Email address', icon: Icons.mail_outline_rounded),
+          const SizedBox(height: AppSpacing.sm),
+          _inputField(
+            hint: 'Password',
+            icon: Icons.lock_outline_rounded,
+            isPassword: true,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _inputField(
+            hint: 'Confirm password',
+            icon: Icons.lock_reset_rounded,
+            isPassword: true,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
-              // -----------------------------------------
-              // TITLE + SUBTITLE
-              // -----------------------------------------
-              const Text(
-                'Create Your Account',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.darkText,
-                ),
+              Icon(
+                Icons.check_circle_rounded,
+                size: 18,
+                color: AppColors.cobalt,
               ),
-              const SizedBox(height: 4),
-              const Text(
-                'Join VetAware AI — keep your pets healthy.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: AppTheme.greyText),
-              ),
-              const SizedBox(height: 24),
-
-              // -----------------------------------------
-              // FORM FIELDS — Name, Email, Password,
-              // Confirm Password.
-              // -----------------------------------------
-              _inputField(
-                hint: 'Full Name',
-                icon: Icons.person_outline,
-              ),
-              const SizedBox(height: 14),
-              _inputField(
-                hint: 'Email',
-                icon: Icons.email_outlined,
-              ),
-              const SizedBox(height: 14),
-              _inputField(
-                hint: 'Password',
-                icon: Icons.lock_outline,
-                isPassword: true,
-              ),
-              const SizedBox(height: 14),
-              _inputField(
-                hint: 'Confirm Password',
-                icon: Icons.lock_outline,
-                isPassword: true,
-              ),
-              const SizedBox(height: 20),
-
-              // -----------------------------------------
-              // TERMS CHECKBOX (visual only).
-              // -----------------------------------------
-              Row(
-                children: const [
-                  Icon(
-                    Icons.check_circle,
-                    size: 18,
-                    color: AppTheme.teal,
-                  ),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'I agree to the Terms & Privacy Policy',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.darkText,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-
-              // -----------------------------------------
-              // SIGN UP BUTTON (solid teal).
-              // -----------------------------------------
-              SizedBox(
-                height: 52,
-                child: ElevatedButton(
-                  // 👉 [ROUTING] After sign up, go to Home and remove SignUp from back-stack
-                  onPressed: () => Navigator.pushReplacementNamed(context, '/home'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.teal,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: const Text(
-                    'Sign Up',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+              SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'I agree to the Terms & Privacy Policy',
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 12,
+                    height: 1.45,
                   ),
                 ),
-              ),
-              const SizedBox(height: 20),
-
-              // -----------------------------------------
-              // FOOTER: Already have an account? Log In
-              // -----------------------------------------
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text(
-                    'Already have an account? ',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppTheme.greyText,
-                    ),
-                  ),
-                  
-                  // 👉 [ROUTING] Wrapping the text in GestureDetector to make it tappable
-                  GestureDetector(
-                    // 👉 [ROUTING] Go back to Login screen
-                    onTap: () => Navigator.pushReplacementNamed(context, '/login'),
-                    child: const Text(
-                      'Log In',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AppTheme.teal,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
-        ),
+          const SizedBox(height: AppSpacing.lg),
+          FieldnoteAction(
+            label: 'Sign Up',
+            onPressed: () => Navigator.pushReplacementNamed(context, '/home'),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                'Already have an account? ',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.inkSoft,
+                ),
+              ),
+              TextButton(
+                onPressed: () =>
+                    Navigator.pushReplacementNamed(context, '/login'),
+                child: Text(
+                  'Log In',
+                  style: AppTypography.labelLarge.copyWith(
+                    color: AppColors.cobaltDeep,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  // =====================================================
-  // HELPER: Rounded white input field.
-  // =====================================================
   Widget _inputField({
     required String hint,
     required IconData icon,
@@ -230,20 +196,7 @@ class SignUpScreen extends StatelessWidget {
       obscureText: isPassword,
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(fontSize: 14, color: AppTheme.greyText),
-        prefixIcon: Icon(icon, color: AppTheme.greyText, size: 20),
-        filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.95),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
-        ),
+        prefixIcon: Icon(icon, color: AppColors.inkSoft),
       ),
     );
   }
