@@ -59,7 +59,7 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= AppMetrics.wideBreakpoint ||
               MediaQuery.sizeOf(context).width >= AppMetrics.wideBreakpoint;
-          final columns = wide ? 3 : 2;
+          final columns = wide ? 2 : 1;
 
           return SafeArea(
             child: Padding(
