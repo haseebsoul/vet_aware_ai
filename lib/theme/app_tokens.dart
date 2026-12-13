@@ -10,7 +10,8 @@ abstract final class AppColors {
 
   static const Color ink = Color(0xFF17283C);
   static const Color inkSoft = Color(0xFF56677B);
-  static const Color inkMuted = Color(0xFF64758A);
+  // Dark enough to retain WCAG AA contrast on canvas, card and field surfaces.
+  static const Color inkMuted = Color(0xFF56677B);
   static const Color cobalt = Color(0xFF3563E9);
   static const Color cobaltDeep = Color(0xFF2647B8);
   static const Color cobaltWash = Color(0xFFE8EEFF);
