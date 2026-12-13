@@ -542,23 +542,25 @@ class _AddPetSheetState extends State<_AddPetSheet> {
                           ),
                         ),
                         const SizedBox(width: 14),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Add New Pet',
-                                style: TextStyle(
+                                widget.initialPet == null ? 'Add New Pet' : 'Edit Pet',
+                                style: const TextStyle(
                                   fontSize: 22,
                                   fontWeight: FontWeight.w800,
                                   color: darkText,
                                   letterSpacing: -0.4,
                                 ),
                               ),
-                              SizedBox(height: 3),
+                              const SizedBox(height: 3),
                               Text(
-                                widget.initialPet == null ? "Fill in your pet's details." : "Update your pet's details.",
-                                style: TextStyle(
+                                widget.initialPet == null
+                                    ? "Fill in your pet's details."
+                                    : "Update your pet's details.",
+                                style: const TextStyle(
                                   fontSize: 12.5,
                                   color: greyText,
                                   fontWeight: FontWeight.w500,
