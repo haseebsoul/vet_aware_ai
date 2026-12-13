@@ -75,11 +75,11 @@ class PetCareAwarenessScreen extends StatelessWidget {
                         horizontal: AppSpacing.xl,
                       ),
                       children: const [
-                        _CategoryTag(label: 'All topics', selected: true),
-                        _CategoryTag(label: 'Nutrition'),
-                        _CategoryTag(label: 'Health'),
-                        _CategoryTag(label: 'Behaviour'),
-                        _CategoryTag(label: 'Grooming'),
+                        _CategoryChip(label: 'All topics', selected: true),
+                        _CategoryChip(label: 'Nutrition'),
+                        _CategoryChip(label: 'Health'),
+                        _CategoryChip(label: 'Behaviour'),
+                        _CategoryChip(label: 'Grooming'),
                       ],
                     ),
                   ),
@@ -125,7 +125,7 @@ class PetCareAwarenessScreen extends StatelessWidget {
                           category: 'HEALTH',
                           readTime: '3 min read',
                           color: AppColors.info,
-                          background: AppColors.infoContainer,
+                          bgColor: AppColors.infoContainer,
                         ),
                         SizedBox(height: AppSpacing.sm),
                         _ArticleRow(
@@ -134,7 +134,7 @@ class PetCareAwarenessScreen extends StatelessWidget {
                           category: 'BEHAVIOUR',
                           readTime: '4 min read',
                           color: AppColors.secondary,
-                          background: AppColors.secondaryContainer,
+                          bgColor: AppColors.secondaryContainer,
                         ),
                         SizedBox(height: AppSpacing.sm),
                         _ArticleRow(
@@ -143,7 +143,7 @@ class PetCareAwarenessScreen extends StatelessWidget {
                           category: 'PREVENTION',
                           readTime: '6 min read',
                           color: AppColors.success,
-                          background: AppColors.successContainer,
+                          bgColor: AppColors.successContainer,
                         ),
                         SizedBox(height: AppSpacing.sm),
                         _ArticleRow(
@@ -152,7 +152,7 @@ class PetCareAwarenessScreen extends StatelessWidget {
                           category: 'GROOMING',
                           readTime: '5 min read',
                           color: AppColors.accentStrong,
-                          background: AppColors.accentContainer,
+                          bgColor: AppColors.accentContainer,
                         ),
                       ],
                     ),
@@ -252,10 +252,9 @@ class PetCareAwarenessScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const _CategoryTag(
+                const _CategoryChip(
                   label: 'NUTRITION',
-                  selected: true,
-                  compact: true,
+                  selected: true
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
@@ -311,26 +310,19 @@ class PetCareAwarenessScreen extends StatelessWidget {
   }
 }
 
-class _CategoryTag extends StatelessWidget {
+class _CategoryChip extends StatelessWidget {
   final String label;
   final bool selected;
-  final bool compact;
 
-  const _CategoryTag({
-    required this.label,
-    this.selected = false,
-    this.compact = false,
-  });
+  const _CategoryChip({required this.label, required this.selected});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: compact
-          ? EdgeInsets.zero
-          : const EdgeInsets.only(right: AppSpacing.sm),
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? AppSpacing.sm : AppSpacing.md,
-        vertical: compact ? AppSpacing.xs : AppSpacing.sm,
+      margin: const EdgeInsets.only(right: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
         color: selected ? AppColors.primary : AppColors.surface,
@@ -357,7 +349,7 @@ class _ArticleRow extends StatelessWidget {
   final String category;
   final String readTime;
   final Color color;
-  final Color background;
+  final Color bgColor;
 
   const _ArticleRow({
     required this.image,
@@ -365,7 +357,7 @@ class _ArticleRow extends StatelessWidget {
     required this.category,
     required this.readTime,
     required this.color,
-    required this.background,
+    required this.bgColor,
   });
 
   @override
@@ -390,7 +382,7 @@ class _ArticleRow extends StatelessWidget {
               children: [
                 DecoratedBox(
                   decoration: BoxDecoration(
-                    color: background,
+                    color: bgColor,
                     borderRadius: BorderRadius.circular(AppRadii.xs),
                   ),
                   child: Padding(
