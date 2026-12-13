@@ -22,7 +22,8 @@ class CheckScreen extends StatelessWidget {
       backgroundColor: AppColors.canvas,
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final wide = constraints.maxWidth >= AppMetrics.wideBreakpoint;
+          final wide = constraints.maxWidth >= AppMetrics.wideBreakpoint ||
+              MediaQuery.sizeOf(context).width >= AppMetrics.wideBreakpoint;
           return SafeArea(
             child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
@@ -121,7 +122,7 @@ class CheckScreen extends StatelessWidget {
               _PetChoice(name: 'Luna', icon: Icons.pets_rounded, selected: true),
               _PetChoice(name: 'Bella', icon: Icons.pets_rounded),
               _PetChoice(name: 'Max', icon: Icons.pets_rounded),
-              _PetChoice(name: 'Coco', icon: Icons.flutter_dash_rounded),
+              _PetChoice(name: 'Coco', icon: Icons.flutter_dash),
             ],
           ),
         ],
@@ -151,7 +152,7 @@ class CheckScreen extends StatelessWidget {
                 crossAxisCount: count,
                 crossAxisSpacing: AppSpacing.sm,
                 mainAxisSpacing: AppSpacing.sm,
-                mainAxisExtent: 104,
+                mainAxisExtent: 120,
               ),
               itemBuilder: (context, index) => _SymptomCard(
                 symptom: _symptoms[index],
