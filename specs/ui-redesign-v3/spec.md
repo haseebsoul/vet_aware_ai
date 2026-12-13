@@ -2,7 +2,7 @@
 
 **Branch:** ui-redesign-v3  
 **Base:** main at `7b8570112b37152f9ef302fec70948c75e1ca1db`  
-**Status:** In implementation
+**Status:** Complete
 
 ## Goal
 Replace the screen compositions with a phone-first editorial pet-care workspace while preserving the current app's functional contracts.
@@ -39,4 +39,4 @@ Replace the screen compositions with a phone-first editorial pet-care workspace 
 3. Forbidden old palette strings are absent from `lib/`.
 4. `Color(0x` and `Colors.` are absent outside theme/token files.
 5. No new screen layout is a color-only restyle; each composition must differ from main.
-6. New external packages do not exceed five; implementation adds one font package.
+6. No new pub packages are introduced; both fonts are bundled locally under SIL Open Font Licenses.
