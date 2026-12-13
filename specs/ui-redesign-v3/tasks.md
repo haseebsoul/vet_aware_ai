@@ -1,0 +1,22 @@
+# FIELDNOTE v3 — Execution Tasks
+
+- [x] Create ui-redesign-v3 from main (without touching main or v2).
+- [x] Inspect main routes, screen constructors, model, data flow and existing tests.
+- [x] Reuse only the v2 token/typography file structure; replace its palette and font choices.
+- [x] Archive the 14 legacy images under assets/images_backup by reusing the original blobs unchanged.
+- [x] Add image provenance notes and confirm no new image files are required.
+- [ ] Implement responsive Trail Dock and shared Fieldnote illustration/surface primitives.
+- [ ] Redesign Welcome.
+- [ ] Redesign Login.
+- [ ] Redesign Sign Up.
+- [ ] Redesign Home.
+- [ ] Redesign My Pets.
+- [ ] Redesign Health Check.
+- [ ] Redesign Learn.
+- [ ] Redesign Profile.
+- [ ] Redesign Add Pet.
+- [ ] Redesign Pet Profile.
+- [ ] Add ui-redesign-v3 to push CI branch filter.
+- [ ] Check phone 360 dp and 1.3 text scale for overflow and clipping.
+- [ ] Run hard palette and color-location scans.
+- [ ] Run Flutter analyzer, tests and release web build through CI.

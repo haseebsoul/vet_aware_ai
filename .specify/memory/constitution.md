@@ -1,39 +1,30 @@
 # VetAware AI — Working Constitution
 
-**Applies to:** CSC303 Assignment 3 work on the existing Flutter application.
-**Status:** Working guardrails derived from the repository, Assignment 3 brief, and stated project constraints.
+**Applies to:** The original Assignment 3 flow and subsequent explicitly approved feature branches.
+**Status:** Updated for FIELDNOTE v3 by user instruction.
 
 ## Core Principles
 
-### I. Preserve the Existing Product
-Keep the existing VetAware AI screens, navigation style, cream/mint/teal visual system, assets, and reusable widgets. Do not redesign screens or replace established components unless a specific Assignment 3 requirement or verified defect requires it.
+### I. Preserve Behavioural Contracts
+Keep the Pet model, app-session collection, routes, screen class names, constructors, callbacks, validators, Hero tags, and existing tested data journeys unless a future explicit request changes them.
 
-### II. Stay Within Assignment 3
-Assignment 3 uses an in-memory Dart List of entity objects. Do not introduce Firebase, a database, network APIs, persistent storage, or Assignment 4 functionality.
+### II. Approved Visual Redesign
+For `ui-redesign-v3`, existing screen compositions and visual styles are not protected. The approved FIELDNOTE design specification supersedes the earlier Assignment 2 visual baseline. A screen only qualifies as redesigned when its layout structure, grouping, order, or navigation placement is materially changed.
 
-### III. Prefer Small, Traceable Changes
-Reuse the current Flutter architecture and dependencies. Avoid unrelated refactoring, new packages, changes to platform folders, and speculative features. Every code change must map to a requirement, a verified defect, or a test.
+### III. Phone First and Responsive
+Design for 360 dp first. Use LayoutBuilder for the 840 dp wide-screen breakpoint. Support text scale 1.3 without clipping or overflow. Keep all interactive targets at least 48 dp.
 
-### IV. Preserve Correct Data Flow
-Use the existing Pet entity. Pass the selected object to the detail screen, return a newly created object from the form, and update the visible collection through setState. Keep the collection available for the lifetime of the running app.
+### IV. Image Safety
+Use committed local images with error fallbacks or original vector/widget illustrations. Do not add unlicensed imagery. Preserve all legacy photos unchanged in assets/images_backup and document provenance accurately.
 
-### V. Verify User Journeys
-The list/detail/add/back flow and main section navigation must be checked with widget tests. Run static analysis, tests, and a release build. A passing CI result is evidence for those automated checks, not a replacement for checking the app on a device.
+### V. Preserve Data Boundaries
+Assignment 3 remains an in-memory List of Pet objects. Do not add Firebase, databases, network APIs, or persistent storage.
 
-### VI. Keep the Code Understandable
-Prefer clear Dart and Flutter patterns that a CSC303 student can explain in a viva. Avoid unnecessary abstractions and hidden behavior.
+### VI. Traceability and Verification
+Use Spec Kit specification, plan, and task files. Commit one commit per redesigned screen. Run Flutter analysis, tests, and release build. Treat GitHub Actions as the authoritative remote verification record.
 
 ## Constraints
-
-- Flutter application; retain the current SDK and dependency versions unless a verified compatibility issue requires a change.
-- No external runtime dependency is needed for this Assignment 3 feature.
-- Existing screen design and Assignment 2 structure are baseline assets, not disposable scaffolding.
-- The main branch is the Assignment 2 baseline and must not be modified by this work.
-- Implement and review changes on an isolated feature branch based on assignment-3-work.
-
-## Governance
-
-These guardrails apply to the Assignment 3 completion slice. If a requirement appears to conflict with an existing screen or behavior, document the conflict and choose the smallest change that satisfies the assignment without broadening scope.
-
-**Version:** 1.0.0
-**Working date:** 2026-12-12
+- Flutter stable 3.47.5 and Dart 3.13.4 baseline.
+- Add no more than five packages; current v3 plan adds google_fonts only.
+- Keep main untouched; ui-redesign-v3 must be created from main.
+- Never force-push or edit ui-redesign-v2.
