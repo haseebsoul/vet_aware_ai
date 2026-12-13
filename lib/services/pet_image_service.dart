@@ -20,7 +20,19 @@ class PetImageService {
     }
 
     final oriented = img.bakeOrientation(decoded);
-    for (final dimension in [1000, 850, 700, 560]) {
+    final longestSide = oriented.width > oriented.height
+        ? oriented.width
+        : oriented.height;
+    final targetDimensions = [1000, 850, 700, 560]
+        .where((dimension) => dimension < longestSide)
+        .toList();
+
+    // Do not enlarge small images; only downscale when the source is larger.
+    if (targetDimensions.isEmpty) {
+      targetDimensions.add(longestSide);
+    }
+
+    for (final dimension in targetDimensions) {
       final resized = img.copyResize(
         oriented,
         width: oriented.width >= oriented.height ? dimension : null,
