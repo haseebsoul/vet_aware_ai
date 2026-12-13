@@ -1,728 +1,503 @@
 import 'package:flutter/material.dart';
-import '../widgets/bottom_nav_bar.dart';
-import '../models/pet.dart';
 
-// =====================================================
-// PET PROFILE SCREEN — polished, no bugs.
-// =====================================================
+import '../models/pet.dart';
+import '../theme/app_tokens.dart';
+import '../theme/app_typography.dart';
+import '../widgets/app_card.dart';
+import '../widgets/app_section_header.dart';
+import '../widgets/bottom_nav_bar.dart';
+
 class PetProfileScreen extends StatelessWidget {
   final Pet pet;
 
   const PetProfileScreen({super.key, required this.pet});
 
-  // Palette.
-  static const Color cream = Color(0xFFF7F4EF);
-  static const Color darkText = Color(0xFF1A2E28);
-  static const Color greyText = Color(0xFF6B7B77);
-  static const Color mintDeep = Color(0xFF5FA684);
-  static const Color mintLight = Color(0xFFEAF6F0);
-  static const Color amber = Color(0xFFE89B2D);
-  static const Color amberLight = Color(0xFFFFF6E8);
-  static const Color lavender = Color(0xFFF0EBFA);
-  static const Color purpleDeep = Color(0xFF6E56A8);
-  static const Color pink = Color(0xFFF8E5E0);
-  static const Color pinkDeep = Color(0xFFE05B7A);
-  static const Color blueLight = Color(0xFFE4EEF7);
-  static const Color blueDeep = Color(0xFF4F7FA8);
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: cream,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 140),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-
-            // =========================================
-            // TOP BAR
-            // =========================================
-            Container(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                MediaQuery.of(context).padding.top + 12,
-                20,
-                16,
-              ),
-              color: cream,
-              child: Row(
+      backgroundColor: AppColors.canvas,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () => Navigator.pop(context),
-                      child: const SizedBox.expand(
-                        child: Icon(
-                          Icons.arrow_back_rounded,
-                          color: darkText,
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  const Expanded(
-                    child: Text(
-                      'Pet Profile',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: darkText,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                  ),
-                  // Pet switcher.
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(30),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.xl,
+                      AppSpacing.md,
+                      AppSpacing.xl,
+                      AppSpacing.md,
                     ),
                     child: Row(
                       children: [
-                        Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            image: DecorationImage(
-                              image: AssetImage(pet.imagePath),
-                              fit: BoxFit.cover,
+                        IconButton(
+                          tooltip: 'Back',
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(Icons.arrow_back_rounded),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            'Pet Profile',
+                            style: AppTypography.titleLarge.copyWith(
+                              color: AppColors.ink,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          pet.name,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: darkText,
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(AppRadii.pill),
+                            border: Border.all(color: AppColors.border),
                           ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: darkText,
-                          size: 18,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // =========================================
-            // HERO PHOTO — back button overlaid on image.
-            // =========================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(26),
-                child: Stack(
-                  children: [
-                    // Photo.
-                    SizedBox(
-                      height: 260,
-                      width: double.infinity,
-                      child: Hero(
-                        tag: 'pet-${pet.name}',
-                        child: Image.asset(
-                          pet.imagePath,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
-
-                    // Soft dark gradient at bottom.
-                    Positioned(
-                      bottom: 0,
-                      left: 0,
-                      right: 0,
-                      height: 100,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.transparent,
-                              Colors.black.withValues(alpha: 0.35),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    // Bottom info on photo.
-                    Positioned(
-                      left: 20,
-                      bottom: 18,
-                      right: 20,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                              vertical: AppSpacing.xs,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(
-                                  pet.name,
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 26,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.5,
-                                    shadows: [
-                                      Shadow(
-                                        color: Colors.black54,
-                                        blurRadius: 12,
-                                      ),
-                                    ],
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadii.pill,
+                                  ),
+                                  child: Image.asset(
+                                    pet.imagePath,
+                                    width: AppMetrics.avatarSmall,
+                                    height: AppMetrics.avatarSmall,
+                                    fit: BoxFit.cover,
                                   ),
                                 ),
-                                SizedBox(height: 2),
+                                const SizedBox(width: AppSpacing.xs),
                                 Text(
-                                  pet.breed,
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w500,
-                                    shadows: [
-                                      Shadow(
-                                        color: Colors.black54,
-                                        blurRadius: 8,
-                                      ),
-                                    ],
+                                  pet.name,
+                                  style: AppTypography.labelMedium.copyWith(
+                                    color: AppColors.ink,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          // Edit button on the photo.
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.95),
-                              shape: BoxShape.circle,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                    ),
+                    child: _petHero(),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _infoTile(
+                            label: 'AGE',
+                            value: pet.age == 1
+                                ? '1 year'
+                                : '${pet.age} years',
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: _infoTile(
+                            label: 'STATUS',
+                            value: pet.isVaccinated
+                                ? 'Vaccinated'
+                                : 'Needs care',
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: _infoTile(
+                            label: 'SPECIES',
+                            value: pet.breed,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.section),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                    ),
+                    child: const AppSectionHeader(
+                      eyebrow: 'HEALTH RECORD',
+                      title: 'Medical history',
+                      subtitle: 'A quick overview of vaccination progress.',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                    ),
+                    child: AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Vaccination record',
+                                  style: AppTypography.titleMedium.copyWith(
+                                    color: AppColors.ink,
+                                  ),
+                                ),
+                              ),
+                              _statusTag(
+                                pet.isVaccinated ? 'Up to date' : 'Review needed',
+                                pet.isVaccinated
+                                    ? AppColors.success
+                                    : AppColors.warning,
+                                pet.isVaccinated
+                                    ? AppColors.successContainer
+                                    : AppColors.warningContainer,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            pet.isVaccinated
+                                ? '2 of 3 vaccine milestones recorded'
+                                : 'A vaccination review may be due',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColors.textSecondary,
                             ),
-                            child: const Icon(
-                              Icons.edit_outlined,
-                              color: darkText,
-                              size: 17,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(AppRadii.pill),
+                            child: LinearProgressIndicator(
+                              value: pet.isVaccinated ? 0.67 : 0.25,
+                              minHeight: AppSpacing.xs,
+                              backgroundColor: AppColors.surfaceVariant,
+                              valueColor: AlwaysStoppedAnimation(
+                                pet.isVaccinated
+                                    ? AppColors.success
+                                    : AppColors.warning,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          const Divider(height: AppMetrics.borderWidth),
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            'Recorded vaccines',
+                            style: AppTypography.titleSmall.copyWith(
+                              color: AppColors.ink,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          _vaccineRow(
+                            name: 'Rabies vaccine',
+                            date: '23 Jun 2023',
+                            icon: Icons.check_rounded,
+                            color: AppColors.success,
+                            background: AppColors.successContainer,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          _vaccineRow(
+                            name: 'Core vaccine',
+                            date: '12 Jun 2023',
+                            icon: Icons.check_rounded,
+                            color: AppColors.success,
+                            background: AppColors.successContainer,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          _vaccineRow(
+                            name: 'Booster review',
+                            date: '24 Aug · upcoming',
+                            icon: Icons.schedule_rounded,
+                            color: AppColors.warning,
+                            background: AppColors.warningContainer,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                    ),
+                    child: const AppSectionHeader(
+                      eyebrow: 'PERSONALITY',
+                      title: 'Pet lifestyle',
+                      subtitle: 'Little details that make them unique.',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                    ),
+                    child: AppCard(
+                      child: Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: const [
+                          _LifestyleTag(
+                            icon: Icons.nightlight_outlined,
+                            label: 'Nocturnal',
+                          ),
+                          _LifestyleTag(
+                            icon: Icons.sports_baseball_outlined,
+                            label: 'Playful',
+                          ),
+                          _LifestyleTag(
+                            icon: Icons.self_improvement_rounded,
+                            label: 'Calm',
+                          ),
+                          _LifestyleTag(
+                            icon: Icons.volume_off_outlined,
+                            label: 'Quiet',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                    ),
+                    child: AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.notes_rounded,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Text(
+                                'Owner notes',
+                                style: AppTypography.titleMedium.copyWith(
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            pet.notes.trim().isNotEmpty
+                                ? pet.notes
+                                : '${pet.name} is a ${pet.breed.toLowerCase()} '
+                                    'and an important part of your family.',
+                            style: AppTypography.bodyMedium.copyWith(
+                              color: AppColors.textSecondary,
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // =========================================
-            // INFO CHIPS — Gender · Age · Weight.
-            // =========================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  _infoChip('Gender', 'Female', mintLight, mintDeep),
-                  const SizedBox(width: 10),
-                  _infoChip('Age', pet.age == 1 ? '1 year' : '${pet.age} years', lavender, purpleDeep),
-                  const SizedBox(width: 10),
-                  _infoChip('Weight', '4.2 kg', pink, pinkDeep),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
-
-            // =========================================
-            // MEDICAL HISTORY CARD.
-            // =========================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Header.
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Medical History',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: darkText,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: mintLight,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Row(
-                            children: [
-                              Text(
-                                'Up to Date',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: mintDeep,
-                                ),
-                              ),
-                              SizedBox(width: 4),
-                              Icon(
-                                Icons.verified_rounded,
-                                color: mintDeep,
-                                size: 13,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Health updates at a glance',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: greyText,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Progress.
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '2 of 3 vaccines completed',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: darkText,
-                          ),
-                        ),
-                        Text(
-                          '67%',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: mintDeep,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: LinearProgressIndicator(
-                        value: 0.67,
-                        minHeight: 6,
-                        backgroundColor: mintLight,
-                        valueColor:
-                            const AlwaysStoppedAnimation(mintDeep),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Divider.
-                    Container(
-                      height: 1,
-                      color: const Color(0xFFE8E4DD),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Finished.
-                    const Text(
-                      'Finished Vaccines',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: darkText,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _vaccineRow(
-                      name: 'Rabies Vaccine',
-                      date: '23 Jun 2023',
-                      icon: Icons.check_rounded,
-                      color: mintDeep,
-                      bgColor: mintLight,
-                    ),
-                    const SizedBox(height: 8),
-                    _vaccineRow(
-                      name: 'FVRCP Vaccine',
-                      date: '12 Jun 2023',
-                      icon: Icons.check_rounded,
-                      color: mintDeep,
-                      bgColor: mintLight,
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Divider.
-                    Container(
-                      height: 1,
-                      color: const Color(0xFFE8E4DD),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Upcoming.
-                    const Text(
-                      'Upcoming',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: darkText,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    // FIX: Booster uses clock icon (not checkmark).
-                    _vaccineRow(
-                      name: 'Booster Vaccine',
-                      date: '24 Aug 2026',
-                      icon: Icons.schedule_rounded,
-                      color: amber,
-                      bgColor: amberLight,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // =========================================
-            // PET LIFESTYLE CARD.
-            // FIX: width: double.infinity so it stretches.
-            // =========================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Pet Lifestyle',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: darkText,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Fun Quirks & Habits',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: greyText,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _lifestyleChip(
-                          Icons.nightlight_round,
-                          'Nocturnal',
-                          lavender,
-                          purpleDeep,
-                        ),
-                        _lifestyleChip(
-                          Icons.sentiment_satisfied_alt,
-                          'Playful',
-                          mintLight,
-                          mintDeep,
-                        ),
-                        _lifestyleChip(
-                          Icons.self_improvement,
-                          'Calm',
-                          blueLight,
-                          blueDeep,
-                        ),
-                        _lifestyleChip(
-                          Icons.volume_off_rounded,
-                          'Quiet',
-                          pink,
-                          pinkDeep,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // =========================================
-            // OWNER NOTE CARD — fills the empty space.
-            // =========================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.notes_rounded,
-                          color: amber,
-                          size: 18,
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          'Owner Notes',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: darkText,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      pet.notes.trim().isNotEmpty
-                          ? pet.notes
-                          : '${pet.name} is a ${pet.breed.toLowerCase()} and is part of your family.',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: greyText,
-                        height: 1.6,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
       bottomNavigationBar: const BottomNavBar(activeIndex: 1),
     );
   }
 
-  // =====================================================
-  // HELPER: Info chip.
-  // =====================================================
-  Widget _infoChip(
-    String label,
-    String value,
-    Color bgColor,
-    Color textColor,
-  ) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                color: textColor.withValues(alpha: 0.7),
-                letterSpacing: 0.2,
+  Widget _petHero() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadii.xl),
+      child: Stack(
+        children: [
+          SizedBox(
+            width: double.infinity,
+            height: 252,
+            child: Hero(
+              tag: 'pet-${pet.name}',
+              child: Image.asset(
+                pet.imagePath,
+                fit: BoxFit.cover,
               ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: textColor,
-                letterSpacing: -0.2,
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 124,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.ink.withValues(alpha: 0),
+                    AppColors.ink.withValues(alpha: 0.88),
+                  ],
+                ),
               ),
             ),
-          ],
-        ),
+          ),
+          Positioned(
+            left: AppSpacing.lg,
+            right: AppSpacing.lg,
+            bottom: AppSpacing.lg,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  pet.name,
+                  style: AppTypography.headlineLarge.copyWith(
+                    color: AppColors.onPrimary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  pet.breed,
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: AppColors.onPrimary.withValues(alpha: 0.84),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  // =====================================================
-  // HELPER: Vaccine row — FIXED: accepts custom icon.
-  // =====================================================
+  Widget _infoTile({required String label, required String value}) {
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: AppTypography.labelSmall.copyWith(
+              color: AppColors.textMuted,
+              letterSpacing: 0.6,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.labelLarge.copyWith(
+              color: AppColors.ink,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statusTag(String label, Color color, Color background) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+      ),
+      child: Text(
+        label,
+        style: AppTypography.labelSmall.copyWith(color: color),
+      ),
+    );
+  }
+
   Widget _vaccineRow({
     required String name,
     required String date,
     required IconData icon,
     required Color color,
-    required Color bgColor,
+    required Color background,
   }) {
     return Row(
       children: [
         Container(
-          width: 38,
-          height: 38,
+          width: AppMetrics.avatarMedium,
+          height: AppMetrics.avatarMedium,
           decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(12),
+            color: background,
+            borderRadius: BorderRadius.circular(AppRadii.md),
           ),
-          child: Icon(
-            Icons.vaccines_rounded,
-            color: color,
-            size: 20,
-          ),
+          child: Icon(icon, color: color, size: AppMetrics.iconDefault),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 name,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: darkText,
-                  letterSpacing: -0.1,
+                style: AppTypography.labelLarge.copyWith(
+                  color: AppColors.ink,
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: AppSpacing.xxs),
               Text(
                 date,
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  color: greyText,
-                  fontWeight: FontWeight.w500,
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
                 ),
               ),
             ],
           ),
         ),
-        Container(
-          width: 22,
-          height: 22,
-          decoration: BoxDecoration(
-            color: bgColor,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            icon,   // ← checkmark for done, clock for upcoming
-            color: color,
-            size: 14,
-          ),
-        ),
       ],
     );
   }
+}
 
-  // =====================================================
-  // HELPER: Lifestyle chip.
-  // =====================================================
-  Widget _lifestyleChip(
-    IconData icon,
-    String label,
-    Color bgColor,
-    Color textColor,
-  ) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+class _LifestyleTag extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _LifestyleTag({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.surfaceVariant,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: textColor, size: 14),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w800,
-              color: textColor,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: AppColors.primary, size: AppMetrics.iconSmall),
+            const SizedBox(width: AppSpacing.xs),
+            Text(
+              label,
+              style: AppTypography.labelMedium.copyWith(
+                color: AppColors.primaryStrong,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
