@@ -157,6 +157,8 @@ void main() {
   testWidgets(
     'FIELDNOTE breakpoint switches to the Trail Dock at 840dp / 1.3x text',
     (WidgetTester tester) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
       tester.view.physicalSize = const Size(840, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
