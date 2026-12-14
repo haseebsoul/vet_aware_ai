@@ -1184,7 +1184,7 @@ class _CoverageRing extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: value.clamp(0.0, 1.0)),
+                  tween: Tween(begin: 0, end: value.clamp(0.0, 1.0).toDouble()),
                   duration: const Duration(milliseconds: 900),
                   curve: Curves.easeOutCubic,
                   builder: (context, progress, child) =>
