@@ -1,5 +1,8 @@
 
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import '../services/pet_repository.dart';
 
 // =====================================================
 // PET CARD
@@ -11,7 +14,10 @@ class PetCard extends StatefulWidget {
   final String breed;
   final int age;
   final String imagePath;
+  final Uint8List? imageBytes;
   final bool isVaccinated;
+  final String? petId;
+  final bool isFavorite;
 
   final VoidCallback? onTap;
   final Duration animationDelay;
@@ -22,7 +28,10 @@ class PetCard extends StatefulWidget {
     required this.breed,
     required this.age,
     required this.imagePath,
+    this.imageBytes,
     required this.isVaccinated,
+    this.petId,
+    this.isFavorite = false,
     this.onTap,
     this.animationDelay = Duration.zero,
   });
@@ -35,9 +44,9 @@ class _PetCardState extends State<PetCard>
     with SingleTickerProviderStateMixin {
 
   // LIGHT COLOUR PALETTE
-  static const Color darkText = Color(0xFF1A2E28);
-  static const Color greyText = Color(0xFF7A8781);
-  static const Color teal = Color(0xFF2BB5A8);
+  static const Color darkText = Color(0xFF243447);
+  static const Color greyText = Color(0xFF65758B);
+  static const Color teal = Color(0xFF16B8A6);
   static const Color white = Color(0xFFFFFFFF);
 
   // Entrance animation controller.
@@ -53,6 +62,7 @@ class _PetCardState extends State<PetCard>
   @override
   void initState() {
     super.initState();
+    _isFavorite = widget.isFavorite;
 
     _controller = AnimationController(
       vsync: this,
@@ -97,6 +107,12 @@ class _PetCardState extends State<PetCard>
   }
 
   @override
+  void didUpdateWidget(covariant PetCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isFavorite != widget.isFavorite) _isFavorite = widget.isFavorite;
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
@@ -138,7 +154,7 @@ class _PetCardState extends State<PetCard>
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(23),
             border: Border.all(
-              color: const Color(0xFFECEBE5),
+              color: const Color(0xFFD9E1E8),
               width: 1,
             ),
           ),
@@ -153,24 +169,23 @@ class _PetCardState extends State<PetCard>
                 tag: 'pet-${widget.name}',
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
-                  child: Image.asset(
-                    widget.imagePath,
-                    width: 76,
-                    height: 76,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        width: 76,
-                        height: 76,
-                        color: const Color(0xFFE5F3EC),
-                        child: const Icon(
-                          Icons.pets_rounded,
-                          color: teal,
-                          size: 32,
+                  child: widget.imageBytes != null
+                      ? Image.memory(
+                          widget.imageBytes!,
+                          width: 76,
+                          height: 76,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              _imageFallback(),
+                        )
+                      : Image.asset(
+                          widget.imagePath,
+                          width: 76,
+                          height: 76,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              _imageFallback(),
                         ),
-                      );
-                    },
-                  ),
                 ),
               ),
 
@@ -233,9 +248,14 @@ class _PetCardState extends State<PetCard>
                     : 'Add to favourites',
 
                 onPressed: () {
-                  setState(() {
-                    _isFavorite = !_isFavorite;
-                  });
+                  final next = !_isFavorite;
+                  setState(() => _isFavorite = next);
+                  final id = widget.petId;
+                  if (id != null) {
+                    PetRepository.instance.setFavorite(id, next).catchError((_) {
+                      if (mounted) setState(() => _isFavorite = !next);
+                    });
+                  }
                 },
 
                 constraints: const BoxConstraints(
@@ -271,7 +291,7 @@ class _PetCardState extends State<PetCard>
 
                       color: _isFavorite
                           ? const Color(0xFFE97886)
-                          : const Color(0xFF9AA6A0),
+                          : const Color(0xFF65758B),
 
                       size: 23,
                     ),
@@ -285,6 +305,20 @@ class _PetCardState extends State<PetCard>
     );
   }
 
+
+  Widget _imageFallback() {
+    return Container(
+      width: 76,
+      height: 76,
+      color: const Color(0xFFE4F6F3),
+      child: const Icon(
+        Icons.pets_rounded,
+        color: teal,
+        size: 32,
+      ),
+    );
+  }
+
   // =====================================
   // VACCINATION STATUS
   // =====================================
@@ -292,11 +326,11 @@ class _PetCardState extends State<PetCard>
   Widget _vaccinationBadge() {
     final Color statusColor = widget.isVaccinated
         ? teal
-        : const Color(0xFFD98C28);
+        : const Color(0xFFA87534);
 
     final Color backgroundColor = widget.isVaccinated
-        ? const Color(0xFFE6F5EF)
-        : const Color(0xFFFFF3DF);
+        ? const Color(0xFFE4F6F3)
+        : const Color(0xFFEAF0F5);
 
     return Container(
       padding: const EdgeInsets.symmetric(

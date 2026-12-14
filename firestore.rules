@@ -1,0 +1,201 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owner(uid) { return signedIn() && request.auth.uid == uid; }
+    function vetOwner(vetId) {
+      return signedIn()
+        && get(/databases/$(database)/documents/veterinarians/$(vetId)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/veterinarians/$(vetId)).data.isVerified == true
+        && get(/databases/$(database)/documents/veterinarians/$(vetId)).data.isActive == true;
+    }
+    function publicVet(vetId) {
+      return get(/databases/$(database)/documents/veterinarians/$(vetId)).data.isVerified == true
+        && get(/databases/$(database)/documents/veterinarians/$(vetId)).data.isActive == true;
+    }
+    function petOwned(uid, petId) {
+      return exists(/databases/$(database)/documents/users/$(uid)/pets/$(petId));
+    }
+
+    match /users/{uid} {
+      function safeProfileFields() {
+        return request.resource.data.keys().hasOnly(['displayName', 'email', 'phone', 'city', 'area', 'createdAt', 'updatedAt']);
+      }
+      allow read: if owner(uid);
+      allow create: if owner(uid) && safeProfileFields()
+        && request.resource.data.email == request.auth.token.email;
+      allow update: if owner(uid) && safeProfileFields()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'phone', 'city', 'area', 'email', 'updatedAt'])
+        && request.resource.data.email == request.auth.token.email;
+      allow delete: if false;
+
+      match /pets/{petId} {
+        function validPet() {
+          return request.resource.data.ownerUid == uid
+            && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+            && request.resource.data.breed is string && request.resource.data.breed.size() <= 100
+            && request.resource.data.age is int && request.resource.data.age >= 0 && request.resource.data.age <= 100
+            && request.resource.data.isVaccinated is bool
+            && (!('isFavorite' in request.resource.data) || request.resource.data.isFavorite is bool)
+            && request.resource.data.notes is string && request.resource.data.notes.size() <= 2000
+            && (!('imageBase64' in request.resource.data) || request.resource.data.imageBase64 == null || (request.resource.data.imageBase64 is string && request.resource.data.imageBase64.size() <= 770000));
+        }
+        allow read: if owner(uid);
+        allow create: if owner(uid) && validPet();
+        allow update: if owner(uid) && validPet() && request.resource.data.ownerUid == resource.data.ownerUid;
+        allow delete: if owner(uid);
+
+        match /healthRecords/{recordId} {
+          function validRecord() {
+            return request.resource.data.type in ['vaccination', 'medication', 'checkup', 'allergy', 'procedure', 'weight', 'note']
+              && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 100
+              && request.resource.data.description is string && request.resource.data.description.size() <= 2000;
+          }
+          allow read: if owner(uid);
+          allow create: if owner(uid) && request.resource.data.createdByUid == uid && validRecord();
+          allow update: if owner(uid) && resource.data.createdByUid == uid
+            && request.resource.data.createdByUid == uid
+            && validRecord()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['type', 'title', 'description', 'recordedAt', 'dueAt', 'medicationName', 'dosageText', 'frequencyText', 'durationText', 'updatedAt']);
+          allow delete: if owner(uid);
+        }
+        match /healthAssessments/{assessmentId} {
+          allow read, delete: if owner(uid);
+          allow create: if owner(uid) && request.resource.data.urgency in ['emergency', 'contact_vet_soon', 'monitor']
+            && request.resource.data.symptoms is list && request.resource.data.symptoms.size() > 0
+            && request.resource.data.symptoms.size() <= 20
+            && request.resource.data.durationDays is int && request.resource.data.durationDays >= 0 && request.resource.data.durationDays <= 60
+            && request.resource.data.severity is int && request.resource.data.severity >= 1 && request.resource.data.severity <= 5
+            && request.resource.data.notes is string && request.resource.data.notes.size() <= 1000;
+          allow update: if false;
+        }
+      }
+
+      match /reminders/{reminderId} {
+        function linkedAppointmentProvider() {
+          return signedIn() && resource.data.appointmentId is string
+            && get(/databases/$(database)/documents/appointments/$(resource.data.appointmentId)).data.ownerUid == uid
+            && vetOwner(get(/databases/$(database)/documents/appointments/$(resource.data.appointmentId)).data.vetId);
+        }
+        allow read: if owner(uid) || linkedAppointmentProvider();
+        allow delete: if owner(uid);
+        allow create: if owner(uid) && request.resource.data.ownerUid == uid
+          && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 100
+          && request.resource.data.description is string && request.resource.data.description.size() <= 1000
+          && request.resource.data.status in ['pending', 'completed', 'dismissed']
+          && (!('petId' in request.resource.data) || request.resource.data.petId == null || petOwned(uid, request.resource.data.petId));
+        allow update: if (owner(uid) && request.resource.data.ownerUid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['petId', 'title', 'description', 'type', 'dueAt', 'status', 'updatedAt', 'completedAt'])
+          && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 100
+          && request.resource.data.description is string && request.resource.data.description.size() <= 1000
+          && request.resource.data.status in ['pending', 'completed', 'dismissed']
+          && (!('petId' in request.resource.data) || request.resource.data.petId == null || petOwned(uid, request.resource.data.petId)))
+          || (linkedAppointmentProvider()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['description', 'status', 'updatedAt', 'completedAt'])
+            && request.resource.data.status in ['pending', 'completed', 'dismissed']
+            && getAfter(/databases/$(database)/documents/appointments/$(resource.data.appointmentId)).data.status in ['confirmed', 'rejected', 'completed', 'no_show', 'cancelled_by_vet']);
+      }
+    }
+
+    match /veterinarianApplications/{uid} {
+      allow read: if owner(uid);
+      allow create: if owner(uid) && request.resource.data.applicantUid == uid
+        && request.resource.data.applicationStatus == 'pending'
+        && request.resource.data.displayName is string && request.resource.data.displayName.size() > 0
+        && request.resource.data.clinicName is string && request.resource.data.clinicName.size() > 0
+        && request.resource.data.displayName.size() <= 100 && request.resource.data.clinicName.size() <= 150
+        && request.resource.data.qualifications is string && request.resource.data.qualifications.size() <= 1000
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 40
+        && request.resource.data.experienceYears is int && request.resource.data.experienceYears >= 0 && request.resource.data.experienceYears <= 80
+        && request.resource.data.keys().hasOnly(['applicantUid', 'displayName', 'email', 'phone', 'clinicName', 'qualifications', 'licenseNumber', 'experienceYears', 'specialties', 'speciesAccepted', 'city', 'area', 'address', 'applicationStatus', 'submittedAt', 'updatedAt']);
+      allow update: if owner(uid) && resource.data.applicantUid == uid
+        && resource.data.applicationStatus in ['pending', 'rejected']
+        && request.resource.data.applicantUid == uid
+        && (request.resource.data.applicationStatus == resource.data.applicationStatus || (resource.data.applicationStatus == 'rejected' && request.resource.data.applicationStatus == 'pending'))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'email', 'phone', 'clinicName', 'qualifications', 'licenseNumber', 'experienceYears', 'specialties', 'speciesAccepted', 'city', 'area', 'address', 'applicationStatus', 'updatedAt', 'submittedAt']);
+      allow delete: if false;
+    }
+
+    match /veterinarians/{vetId} {
+      allow get, list: if (resource.data.isVerified == true && resource.data.isActive == true)
+        || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create, delete: if false;
+      allow update: if vetOwner(vetId)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.isVerified == resource.data.isVerified
+        && request.resource.data.isActive == resource.data.isActive
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'clinicName', 'bio', 'qualifications', 'experienceYears', 'specialties', 'services', 'speciesAccepted', 'city', 'area', 'address', 'phone', 'email', 'consultationFee', 'currencyCode', 'openingHours', 'updatedAt']);
+
+      match /availabilitySlots/{slotId} {
+        allow read: if vetOwner(vetId)
+          || (publicVet(vetId) && resource.data.status == 'available')
+          || (signedIn() && resource.data.reservedByUid == request.auth.uid);
+        allow create: if vetOwner(vetId) && request.resource.data.status == 'available'
+          && request.resource.data.startAt is timestamp && request.resource.data.endAt is timestamp
+          && request.resource.data.localOffsetMinutes is int && request.resource.data.localOffsetMinutes >= -840 && request.resource.data.localOffsetMinutes <= 840
+          && request.resource.data.startAt > request.time
+          && request.resource.data.endAt > request.resource.data.startAt
+          && request.resource.data.endAt == request.resource.data.startAt + duration.value(30, 'm')
+          && (request.resource.data.startAt.toMillis() + request.resource.data.localOffsetMinutes * 60000) % 1800000 == 0
+          && slotId == string(request.resource.data.startAt.toMillis());
+        allow update: if (vetOwner(vetId)
+            && resource.data.status == 'available' && request.resource.data.status == 'unavailable'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
+          || (owner(request.resource.data.reservedByUid)
+            && resource.data.status == 'available' && request.resource.data.status == 'reserved'
+            && request.resource.data.appointmentId is string
+            && getAfter(/databases/$(database)/documents/appointments/$(request.resource.data.appointmentId)).data.slotId == slotId
+            && getAfter(/databases/$(database)/documents/appointments/$(request.resource.data.appointmentId)).data.vetId == vetId
+            && getAfter(/databases/$(database)/documents/appointments/$(request.resource.data.appointmentId)).data.ownerUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/appointments/$(request.resource.data.appointmentId)).data.status == 'requested')
+          || (vetOwner(vetId) && resource.data.status == 'reserved' && request.resource.data.status == 'booked'
+            && request.resource.data.appointmentId == resource.data.appointmentId
+            && getAfter(/databases/$(database)/documents/appointments/$(resource.data.appointmentId)).data.status == 'confirmed')
+          || ((vetOwner(vetId) || owner(resource.data.reservedByUid))
+            && resource.data.status in ['reserved', 'booked'] && request.resource.data.status == 'available'
+            && getAfter(/databases/$(database)/documents/appointments/$(resource.data.appointmentId)).data.vetId == vetId
+            && getAfter(/databases/$(database)/documents/appointments/$(resource.data.appointmentId)).data.slotId == slotId
+            && getAfter(/databases/$(database)/documents/appointments/$(resource.data.appointmentId)).data.status in ['rejected', 'cancelled_by_owner', 'cancelled_by_vet']);
+        allow delete: if vetOwner(vetId) && resource.data.status in ['available', 'unavailable'];
+      }
+    }
+
+    match /appointments/{appointmentId} {
+      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid)
+        || (signedIn() && vetOwner(resource.data.vetId));
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'requested'
+        && request.resource.data.reason is string && request.resource.data.reason.size() > 0 && request.resource.data.reason.size() <= 300
+        && petOwned(request.auth.uid, request.resource.data.petId)
+        && publicVet(request.resource.data.vetId)
+        && getAfter(/databases/$(database)/documents/veterinarians/$(request.resource.data.vetId)/availabilitySlots/$(request.resource.data.slotId)).data.status == 'reserved'
+        && getAfter(/databases/$(database)/documents/veterinarians/$(request.resource.data.vetId)/availabilitySlots/$(request.resource.data.slotId)).data.appointmentId == appointmentId
+        && getAfter(/databases/$(database)/documents/veterinarians/$(request.resource.data.vetId)/availabilitySlots/$(request.resource.data.slotId)).data.reservedByUid == request.auth.uid
+        && request.resource.data.startAt == get(/databases/$(database)/documents/veterinarians/$(request.resource.data.vetId)/availabilitySlots/$(request.resource.data.slotId)).data.startAt
+        && request.resource.data.endAt == get(/databases/$(database)/documents/veterinarians/$(request.resource.data.vetId)/availabilitySlots/$(request.resource.data.slotId)).data.endAt
+        && request.resource.data.petNameSnapshot == get(/databases/$(database)/documents/users/$(request.auth.uid)/pets/$(request.resource.data.petId)).data.name
+        && request.resource.data.vetNameSnapshot == get(/databases/$(database)/documents/veterinarians/$(request.resource.data.vetId)).data.displayName
+        && request.resource.data.clinicNameSnapshot == get(/databases/$(database)/documents/veterinarians/$(request.resource.data.vetId)).data.clinicName
+        && request.resource.data.ownerNotes is string && request.resource.data.ownerNotes.size() <= 1500;
+      allow update: if (signedIn() && resource.data.ownerUid == request.auth.uid
+          && resource.data.status in ['requested', 'confirmed'] && request.resource.data.status == 'cancelled_by_owner'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && getAfter(/databases/$(database)/documents/veterinarians/$(resource.data.vetId)/availabilitySlots/$(resource.data.slotId)).data.status == 'available')
+        || (vetOwner(resource.data.vetId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'providerResponse', 'respondedAt', 'updatedAt'])
+          && request.resource.data.providerResponse is string && request.resource.data.providerResponse.size() <= 500
+          && ((resource.data.status == 'requested' && request.resource.data.status in ['confirmed', 'rejected'])
+            || (resource.data.status == 'confirmed' && request.resource.data.status in ['completed', 'no_show', 'cancelled_by_vet']))
+          && (!(request.resource.data.status in ['completed', 'no_show']) || resource.data.endAt <= request.time)
+          && (!(request.resource.data.status == 'cancelled_by_vet') || request.resource.data.providerResponse.size() > 0)
+          && (request.resource.data.status == 'confirmed'
+            ? getAfter(/databases/$(database)/documents/veterinarians/$(resource.data.vetId)/availabilitySlots/$(resource.data.slotId)).data.status == 'booked'
+            : request.resource.data.status in ['completed', 'no_show']
+              ? true
+              : getAfter(/databases/$(database)/documents/veterinarians/$(resource.data.vetId)/availabilitySlots/$(resource.data.slotId)).data.status == 'available'));
+      allow delete: if false;
+    }
+  }
+}

@@ -1,5 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../widgets/vetaware_ui.dart';
+import '../widgets/vetaware_brand_mark.dart';
 
 // =====================================================
 // WELCOME SCREEN — glass logo + Welcome title + big image.
@@ -8,14 +10,14 @@ class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
   // Palette.
-  static const Color cream = Color(0xFFF5F0EA);
-  static const Color darkText = Color(0xFF1F2421);
-  static const Color teal = Color(0xFF2BB5A8);
-  static const Color peach = Color(0xFFE89B6F);
+  static const Color cream = Color(0xFFF7FAFC);
+  static const Color darkText = Color(0xFF243447);
+  static const Color teal = Color(0xFF16B8A6);
+  static const Color peach = Color(0xFF65758B);
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return VetAwareUiScope(child: Scaffold(
       backgroundColor: cream,
       body: SafeArea(
         child: Padding(
@@ -119,27 +121,7 @@ class WelcomeScreen extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 // Teal paw circle with glow.
-                                Container(
-                                  width: 32,
-                                  height: 32,
-                                  decoration: BoxDecoration(
-                                    color: teal,
-                                    shape: BoxShape.circle,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: teal.withValues(alpha: 0.7),
-                                        blurRadius: 16,
-                                        spreadRadius: 1,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                    ],
-                                  ),
-                                  child: const Icon(
-                                    Icons.pets,
-                                    color: Colors.white,
-                                    size: 18,
-                                  ),
-                                ),
+                                const VetAwareBrandMark(size: 34),
                                 const SizedBox(width: 10),
                                 const Text(
                                   'VetAware',
@@ -325,7 +307,7 @@ class WelcomeScreen extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 
   // =====================================================
@@ -388,7 +370,7 @@ class _ArrowBadge extends StatelessWidget {
       width: 32,
       height: 32,
       decoration: const BoxDecoration(
-        color: Color(0xFF2BB5A8),
+        color: Color(0xFF16B8A6),
         shape: BoxShape.circle,
       ),
       child: const Icon(

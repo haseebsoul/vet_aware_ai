@@ -1,66 +1,143 @@
 import 'package:flutter/material.dart';
+import '../widgets/vetaware_ui.dart';
 
-import '../data/dummy_pets.dart';
 import '../models/pet.dart';
+import '../services/app_preferences.dart';
+import '../services/firebase_auth_service.dart';
+import '../services/pet_repository.dart';
 import '../widgets/pet_card.dart';
 import 'add_pet_screen.dart';
 
 class MyPetsScreen extends StatefulWidget {
-  const MyPetsScreen({super.key});
+  final PetImageBytesPicker? pickImageBytes;
+
+  const MyPetsScreen({super.key, this.pickImageBytes});
 
   @override
   State<MyPetsScreen> createState() => _MyPetsScreenState();
 }
 
 class _MyPetsScreenState extends State<MyPetsScreen> {
-  static const Color cream = Color(0xFFF7F4EF);
-  static const Color darkText = Color(0xFF1A2E28);
-  static const Color greyText = Color(0xFF7A8781);
-  static const Color teal = Color(0xFF2BB5A8);
+  static const Color cream = Color(0xFFF7FAFC);
+  static const Color darkText = Color(0xFF243447);
+  static const Color greyText = Color(0xFF65758B);
+  static const Color teal = Color(0xFF16B8A6);
 
-  // All MyPetsScreen instances use the same app-session List.
-  // This keeps newly added pets available if navigation creates another shell.
-  late final List<Pet> _pets = petCollection;
+  final TextEditingController _searchController = TextEditingController();
+  late Stream<List<Pet>> _petsStream;
 
-  // Use a typed MaterialPageRoute because AddPetScreen returns a Pet object.
-  // The generic result type is important: a named route from MaterialApp's
-  // routes map is created as Route<dynamic> and cannot safely be cast to
-  // Route<Pet?> by Navigator.pushNamed<Pet>.
+  @override
+  void initState() {
+    super.initState();
+    _petsStream = PetRepository.instance.watchPets();
+    _restoreSearchPreference();
+  }
+
+  Future<void> _restoreSearchPreference() async {
+    final userId = FirebaseAuthService.currentUser?.uid;
+    if (userId == null) return;
+    try {
+      final savedQuery = await AppPreferences.loadLastPetSearch(userId);
+      if (!mounted) return;
+      _searchController.text = savedQuery;
+      setState(() {
+        _petsStream = PetRepository.instance.watchPets(searchQuery: savedQuery);
+      });
+    } catch (_) {
+      // A preference failure should not block access to saved pet records.
+    }
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() {
+      _petsStream = PetRepository.instance.watchPets(searchQuery: value);
+    });
+    final userId = FirebaseAuthService.currentUser?.uid;
+    if (userId != null) AppPreferences.saveLastPetSearch(userId, value);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _openAddPet() async {
     final newPet = await Navigator.of(context).push<Pet>(
       MaterialPageRoute<Pet>(
-        builder: (context) => const AddPetScreen(),
+        builder: (context) => AddPetScreen(
+          pickImageBytes: widget.pickImageBytes,
+        ),
       ),
     );
-
     if (!mounted || newPet == null) return;
+    try {
+      await PetRepository.instance.addPet(newPet);
+      if (!mounted) return;
+      _showMessage('${newPet.name} was saved to your account.');
+    } catch (error) {
+      if (!mounted) return;
+      _showMessage('Could not save this pet. Please try again. ($error)');
+    }
+  }
 
-    setState(() {
-      _pets.add(newPet);
-    });
+  void _openPetDetails(Pet pet) {
+    Navigator.pushNamed(context, '/pet-profile', arguments: pet);
+  }
 
+  void _showMessage(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('${newPet.name} was added to your pets.'),
+          content: Text(message),
           behavior: SnackBarBehavior.floating,
           backgroundColor: teal,
         ),
       );
   }
 
-  void _openPetDetails(Pet pet) {
-    Navigator.pushNamed(
-      context,
-      '/pet-profile',
-      arguments: pet,
+  Widget _emptyState({
+    required String title,
+    required String subtitle,
+    IconData icon = Icons.pets_rounded,
+  }) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: teal, size: 48),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: darkText,
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: greyText,
+                fontSize: 12.5,
+                height: 1.5,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return VetAwareUiScope(child: Scaffold(
       backgroundColor: cream,
       body: SafeArea(
         child: Column(
@@ -83,11 +160,11 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
                 },
                 child: Row(
                   children: [
-                    Expanded(
+                    const Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'My Pets',
                             style: TextStyle(
                               fontSize: 27,
@@ -96,32 +173,13 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
                               letterSpacing: -0.7,
                             ),
                           ),
-                          const SizedBox(height: 5),
-                          const Text(
-                            'All your little companions in one place.',
+                          SizedBox(height: 5),
+                          Text(
+                            'Your saved companions, synced to your account.',
                             style: TextStyle(
                               fontSize: 12.5,
                               color: greyText,
                               fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          const SizedBox(height: 9),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE5F3EC),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              '${_pets.length} companions',
-                              style: const TextStyle(
-                                color: teal,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                              ),
                             ),
                           ),
                         ],
@@ -138,11 +196,7 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
                         child: const SizedBox(
                           width: 48,
                           height: 48,
-                          child: Icon(
-                            Icons.add_rounded,
-                            color: Colors.white,
-                            size: 29,
-                          ),
+                          child: Icon(Icons.add_rounded, color: Colors.white, size: 29),
                         ),
                       ),
                     ),
@@ -150,53 +204,154 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: TextField(
+                controller: _searchController,
+                onChanged: _onSearchChanged,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Search by pet name, breed or notes',
+                  prefixIcon: const Icon(Icons.search_rounded, color: teal),
+                  suffixIcon: _searchController.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () {
+                            _searchController.clear();
+                            _onSearchChanged('');
+                          },
+                        ),
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: const BorderSide(color: Color(0xFFD9E1E8)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: const BorderSide(color: teal, width: 1.4),
+                  ),
+                ),
+              ),
+            ),
             Expanded(
-              child: _pets.isEmpty
-                  ? const Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.pets_rounded, color: teal, size: 48),
-                          SizedBox(height: 12),
-                          Text(
-                            'No pets added yet.',
-                            style: TextStyle(
-                              color: greyText,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
+              child: StreamBuilder<List<Pet>>(
+                stream: _petsStream,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting &&
+                      !snapshot.hasData) {
+                    return const Center(
+                      child: CircularProgressIndicator(color: teal),
+                    );
+                  }
+
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(28),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.cloud_off_rounded, color: teal, size: 42),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'We could not load your pets.',
+                              style: TextStyle(color: darkText, fontWeight: FontWeight.w800),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Check your connection and Firebase access, then try again.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: greyText, fontSize: 12),
+                            ),
+                            const SizedBox(height: 12),
+                            TextButton.icon(
+                              onPressed: () {
+                                setState(() {
+                                  _petsStream = PetRepository.instance.watchPets(
+                                    searchQuery: _searchController.text,
+                                  );
+                                });
+                              },
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: const Text('Try again'),
+                            ),
+                          ],
+                        ),
                       ),
-                    )
-                  : ListView.builder(
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
-                      itemCount: _pets.length,
-                      itemBuilder: (context, index) {
-                        final pet = _pets[index];
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 13),
-                          child: PetCard(
-                            key: ValueKey('${pet.name}-$index'),
-                            name: pet.name,
-                            breed: pet.breed,
-                            age: pet.age,
-                            imagePath: pet.imagePath,
-                            isVaccinated: pet.isVaccinated,
-                            animationDelay: Duration(
-                              milliseconds: index * 85,
-                            ),
-                            onTap: () => _openPetDetails(pet),
+                    );
+                  }
+
+                  final pets = snapshot.data ?? const <Pet>[];
+                  if (pets.isEmpty) {
+                    if (_searchController.text.trim().isNotEmpty) {
+                      return _emptyState(
+                        title: 'No matching pets',
+                        subtitle: 'Try another name, breed or note, or clear your search.',
+                        icon: Icons.search_off_rounded,
+                      );
+                    }
+                    return _emptyState(
+                      title: 'No pets saved yet',
+                      subtitle: 'Tap the plus button to add your first pet. Your records will stay here after you restart the app.',
+                    );
+                  }
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
+                        child: Text(
+                          '${pets.length} ${pets.length == 1 ? 'companion' : 'companions'}',
+                          style: const TextStyle(
+                            color: teal,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
                           ),
-                        );
-                      },
-                    ),
+                        ),
+                      ),
+                      Expanded(
+                        child: ListView.builder(
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+                          itemCount: pets.length,
+                          itemBuilder: (context, index) {
+                            final pet = pets[index];
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 13),
+                              child: PetCard(
+                                key: ValueKey(pet.id ?? pet.name),
+                                name: pet.name,
+                                breed: pet.breed,
+                                age: pet.age,
+                                imagePath: pet.imagePath,
+                                imageBytes: pet.imageBytes,
+                                isVaccinated: pet.isVaccinated,
+                                petId: pet.id,
+                                isFavorite: pet.isFavorite,
+                                animationDelay: Duration(milliseconds: index * 85),
+                                onTap: () => _openPetDetails(pet),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
           ],
         ),
       ),
-    );
+    ));
   }
 }

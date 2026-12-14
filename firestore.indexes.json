@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "veterinarians",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "isVerified", "order": "ASCENDING" },
+        { "fieldPath": "isActive", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
