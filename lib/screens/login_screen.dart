@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../widgets/vetaware_ui.dart';
 
 import '../theme/app_theme.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -14,7 +15,7 @@ class LoginScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return VetAwareUiScope(child: Scaffold(
       body: Stack(
         children: [
           Positioned.fill(
@@ -58,7 +59,7 @@ class LoginScreen extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ));
   }
 
   void _openLoginSheet(BuildContext context) {
@@ -151,6 +152,28 @@ class _LoginSheetState extends State<_LoginSheet> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Future<void> _forgotPassword() async {
+    final email = TextEditingController(text: _emailController.text.trim());
+    final requested = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Reset password'),
+      content: TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email address')),
+      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Send'))],
+    ));
+    if (requested != true || !mounted) { email.dispose(); return; }
+    try {
+      await FirebaseAuthService.sendPasswordReset(email.text);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('If an account uses that email, a reset message will be sent.')));
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      final message = e.code == 'user-not-found'
+          ? 'If an account uses that email, a reset message will be sent.'
+          : 'Could not send a reset message. Check your connection and try again.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not send a reset message. Check your connection and try again.')));
+    } finally { email.dispose(); }
   }
 
   @override
@@ -302,6 +325,7 @@ class _LoginSheetState extends State<_LoginSheet> {
                             ),
                     ),
                   ),
+                  TextButton(onPressed: _isLoading ? null : _forgotPassword, child: const Text('Forgot password?')),
                   const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,

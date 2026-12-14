@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import '../widgets/vetaware_ui.dart';
 
 import '../theme/app_theme.dart';
 import '../services/firebase_auth_service.dart';
+import '../services/veterinarian_repository.dart';
+import '../models/veterinarian.dart';
+import 'dart:async';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -10,7 +14,7 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = FirebaseAuthService.currentUser;
 
-    return Scaffold(
+    return VetAwareUiScope(child: Scaffold(
       backgroundColor: AppTheme.lightBackground,
       body: SafeArea(
         bottom: false,
@@ -136,25 +140,30 @@ class ProfileScreen extends StatelessWidget {
                 icon: Icons.person_outline_rounded,
                 title: 'Personal Information',
                 subtitle: 'Your profile details',
+                onTap: () => Navigator.pushNamed(context, '/edit-profile'),
               ),
               const SizedBox(height: 10),
               _settingsTile(
                 icon: Icons.pets_rounded,
                 title: 'My Pets',
                 subtitle: 'Your registered companions',
+                onTap: () => Navigator.pushNamed(context, '/pets'),
               ),
               const SizedBox(height: 10),
               _settingsTile(
                 icon: Icons.notifications_none_rounded,
                 title: 'Notifications',
                 subtitle: 'Reminders and updates',
+                onTap: () => Navigator.pushNamed(context, '/reminders'),
               ),
               const SizedBox(height: 10),
-              _settingsTile(
-                icon: Icons.help_outline_rounded,
-                title: 'Help & Support',
-                subtitle: 'Guidance for using VetAware',
-              ),
+              _settingsTile(icon: Icons.search_rounded, title: 'Find a Veterinarian', subtitle: 'Verified providers and availability', onTap: () => Navigator.pushNamed(context, '/find-vet')),
+              const SizedBox(height: 10),
+              _settingsTile(icon: Icons.medical_information_outlined, title: 'Veterinarian application', subtitle: 'Apply for provider review', onTap: () => Navigator.pushNamed(context, '/vet-application')),
+              const SizedBox(height: 10),
+              _settingsTile(icon: Icons.lock_reset_outlined, title: 'Reset password', subtitle: 'Send a password reset email', onTap: () => _resetPassword(context)),
+              const SizedBox(height: 10),
+              StreamBuilder<Veterinarian?>(stream: VeterinarianRepository.instance.watchMyProvider(), builder: (context, snapshot) => snapshot.data == null ? const SizedBox.shrink() : _settingsTile(icon: Icons.local_hospital_outlined, title: 'Vet Dashboard', subtitle: 'Manage clinic availability and requests', onTap: () => Navigator.pushNamed(context, '/vet-dashboard'))),
               const SizedBox(height: 28),
               const Text(
                 'SESSION',
@@ -170,15 +179,14 @@ class ProfileScreen extends StatelessWidget {
                 width: double.infinity,
                 height: 54,
                 child: OutlinedButton.icon(
-                  onPressed: () {
-                    FirebaseAuthService.signOut().then((_) {
+                  onPressed: () async {
+                    try {
+                      await FirebaseAuthService.signOut();
                       if (!context.mounted) return;
-                      Navigator.pushNamedAndRemoveUntil(
-                        context,
-                        '/welcome',
-                        (route) => false,
-                      );
-                    });
+                      Navigator.pushNamedAndRemoveUntil(context, '/welcome', (route) => false);
+                    } catch (_) {
+                      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not sign out. Please try again.')));
+                    }
                   },
                   icon: const Icon(Icons.logout_rounded, size: 19),
                   label: const Text('Log Out'),
@@ -200,15 +208,19 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _settingsTile({
     required IconData icon,
     required String title,
     required String subtitle,
+    required VoidCallback onTap,
   }) {
-    return Container(
+    return InkWell(
+      borderRadius: BorderRadius.circular(17),
+      onTap: onTap,
+      child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
       decoration: BoxDecoration(
         color: AppTheme.paper,
@@ -250,6 +262,20 @@ class ProfileScreen extends StatelessWidget {
           const Icon(Icons.chevron_right_rounded, color: AppTheme.greyText, size: 21),
         ],
       ),
+      ),
     );
   }
+
+  Future<void> _resetPassword(BuildContext context) async {
+    final email = userEmail;
+    try {
+      await FirebaseAuthService.sendPasswordReset(email);
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('If an account uses that email, a password reset message will be sent.')));
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ArgumentError ? e.toString().replaceFirst('Invalid argument(s): ', '') : 'Could not send a reset email. Check your connection and try again.')));
+    }
+  }
+
+  String get userEmail => FirebaseAuthService.currentUser?.email ?? '';
 }

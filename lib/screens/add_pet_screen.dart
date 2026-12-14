@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../widgets/vetaware_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../models/pet.dart';
@@ -20,15 +21,15 @@ class AddPetScreen extends StatelessWidget {
     this.initialPet,
   });
 
-  static const Color cream = Color(0xFFF6F3EA);
-  static const Color darkText = Color(0xFF183B2D);
-  static const Color greyText = Color(0xFF748078);
-  static const Color teal = Color(0xFF216B4C);
-  static const Color pink = Color(0xFFF6EAE3);
+  static const Color cream = Color(0xFFF7FAFC);
+  static const Color darkText = Color(0xFF243447);
+  static const Color greyText = Color(0xFF65758B);
+  static const Color teal = Color(0xFF16B8A6);
+  static const Color pink = Color(0xFFEAF0F5);
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return VetAwareUiScope(child: Scaffold(
       backgroundColor: cream,
 
       // The body receives only the space above the bottom navigation.
@@ -275,7 +276,7 @@ class AddPetScreen extends StatelessWidget {
 
       // Keep the Pets tab selected.
       bottomNavigationBar: const BottomNavBar(activeIndex: 1),
-    );
+    ));
   }
 
   // FEATURE ROW
@@ -365,9 +366,9 @@ class _AddPetSheet extends StatefulWidget {
 }
 
 class _AddPetSheetState extends State<_AddPetSheet> {
-  static const Color darkText = Color(0xFF183B2D);
-  static const Color greyText = Color(0xFF748078);
-  static const Color teal = Color(0xFF216B4C);
+  static const Color darkText = Color(0xFF243447);
+  static const Color greyText = Color(0xFF65758B);
+  static const Color teal = Color(0xFF16B8A6);
 
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
@@ -474,6 +475,7 @@ class _AddPetSheetState extends State<_AddPetSheet> {
       imagePath: existing?.imagePath ?? 'assets/images/pet_care_hero.png',
       imageBytes: _selectedImageBytes,
       isVaccinated: existing?.isVaccinated ?? false,
+      isFavorite: existing?.isFavorite ?? false,
       notes: _notesController.text.trim(),
     );
 

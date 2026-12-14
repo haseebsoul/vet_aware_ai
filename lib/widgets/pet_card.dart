@@ -2,6 +2,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import '../services/pet_repository.dart';
 
 // =====================================================
 // PET CARD
@@ -15,6 +16,8 @@ class PetCard extends StatefulWidget {
   final String imagePath;
   final Uint8List? imageBytes;
   final bool isVaccinated;
+  final String? petId;
+  final bool isFavorite;
 
   final VoidCallback? onTap;
   final Duration animationDelay;
@@ -27,6 +30,8 @@ class PetCard extends StatefulWidget {
     required this.imagePath,
     this.imageBytes,
     required this.isVaccinated,
+    this.petId,
+    this.isFavorite = false,
     this.onTap,
     this.animationDelay = Duration.zero,
   });
@@ -39,9 +44,9 @@ class _PetCardState extends State<PetCard>
     with SingleTickerProviderStateMixin {
 
   // LIGHT COLOUR PALETTE
-  static const Color darkText = Color(0xFF183B2D);
-  static const Color greyText = Color(0xFF748078);
-  static const Color teal = Color(0xFF216B4C);
+  static const Color darkText = Color(0xFF243447);
+  static const Color greyText = Color(0xFF65758B);
+  static const Color teal = Color(0xFF16B8A6);
   static const Color white = Color(0xFFFFFFFF);
 
   // Entrance animation controller.
@@ -57,6 +62,7 @@ class _PetCardState extends State<PetCard>
   @override
   void initState() {
     super.initState();
+    _isFavorite = widget.isFavorite;
 
     _controller = AnimationController(
       vsync: this,
@@ -101,6 +107,12 @@ class _PetCardState extends State<PetCard>
   }
 
   @override
+  void didUpdateWidget(covariant PetCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isFavorite != widget.isFavorite) _isFavorite = widget.isFavorite;
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
@@ -142,7 +154,7 @@ class _PetCardState extends State<PetCard>
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(23),
             border: Border.all(
-              color: const Color(0xFFE3E8E0),
+              color: const Color(0xFFD9E1E8),
               width: 1,
             ),
           ),
@@ -236,9 +248,14 @@ class _PetCardState extends State<PetCard>
                     : 'Add to favourites',
 
                 onPressed: () {
-                  setState(() {
-                    _isFavorite = !_isFavorite;
-                  });
+                  final next = !_isFavorite;
+                  setState(() => _isFavorite = next);
+                  final id = widget.petId;
+                  if (id != null) {
+                    PetRepository.instance.setFavorite(id, next).catchError((_) {
+                      if (mounted) setState(() => _isFavorite = !next);
+                    });
+                  }
                 },
 
                 constraints: const BoxConstraints(
@@ -274,7 +291,7 @@ class _PetCardState extends State<PetCard>
 
                       color: _isFavorite
                           ? const Color(0xFFE97886)
-                          : const Color(0xFF748078),
+                          : const Color(0xFF65758B),
 
                       size: 23,
                     ),
@@ -293,7 +310,7 @@ class _PetCardState extends State<PetCard>
     return Container(
       width: 76,
       height: 76,
-      color: const Color(0xFFE7F0E8),
+      color: const Color(0xFFE4F6F3),
       child: const Icon(
         Icons.pets_rounded,
         color: teal,
@@ -312,8 +329,8 @@ class _PetCardState extends State<PetCard>
         : const Color(0xFFA87534);
 
     final Color backgroundColor = widget.isVaccinated
-        ? const Color(0xFFE7F0E8)
-        : const Color(0xFFFAF1DD);
+        ? const Color(0xFFE4F6F3)
+        : const Color(0xFFEAF0F5);
 
     return Container(
       padding: const EdgeInsets.symmetric(

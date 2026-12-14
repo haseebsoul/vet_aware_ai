@@ -60,11 +60,10 @@ class PetRepository {
   Future<String> addPet(Pet pet) async {
     final uid = _currentUid;
     final document = _userPets.doc();
-    final now = DateTime.now().toUtc().toIso8601String();
     final data = pet.toMap()
       ..['ownerUid'] = uid
-      ..['createdAt'] = now
-      ..['updatedAt'] = now;
+      ..['createdAt'] = FieldValue.serverTimestamp()
+      ..['updatedAt'] = FieldValue.serverTimestamp();
 
     await document.set(data);
     return document.id;
@@ -78,7 +77,7 @@ class PetRepository {
 
     final data = pet.toMap()
       ..['ownerUid'] = _currentUid
-      ..['updatedAt'] = DateTime.now().toUtc().toIso8601String();
+      ..['updatedAt'] = FieldValue.serverTimestamp();
 
     await _userPets.doc(id).update(data);
   }
@@ -87,8 +86,20 @@ class PetRepository {
     if (id.isEmpty) {
       throw ArgumentError('This pet is missing its Firestore document ID.');
     }
-    await _userPets.doc(id).delete();
+    final uid = _currentUid;
+    final petRef = _userPets.doc(id);
+    final health = await petRef.collection('healthRecords').limit(1).get();
+    final checks = await petRef.collection('healthAssessments').limit(1).get();
+    final reminders = await _firestore.collection('users').doc(uid).collection('reminders').where('petId', isEqualTo: id).limit(1).get();
+    final appointments = await _firestore.collection('appointments').where('ownerUid', isEqualTo: uid).get();
+    final hasAppointment = appointments.docs.any((d) => d.data()['petId'] == id);
+    if (health.docs.isNotEmpty || checks.docs.isNotEmpty || reminders.docs.isNotEmpty || hasAppointment) {
+      throw StateError('This pet has health history, reminders, or appointment records. Keep the pet profile so that history stays linked.');
+    }
+    await petRef.delete();
   }
+
+  Future<void> setFavorite(String id, bool value) => _userPets.doc(id).update({'isFavorite': value, 'updatedAt': FieldValue.serverTimestamp()});
 
   Future<Pet?> findPetByName(String name) async {
     final normalizedName = name.trim().toLowerCase();

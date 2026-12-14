@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../widgets/vetaware_ui.dart';
 
 import '../theme/app_theme.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -112,7 +113,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return VetAwareUiScope(child: Scaffold(
       backgroundColor: AppTheme.lightBackground,
       body: SafeArea(
         child: Center(
@@ -143,7 +144,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _glassForm() {

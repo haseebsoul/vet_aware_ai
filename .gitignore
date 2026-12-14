@@ -38,3 +38,6 @@ app.*.map.json
 # Firebase client configuration is generated per developer machine.
 lib/firebase_options.dart
 android/app/google-services.json
+
+# Firestore rules test dependencies
+rules-tests/node_modules/

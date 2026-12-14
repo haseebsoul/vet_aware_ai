@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../widgets/vetaware_ui.dart';
 import '../widgets/vetaware_brand_mark.dart';
 
 // =====================================================
@@ -9,14 +10,14 @@ class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
   // Palette.
-  static const Color cream = Color(0xFFF6F3EA);
-  static const Color darkText = Color(0xFF183B2D);
-  static const Color teal = Color(0xFF216B4C);
-  static const Color peach = Color(0xFFB66E55);
+  static const Color cream = Color(0xFFF7FAFC);
+  static const Color darkText = Color(0xFF243447);
+  static const Color teal = Color(0xFF16B8A6);
+  static const Color peach = Color(0xFF65758B);
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return VetAwareUiScope(child: Scaffold(
       backgroundColor: cream,
       body: SafeArea(
         child: Padding(
@@ -306,7 +307,7 @@ class WelcomeScreen extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 
   // =====================================================
@@ -369,7 +370,7 @@ class _ArrowBadge extends StatelessWidget {
       width: 32,
       height: 32,
       decoration: const BoxDecoration(
-        color: Color(0xFF216B4C),
+        color: Color(0xFF16B8A6),
         shape: BoxShape.circle,
       ),
       child: const Icon(

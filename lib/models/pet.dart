@@ -9,6 +9,7 @@ class Pet {
   final int age;
   final String imagePath;
   final bool isVaccinated;
+  final bool isFavorite;
   final String notes;
   final Uint8List? imageBytes;
 
@@ -19,6 +20,7 @@ class Pet {
     required this.age,
     required this.imagePath,
     required this.isVaccinated,
+    this.isFavorite = false,
     this.notes = '',
     this.imageBytes,
   });
@@ -36,6 +38,7 @@ class Pet {
       'imageBase64':
           imageBytes == null ? null : base64Encode(imageBytes!),
       'isVaccinated': isVaccinated,
+      'isFavorite': isFavorite,
       'notes': notes,
     };
   }
@@ -50,6 +53,7 @@ class Pet {
       age: (map['age'] as num?)?.toInt() ?? 0,
       imagePath: map['imagePath'] as String? ?? '',
       isVaccinated: map['isVaccinated'] as bool? ?? false,
+      isFavorite: map['isFavorite'] as bool? ?? false,
       notes: map['notes'] as String? ?? '',
       imageBytes: encodedImage is String && encodedImage.isNotEmpty
           ? base64Decode(encodedImage)
@@ -64,6 +68,7 @@ class Pet {
     int? age,
     String? imagePath,
     bool? isVaccinated,
+    bool? isFavorite,
     String? notes,
     Uint8List? imageBytes,
   }) {
@@ -74,6 +79,7 @@ class Pet {
       age: age ?? this.age,
       imagePath: imagePath ?? this.imagePath,
       isVaccinated: isVaccinated ?? this.isVaccinated,
+      isFavorite: isFavorite ?? this.isFavorite,
       notes: notes ?? this.notes,
       imageBytes: imageBytes ?? this.imageBytes,
     );

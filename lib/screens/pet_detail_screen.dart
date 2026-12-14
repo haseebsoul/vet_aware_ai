@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import '../widgets/vetaware_ui.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../models/pet.dart';
 import '../services/pet_repository.dart';
+import '../models/care_reminder.dart';
+import '../services/reminder_repository.dart';
 import 'add_pet_screen.dart';
 
 // =====================================================
@@ -13,23 +16,23 @@ class PetProfileScreen extends StatelessWidget {
   const PetProfileScreen({super.key, required this.pet});
 
   // Palette.
-  static const Color cream = Color(0xFFF6F3EA);
-  static const Color darkText = Color(0xFF183B2D);
-  static const Color greyText = Color(0xFF748078);
-  static const Color mintDeep = Color(0xFF216B4C);
-  static const Color mintLight = Color(0xFFE7F0E8);
-  static const Color amber = Color(0xFFB9833D);
-  static const Color amberLight = Color(0xFFFAF1DD);
-  static const Color lavender = Color(0xFFEEF2EA);
-  static const Color purpleDeep = Color(0xFF567468);
-  static const Color pink = Color(0xFFF6EAE3);
-  static const Color pinkDeep = Color(0xFFB66E55);
-  static const Color blueLight = Color(0xFFE8EFEC);
-  static const Color blueDeep = Color(0xFF58766D);
+  static const Color cream = Color(0xFFF7FAFC);
+  static const Color darkText = Color(0xFF243447);
+  static const Color greyText = Color(0xFF65758B);
+  static const Color mintDeep = Color(0xFF16B8A6);
+  static const Color mintLight = Color(0xFFE4F6F3);
+  static const Color amber = Color(0xFF16B8A6);
+  static const Color amberLight = Color(0xFFEAF0F5);
+  static const Color lavender = Color(0xFFEAF0F5);
+  static const Color purpleDeep = Color(0xFF65758B);
+  static const Color pink = Color(0xFFEAF0F5);
+  static const Color pinkDeep = Color(0xFF65758B);
+  static const Color blueLight = Color(0xFFEAF0F5);
+  static const Color blueDeep = Color(0xFF65758B);
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return VetAwareUiScope(child: Scaffold(
       backgroundColor: cream,
       body: SingleChildScrollView(
         padding: const EdgeInsets.only(bottom: 140),
@@ -118,52 +121,25 @@ class PetProfileScreen extends StatelessWidget {
                     ],
                     icon: const Icon(Icons.more_vert_rounded, color: darkText),
                   ),
-                  // Pet switcher.
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(30),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
+                  StreamBuilder<List<Pet>>(
+                    stream: PetRepository.instance.watchPets(),
+                    builder: (context, snapshot) {
+                      final pets = snapshot.data ?? [pet];
+                      return PopupMenuButton<Pet>(
+                        tooltip: 'Switch pet',
+                        onSelected: (selected) => Navigator.pushReplacementNamed(context, '/pet-profile', arguments: selected),
+                        itemBuilder: (context) => [for (final item in pets) PopupMenuItem(value: item, child: Text(item.name))],
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 12, offset: const Offset(0, 4))]),
+                          child: Row(children: [
+                            Container(width: 30, height: 30, decoration: BoxDecoration(shape: BoxShape.circle, image: DecorationImage(image: pet.imageBytes == null ? AssetImage(pet.imagePath) : MemoryImage(pet.imageBytes!), fit: BoxFit.cover))),
+                            const SizedBox(width: 8), Text(pet.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: darkText)),
+                            const SizedBox(width: 4), const Icon(Icons.keyboard_arrow_down_rounded, color: darkText, size: 18),
+                          ]),
                         ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            image: DecorationImage(
-                              image: pet.imageBytes == null
-                                  ? AssetImage(pet.imagePath)
-                                  : MemoryImage(pet.imageBytes!),
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          pet.name,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: darkText,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: darkText,
-                          size: 18,
-                        ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -289,279 +265,37 @@ class PetProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
-            // =========================================
-            // INFO CHIPS — Gender · Age · Weight.
-            // =========================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  _infoChip('Gender', 'Female', mintLight, mintDeep),
-                  const SizedBox(width: 10),
-                  _infoChip('Age', pet.age == 1 ? '1 year' : '${pet.age} years', lavender, purpleDeep),
-                  const SizedBox(width: 10),
-                  _infoChip('Weight', '4.2 kg', pink, pinkDeep),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // =========================================
-            // MEDICAL HISTORY CARD.
-            // =========================================
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Header.
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Medical History',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: darkText,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: mintLight,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Row(
-                            children: [
-                              Text(
-                                'Up to Date',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: mintDeep,
-                                ),
-                              ),
-                              SizedBox(width: 4),
-                              Icon(
-                                Icons.verified_rounded,
-                                color: mintDeep,
-                                size: 13,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Health updates at a glance',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: greyText,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Progress.
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '2 of 3 vaccines completed',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: darkText,
-                          ),
-                        ),
-                        Text(
-                          '67%',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: mintDeep,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: LinearProgressIndicator(
-                        value: 0.67,
-                        minHeight: 6,
-                        backgroundColor: mintLight,
-                        valueColor:
-                            const AlwaysStoppedAnimation(mintDeep),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Divider.
-                    Container(
-                      height: 1,
-                      color: const Color(0xFFE3E8E0),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Finished.
-                    const Text(
-                      'Finished Vaccines',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: darkText,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _vaccineRow(
-                      name: 'Rabies Vaccine',
-                      date: '23 Jun 2023',
-                      icon: Icons.check_rounded,
-                      color: mintDeep,
-                      bgColor: mintLight,
-                    ),
-                    const SizedBox(height: 8),
-                    _vaccineRow(
-                      name: 'FVRCP Vaccine',
-                      date: '12 Jun 2023',
-                      icon: Icons.check_rounded,
-                      color: mintDeep,
-                      bgColor: mintLight,
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Divider.
-                    Container(
-                      height: 1,
-                      color: const Color(0xFFE3E8E0),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Upcoming.
-                    const Text(
-                      'Upcoming',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: darkText,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    // FIX: Booster uses clock icon (not checkmark).
-                    _vaccineRow(
-                      name: 'Booster Vaccine',
-                      date: '24 Aug 2026',
-                      icon: Icons.schedule_rounded,
-                      color: amber,
-                      bgColor: amberLight,
-                    ),
-                  ],
-                ),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: mintLight)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Pet details', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: darkText)),
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 8, children: [
+                    _infoChip('Age', pet.age == 1 ? '1 year' : '${pet.age} years', lavender, purpleDeep),
+                    _infoChip('Breed', pet.breed.isEmpty ? 'Not provided' : pet.breed, mintLight, mintDeep),
+                    _infoChip('Vaccination', pet.isVaccinated ? 'Marked vaccinated' : 'Not marked', amberLight, amber),
+                  ]),
+                  const SizedBox(height: 14),
+                  StreamBuilder<List<CareReminder>>(
+                    stream: ReminderRepository.instance.watch(includeCompleted: false),
+                    builder: (context, snapshot) {
+                      final due = (snapshot.data ?? const <CareReminder>[]).where((r) => r.petId == pet.id).toList()..sort((a, b) => a.dueAt.compareTo(b.dueAt));
+                      if (due.isEmpty) return const Text('No upcoming care reminders for this pet.');
+                      return ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.notifications_active_outlined), title: Text('Next: ${due.first.title}'), subtitle: Text(due.first.dueAt.toLocal().toString()), onTap: () => Navigator.pushNamed(context, '/reminders', arguments: pet.id));
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: () => Navigator.pushNamed(context, '/health-records', arguments: pet), icon: const Icon(Icons.medical_information_outlined), label: const Text('Health records and timeline'))),
+                  SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: () => Navigator.pushNamed(context, '/reminders', arguments: pet.id), icon: const Icon(Icons.notifications_none), label: const Text('Care reminders'))),
+                  SizedBox(width: double.infinity, child: FilledButton.tonalIcon(onPressed: () => Navigator.pushNamed(context, '/find-vet'), icon: const Icon(Icons.search), label: const Text('Find a veterinarian'))),
+                ]),
               ),
             ),
-            const SizedBox(height: 20),
-
-            // =========================================
-            // PET LIFESTYLE CARD.
-            // FIX: width: double.infinity so it stretches.
-            // =========================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Pet Lifestyle',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: darkText,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Fun Quirks & Habits',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: greyText,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _lifestyleChip(
-                          Icons.nightlight_round,
-                          'Nocturnal',
-                          lavender,
-                          purpleDeep,
-                        ),
-                        _lifestyleChip(
-                          Icons.sentiment_satisfied_alt,
-                          'Playful',
-                          mintLight,
-                          mintDeep,
-                        ),
-                        _lifestyleChip(
-                          Icons.self_improvement,
-                          'Calm',
-                          blueLight,
-                          blueDeep,
-                        ),
-                        _lifestyleChip(
-                          Icons.volume_off_rounded,
-                          'Quiet',
-                          pink,
-                          pinkDeep,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // =========================================
+            const SizedBox(height: 20),            // =========================================
             // OWNER NOTE CARD — fills the empty space.
             // =========================================
             Padding(
@@ -622,7 +356,7 @@ class PetProfileScreen extends StatelessWidget {
         ),
       ),
       bottomNavigationBar: const BottomNavBar(activeIndex: 1),
-    );
+    ));
   }
 
   Future<void> _editPet(BuildContext context) async {
@@ -741,103 +475,5 @@ class PetProfileScreen extends StatelessWidget {
   }
 
   // =====================================================
-  // HELPER: Vaccine row — FIXED: accepts custom icon.
-  // =====================================================
-  Widget _vaccineRow({
-    required String name,
-    required String date,
-    required IconData icon,
-    required Color color,
-    required Color bgColor,
-  }) {
-    return Row(
-      children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(
-            Icons.vaccines_rounded,
-            color: color,
-            size: 20,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                name,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: darkText,
-                  letterSpacing: -0.1,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                date,
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  color: greyText,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Container(
-          width: 22,
-          height: 22,
-          decoration: BoxDecoration(
-            color: bgColor,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            icon,   // ← checkmark for done, clock for upcoming
-            color: color,
-            size: 14,
-          ),
-        ),
-      ],
-    );
-  }
 
-  // =====================================================
-  // HELPER: Lifestyle chip.
-  // =====================================================
-  Widget _lifestyleChip(
-    IconData icon,
-    String label,
-    Color bgColor,
-    Color textColor,
-  ) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: textColor, size: 14),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w800,
-              color: textColor,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

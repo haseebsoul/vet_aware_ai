@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/vetaware_ui.dart';
 
 import '../models/pet.dart';
 import '../services/app_preferences.dart';
@@ -17,10 +18,10 @@ class MyPetsScreen extends StatefulWidget {
 }
 
 class _MyPetsScreenState extends State<MyPetsScreen> {
-  static const Color cream = Color(0xFFF6F3EA);
-  static const Color darkText = Color(0xFF183B2D);
-  static const Color greyText = Color(0xFF748078);
-  static const Color teal = Color(0xFF216B4C);
+  static const Color cream = Color(0xFFF7FAFC);
+  static const Color darkText = Color(0xFF243447);
+  static const Color greyText = Color(0xFF65758B);
+  static const Color teal = Color(0xFF16B8A6);
 
   final TextEditingController _searchController = TextEditingController();
   late Stream<List<Pet>> _petsStream;
@@ -136,7 +137,7 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return VetAwareUiScope(child: Scaffold(
       backgroundColor: cream,
       body: SafeArea(
         child: Column(
@@ -231,7 +232,7 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Color(0xFFE3E8E0)),
+                    borderSide: const BorderSide(color: Color(0xFFD9E1E8)),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -334,6 +335,8 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
                                 imagePath: pet.imagePath,
                                 imageBytes: pet.imageBytes,
                                 isVaccinated: pet.isVaccinated,
+                                petId: pet.id,
+                                isFavorite: pet.isFavorite,
                                 animationDelay: Duration(milliseconds: index * 85),
                                 onTap: () => _openPetDetails(pet),
                               ),
@@ -349,6 +352,6 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
 }
