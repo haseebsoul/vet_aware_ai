@@ -798,7 +798,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         final page = _petsController.page ??
                             _petsController.initialPage.toDouble();
                         scale = (1 - (page - index).abs() * .045)
-                            .clamp(.95, 1.0);
+                            .clamp(.95, 1.0).toDouble();
                       }
                       return Transform.scale(scale: scale, child: child);
                     },
@@ -1655,7 +1655,7 @@ class _MiniBarChart extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 350),
                   curve: Curves.easeOutCubic,
-                  height: (values[index] / safeMax * 56).clamp(4.0, 56.0),
+                  height: (values[index] / safeMax * 56).clamp(4.0, 56.0).toDouble(),
                   decoration: BoxDecoration(
                     color: index == values.length - 1
                         ? color
