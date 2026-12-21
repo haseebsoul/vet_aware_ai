@@ -8,7 +8,7 @@ const List<String> presetPetImages = [
   'assets/images/luna_cat.jpg',
   'assets/images/bella_dog.jpg',
   'assets/images/coco_parrot.jpg',
-  'assets/images/pet_hero.jpg',
+  'assets/images/tip_exercise.jpg',
   'assets/images/rabbit.jpg',
   'assets/images/kitten.jpg',
   'assets/images/ginger_cat.jpg',

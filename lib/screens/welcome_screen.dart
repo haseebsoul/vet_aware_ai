@@ -33,7 +33,7 @@ class WelcomeScreen extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   Image.asset(
-                    'assets/images/pet_hero.jpg',
+                    'assets/images/tip_exercise.jpg',
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => Container(
                       color: context.accentSoft,

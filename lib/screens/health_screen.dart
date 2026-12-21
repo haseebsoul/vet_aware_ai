@@ -10,6 +10,7 @@ import 'check_screen.dart';
 import 'messages_screen.dart';
 import 'notifications_screen.dart';
 import 'shared_reports_screen.dart';
+import '../design_system/motion.dart';
 
 /// Health hub: AI care front and centre, the existing guided health
 /// check, a records timeline built from the user's real pets, and
@@ -39,9 +40,7 @@ class HealthScreen extends StatelessWidget {
             tooltip: 'Shared reports',
             icon: const Icon(Icons.description_rounded),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const SharedReportsScreen(),
-              ),
+              VetPageRoute<void>(builder: (_) => const SharedReportsScreen()),
             ),
           ),
           const NotificationBellButton(),
@@ -68,7 +67,7 @@ class HealthScreen extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 20),
-              _aiCareCard(context, service),
+              ScrollReveal(child: _aiCareCard(context, service)),
               const SizedBox(height: 14),
               Row(
                 children: [
@@ -79,7 +78,7 @@ class HealthScreen extends StatelessWidget {
                       title: 'Health check',
                       subtitle: '3-step guided check',
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
+                        VetPageRoute<void>(
                           builder: (_) => Scaffold(
                             backgroundColor: AppTheme.background,
                             appBar: AppBar(title: const Text('Health check')),
@@ -97,7 +96,7 @@ class HealthScreen extends StatelessWidget {
                       title: 'Messages',
                       subtitle: 'Chat with a vet',
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
+                        VetPageRoute<void>(
                           builder: (_) => const MessagesScreen(),
                         ),
                       ),
@@ -107,16 +106,19 @@ class HealthScreen extends StatelessWidget {
               ),
               const SizedBox(height: 28),
               if (initialPets != null)
-                _recordsAndReminders(context, initialPets!)
+                ScrollReveal(
+                  index: 2,
+                  child: _recordsAndReminders(context, initialPets!),
+                )
               else
                 StreamBuilder<List<Pet>>(
                   stream: petsStream ?? PetRepository.instance.watchPets(),
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting &&
                         !snapshot.hasData) {
-                      return const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 32),
-                        child: Center(child: CircularProgressIndicator()),
+                      return const SkeletonList(
+                        count: 2,
+                        padding: EdgeInsets.zero,
                       );
                     }
                     if (snapshot.hasError) {
@@ -129,9 +131,12 @@ class HealthScreen extends StatelessWidget {
                         ),
                       );
                     }
-                    return _recordsAndReminders(
-                      context,
-                      snapshot.data ?? const [],
+                    return ScrollReveal(
+                      index: 2,
+                      child: _recordsAndReminders(
+                        context,
+                        snapshot.data ?? const [],
+                      ),
                     );
                   },
                 ),
@@ -148,82 +153,85 @@ class HealthScreen extends StatelessWidget {
   }
 
   Widget _aiCareCard(BuildContext context, AiService service) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(28),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => AiChatScreen(service: service),
+    return PressScale(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(28),
+          onTap: () => Navigator.of(context).push(
+            VetPageRoute<void>(builder: (_) => AiChatScreen(service: service)),
           ),
-        ),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [AppTheme.primary, AppTheme.primaryDark],
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppTheme.primary, AppTheme.primaryDark],
+              ),
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: AppTheme.cardShadow,
             ),
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: AppTheme.cardShadow,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.auto_awesome_rounded,
-                      color: Colors.white,
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text(
-                      'AI CARE',
-                      style: TextStyle(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.auto_awesome_rounded,
                         color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.4,
+                        size: 24,
                       ),
                     ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Text(
+                        'AI CARE',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.4,
+                        ),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.arrow_forward_rounded,
+                      color: Colors.white,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Ask about symptoms,\nfeeding or behaviour',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 25,
+                    fontWeight: FontWeight.w800,
+                    height: 1.18,
+                    letterSpacing: -0.4,
                   ),
-                  const Icon(Icons.arrow_forward_rounded, color: Colors.white),
-                ],
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Ask about symptoms,\nfeeding or behaviour',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 25,
-                  fontWeight: FontWeight.w800,
-                  height: 1.18,
-                  letterSpacing: -0.4,
                 ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                service.isConfigured
-                    ? service.statusLabel
-                    : 'Guided triage (AI provider not configured) — '
-                          'structured questions with rule-based guidance.',
-                style: const TextStyle(
-                  color: Color(0xE6FFFFFF),
-                  fontSize: 13.5,
-                  height: 1.45,
+                const SizedBox(height: 10),
+                Text(
+                  service.isConfigured
+                      ? service.statusLabel
+                      : 'Guided triage (AI provider not configured) — '
+                            'structured questions with rule-based guidance.',
+                  style: const TextStyle(
+                    color: Color(0xE6FFFFFF),
+                    fontSize: 13.5,
+                    height: 1.45,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -237,34 +245,36 @@ class HealthScreen extends StatelessWidget {
     required String subtitle,
     required VoidCallback onTap,
   }) {
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: context.accentSoft,
-                  shape: BoxShape.circle,
+    return PressScale(
+      child: Card(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: context.accentSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: context.accentDeep),
                 ),
-                child: Icon(icon, color: context.accentDeep),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w800,
+                const SizedBox(height: 14),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 3),
-              Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-            ],
+                const SizedBox(height: 3),
+                Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
           ),
         ),
       ),
@@ -469,7 +479,7 @@ class HealthScreen extends StatelessWidget {
                   avatar: const Icon(Icons.auto_awesome_rounded, size: 17),
                   label: Text('Ask about ${pet.name}'),
                   onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                    VetPageRoute<void>(
                       builder: (_) => AiChatScreen(
                         initialPet: pet,
                         initialPets: pets,

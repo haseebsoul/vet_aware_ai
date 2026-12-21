@@ -8,6 +8,8 @@ import '../widgets/bottom_nav_bar.dart';
 import '../widgets/pet_actions.dart';
 import '../widgets/pet_image.dart';
 import 'main_shell.dart';
+import 'slice5_screens.dart';
+import '../design_system/motion.dart';
 
 /// Typed route arguments for /pet-profile.
 class PetDetailArgs {
@@ -109,9 +111,18 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
     final pet = _pet;
     final status = pet.vaccinationStatus;
     final (statusBg, statusFg) = switch (status) {
-      VaccinationStatus.vaccinated => (context.palette.successSoft, context.palette.success),
-      VaccinationStatus.notVaccinated => (context.palette.dangerSoft, context.palette.danger),
-      VaccinationStatus.unknown => (context.palette.warningSoft, context.palette.warning),
+      VaccinationStatus.vaccinated => (
+        context.palette.successSoft,
+        context.palette.success,
+      ),
+      VaccinationStatus.notVaccinated => (
+        context.palette.dangerSoft,
+        context.palette.danger,
+      ),
+      VaccinationStatus.unknown => (
+        context.palette.warningSoft,
+        context.palette.warning,
+      ),
     };
     return Scaffold(
       extendBody: true,
@@ -129,26 +140,33 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
             child: Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _edit,
-                    icon: const Icon(Icons.edit_outlined, size: 18),
-                    label: const Text(
-                      'Edit',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  child: PressScale(
+                    child: OutlinedButton.icon(
+                      onPressed: _edit,
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: const Text(
+                        'Edit',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   flex: 2,
-                  child: FilledButton.icon(
-                    onPressed: () => ShellNavigation.goToTab(context, 3),
-                    icon: const Icon(Icons.medical_services_rounded, size: 19),
-                    label: const Text(
-                      'Health Check',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  child: PressScale(
+                    child: FilledButton.icon(
+                      onPressed: () => ShellNavigation.goToTab(context, 3),
+                      icon: const Icon(
+                        Icons.medical_services_rounded,
+                        size: 19,
+                      ),
+                      label: const Text(
+                        'Health Check',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                 ),
@@ -175,7 +193,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
             children: [
               Stack(
                 children: [
-                  Hero(
+                  VetHero(
                     tag: widget.heroTag ?? pet.heroTag,
                     child: PetImage(
                       pet: pet,
@@ -312,54 +330,64 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                 ),
               ],
               const SizedBox(height: 20),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _InfoChip(icon: Icons.pets_rounded, label: pet.species),
-                  _InfoChip(icon: Icons.badge_outlined, label: pet.breed),
-                  _InfoChip(
-                    icon: Icons.cake_outlined,
-                    label: '${pet.age} ${pet.age == 1 ? 'year' : 'years'} old',
-                  ),
-                  if (pet.weightKg != null)
+              ScrollReveal(
+                index: 1,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _InfoChip(icon: Icons.pets_rounded, label: pet.species),
+                    _InfoChip(icon: Icons.badge_outlined, label: pet.breed),
                     _InfoChip(
-                      icon: Icons.monitor_weight_outlined,
-                      label: '${pet.weightKg!.toStringAsFixed(1)} kg',
+                      icon: Icons.cake_outlined,
+                      label:
+                          '${pet.age} ${pet.age == 1 ? 'year' : 'years'} old',
                     ),
-                  _InfoChip(icon: Icons.wc_rounded, label: pet.gender),
-                  if (pet.dateOfBirth != null)
-                    _InfoChip(
-                      icon: Icons.calendar_month_outlined,
-                      label: formatDate(pet.dateOfBirth),
-                    ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: statusBg,
-                      borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.vaccines_rounded, size: 15, color: statusFg),
-                        const SizedBox(width: 6),
-                        Text(
-                          status.label,
-                          maxLines: 1,
-                          style: TextStyle(
-                            color: statusFg,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w800,
-                          ),
+                    if (pet.weightKg != null)
+                      _InfoChip(
+                        icon: Icons.monitor_weight_outlined,
+                        label: '${pet.weightKg!.toStringAsFixed(1)} kg',
+                      ),
+                    _InfoChip(icon: Icons.wc_rounded, label: pet.gender),
+                    if (pet.dateOfBirth != null)
+                      _InfoChip(
+                        icon: Icons.calendar_month_outlined,
+                        label: formatDate(pet.dateOfBirth),
+                      ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusBg,
+                        borderRadius: BorderRadius.circular(
+                          AppTheme.radiusPill,
                         ),
-                      ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.vaccines_rounded,
+                            size: 15,
+                            color: statusFg,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            status.label,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: statusFg,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: AppTheme.sectionGap),
               Text(
@@ -440,6 +468,53 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                 ),
               ),
               const SizedBox(height: 24),
+              Text(
+                'Care tools for ${pet.name}',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
+                  color: context.palette.ink,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => EmergencyQrScreen(initialPet: pet),
+                      ),
+                    ),
+                    icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                    label: const Text('Emergency QR'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => FamilySharingScreen(initialPet: pet),
+                      ),
+                    ),
+                    icon: const Icon(Icons.family_restroom_rounded, size: 18),
+                    label: const Text('Share with family'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        Navigator.of(context).pushNamed('/medications'),
+                    icon: const Icon(Icons.medication_rounded, size: 18),
+                    label: const Text('Medications'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        Navigator.of(context).pushNamed('/lost-found'),
+                    icon: const Icon(Icons.campaign_rounded, size: 18),
+                    label: const Text('Lost & Found'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
               OutlinedButton.icon(
                 onPressed: _delete,
                 icon: Icon(
@@ -481,16 +556,19 @@ class _OverlayButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.94),
-        shape: BoxShape.circle,
-        boxShadow: AppTheme.cardShadow,
-      ),
-      child: IconButton(
-        tooltip: tooltip,
-        icon: Icon(icon, color: iconColor ?? context.palette.ink, size: 21),
-        onPressed: onPressed,
+    return PressScale(
+      pressedScale: 0.9,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.94),
+          shape: BoxShape.circle,
+          boxShadow: AppTheme.cardShadow,
+        ),
+        child: IconButton(
+          tooltip: tooltip,
+          icon: Icon(icon, color: iconColor ?? context.palette.ink, size: 21),
+          onPressed: onPressed,
+        ),
       ),
     );
   }
@@ -502,15 +580,18 @@ class _SurfaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: context.palette.surface,
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        border: Border.all(color: context.palette.border),
-        boxShadow: AppTheme.cardShadow,
+    return ScrollReveal(
+      index: 2,
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: context.palette.surface,
+          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+          border: Border.all(color: context.palette.border),
+          boxShadow: AppTheme.cardShadow,
+        ),
+        child: child,
       ),
-      child: child,
     );
   }
 }

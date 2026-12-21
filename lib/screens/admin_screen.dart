@@ -5,6 +5,7 @@ import '../data/demo_catalog.dart';
 import '../data/doctors.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/local_store.dart';
+import '../design_system/motion.dart';
 
 /// Admin dashboard: Overview / Users / Doctors verification / Adoption /
 /// Store / Orders.
@@ -73,9 +74,7 @@ class _AdminScreenState extends State<AdminScreen> {
       ),
       body: SafeArea(
         child: _checking
-            ? const Center(
-                child: CircularProgressIndicator(color: BColors.burgundy),
-              )
+            ? const SkeletonList(count: 3)
             : (!_isAdmin && !_samplePreview)
             ? _locked()
             : Column(
@@ -104,7 +103,14 @@ class _AdminScreenState extends State<AdminScreen> {
                       ],
                     ),
                   ),
-                  Expanded(child: _section(_tab)),
+                  Expanded(
+                    child: FadeSlideSwitcher(
+                      child: KeyedSubtree(
+                        key: ValueKey(_tab),
+                        child: _section(_tab),
+                      ),
+                    ),
+                  ),
                 ],
               ),
       ),
@@ -194,37 +200,46 @@ class _AdminScreenState extends State<AdminScreen> {
     Widget countCard(String label, IconData icon, Stream<int> stream, int tab) {
       return StreamBuilder<int>(
         stream: stream,
-        builder: (context, snap) => Card(
-          margin: EdgeInsets.zero,
-          color: BColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: BColors.border),
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: () => setState(() => _tab = tab),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, color: BColors.burgundy),
-                  const SizedBox(height: 8),
-                  Text(
-                    snap.hasError
-                        ? '—'
-                        : snap.hasData
-                        ? '${snap.data}'
-                        : '…',
-                    style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                    ),
+        builder: (context, snap) => AnimatedReveal(
+          child: PressScale(
+            child: Card(
+              margin: EdgeInsets.zero,
+              color: BColors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: const BorderSide(color: BColors.border),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => setState(() => _tab = tab),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(icon, color: BColors.burgundy),
+                      const SizedBox(height: 8),
+                      if (snap.hasData && !snap.hasError)
+                        AnimatedCounter(
+                          value: snap.data!,
+                          style: const TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        )
+                      else
+                        Text(
+                          snap.hasError ? '—' : '…',
+                          style: const TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      Text(label, style: const TextStyle(color: BColors.muted)),
+                    ],
                   ),
-                  Text(label, style: const TextStyle(color: BColors.muted)),
-                ],
+                ),
               ),
             ),
           ),
@@ -310,9 +325,7 @@ class _AdminScreenState extends State<AdminScreen> {
           );
         }
         if (!snap.hasData) {
-          return const Center(
-            child: CircularProgressIndicator(color: BColors.burgundy),
-          );
+          return const SkeletonList(count: 3);
         }
         final docs = snap.data!.docs;
         if (docs.isEmpty) {
@@ -409,9 +422,7 @@ class _AdminScreenState extends State<AdminScreen> {
           );
         }
         if (!snap.hasData) {
-          return const Center(
-            child: CircularProgressIndicator(color: BColors.burgundy),
-          );
+          return const SkeletonList(count: 3);
         }
         final docs = snap.data!.docs;
         return ListView(
@@ -512,9 +523,7 @@ class _AdminScreenState extends State<AdminScreen> {
           );
         }
         if (!snap.hasData) {
-          return const Center(
-            child: CircularProgressIndicator(color: BColors.burgundy),
-          );
+          return const SkeletonList(count: 3);
         }
         final docs = snap.data!.docs;
         if (docs.isEmpty) {
@@ -611,9 +620,7 @@ class _AdminScreenState extends State<AdminScreen> {
           );
         }
         if (!snap.hasData) {
-          return const Center(
-            child: CircularProgressIndicator(color: BColors.burgundy),
-          );
+          return const SkeletonList(count: 3);
         }
         final docs = snap.data!.docs;
         if (docs.isEmpty) {
@@ -718,7 +725,7 @@ class _AdminScreenState extends State<AdminScreen> {
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
-      children: children,
+      children: children.scrollRevealed(),
     );
   }
 }

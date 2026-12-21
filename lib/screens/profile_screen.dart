@@ -11,6 +11,7 @@ import '../services/health_check_service.dart';
 import '../services/pet_repository.dart';
 import '../theme/app_theme.dart';
 import '../widgets/pet_actions.dart';
+import '../design_system/motion.dart';
 
 typedef LogoutFn = Future<void> Function();
 
@@ -35,7 +36,9 @@ class ProfileScreen extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            style: TextButton.styleFrom(foregroundColor: context.palette.danger),
+            style: TextButton.styleFrom(
+              foregroundColor: context.palette.danger,
+            ),
             child: const Text('Log Out'),
           ),
         ],
@@ -60,7 +63,6 @@ class ProfileScreen extends StatelessWidget {
     }
   }
 
-
   /// SRS FR-065/F059 support: ticket saved under the user's own account.
   Future<void> _support(BuildContext context) async {
     final controller = TextEditingController();
@@ -78,12 +80,14 @@ class ProfileScreen extends StatelessWidget {
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
           TextButton(
-              onPressed: () =>
-                  Navigator.pop(dialogContext, controller.text.trim()),
-              child: const Text('Send ticket')),
+            onPressed: () =>
+                Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Send ticket'),
+          ),
         ],
       ),
     );
@@ -99,10 +103,10 @@ class ProfileScreen extends StatelessWidget {
           .doc(uid)
           .collection('supportTickets')
           .add({
-        'message': message,
-        'status': 'open',
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+            'message': message,
+            'status': 'open',
+            'createdAt': FieldValue.serverTimestamp(),
+          });
       if (context.mounted) {
         showSnack(context, 'Support ticket sent. We will reply in-app.');
       }
@@ -126,10 +130,15 @@ class ProfileScreen extends StatelessWidget {
         'pets': [for (final p in pets) p.toMap()],
       };
       await Clipboard.setData(
-          ClipboardData(text: const JsonEncoder.withIndent('  ').convert(payload)));
+        ClipboardData(
+          text: const JsonEncoder.withIndent('  ').convert(payload),
+        ),
+      );
       if (context.mounted) {
-        showSnack(context,
-            'Your data (${pets.length} pets) was copied as JSON — paste it anywhere to save.');
+        showSnack(
+          context,
+          'Your data (${pets.length} pets) was copied as JSON — paste it anywhere to save.',
+        );
       }
     } catch (e) {
       if (context.mounted) {
@@ -146,17 +155,21 @@ class ProfileScreen extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete account?'),
         content: const Text(
-            'This permanently deletes your VetAware account and profile. '
-            'Pet records under your account will no longer be accessible.'),
+          'This permanently deletes your VetAware account and profile. '
+          'Pet records under your account will no longer be accessible.',
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              style: TextButton.styleFrom(
-                  foregroundColor: context.palette.danger),
-              child: const Text('Delete')),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(
+              foregroundColor: context.palette.danger,
+            ),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
@@ -174,9 +187,11 @@ class ProfileScreen extends StatelessWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        showSnack(context,
-            'Could not delete: ${FirebaseAuthService.friendlyError(e)} '
-            'You may need to sign in again first, then retry.');
+        showSnack(
+          context,
+          'Could not delete: ${FirebaseAuthService.friendlyError(e)} '
+          'You may need to sign in again first, then retry.',
+        );
       }
     }
   }
@@ -290,8 +305,10 @@ class ProfileScreen extends StatelessWidget {
                     leading: _SettingsIcon(icon: Icons.search_rounded),
                     title: const Text('Search'),
                     subtitle: const Text('Doctors, store, articles, pets'),
-                    trailing: Icon(Icons.chevron_right_rounded,
-                        color: context.palette.muted),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: context.palette.muted,
+                    ),
                     onTap: () => Navigator.of(context).pushNamed('/search'),
                   ),
                   const Divider(height: 1),
@@ -299,33 +316,72 @@ class ProfileScreen extends StatelessWidget {
                     leading: _SettingsIcon(icon: Icons.storefront_rounded),
                     title: const Text('Store'),
                     subtitle: const Text('Sample catalogue, sandbox checkout'),
-                    trailing: Icon(Icons.chevron_right_rounded,
-                        color: context.palette.muted),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: context.palette.muted,
+                    ),
                     onTap: () => Navigator.of(context).pushNamed('/store'),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading:
-                        _SettingsIcon(icon: Icons.medical_services_rounded),
+                    leading: _SettingsIcon(
+                      icon: Icons.medical_services_rounded,
+                    ),
                     title: const Text('Doctors & vets'),
-                    trailing: Icon(Icons.chevron_right_rounded,
-                        color: context.palette.muted),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: context.palette.muted,
+                    ),
                     onTap: () => Navigator.of(context).pushNamed('/doctors'),
                   ),
                   const Divider(height: 1),
                   ListTile(
                     leading: _SettingsIcon(icon: Icons.shopping_cart_rounded),
                     title: const Text('Cart'),
-                    trailing: Icon(Icons.chevron_right_rounded,
-                        color: context.palette.muted),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: context.palette.muted,
+                    ),
                     onTap: () => Navigator.of(context).pushNamed('/cart'),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: _SettingsIcon(icon: Icons.medication_rounded),
+                    title: const Text('Care tools'),
+                    subtitle: const Text(
+                      'Medications, family sharing, emergency QR, Lost & Found',
+                    ),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: context.palette.muted,
+                    ),
+                    onTap: () => Navigator.of(context).pushNamed('/care-tools'),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: _SettingsIcon(icon: Icons.rate_review_rounded),
+                    title: const Text('Reviews'),
+                    subtitle: const Text(
+                      'Rate a doctor after a completed visit',
+                    ),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: context.palette.muted,
+                    ),
+                    onTap: () => Navigator.of(context).pushNamed('/reviews'),
                   ),
                   // Role-gated workspaces (also enforced in-screen/rules).
                   FutureBuilder<String>(
                     future: FirebaseAuthService.fetchRoleValue(),
                     builder: (context, snap) {
                       final role = snap.data ?? 'owner';
-                      if (role != 'doctor' && role != 'admin') {
+                      if (![
+                        'doctor',
+                        'admin',
+                        'clinic',
+                        'shelter',
+                        'vendor',
+                      ].contains(role)) {
                         return const SizedBox.shrink();
                       }
                       return Column(
@@ -333,18 +389,29 @@ class ProfileScreen extends StatelessWidget {
                           const Divider(height: 1),
                           ListTile(
                             leading: _SettingsIcon(
-                                icon: role == 'admin'
-                                    ? Icons.admin_panel_settings_rounded
-                                    : Icons.dashboard_rounded),
-                            title: Text(role == 'admin'
-                                ? 'Admin dashboard'
-                                : 'Doctor dashboard'),
-                            trailing: Icon(Icons.chevron_right_rounded,
-                                color: context.palette.muted),
-                            onTap: () => Navigator.of(context).pushNamed(
-                                role == 'admin'
-                                    ? '/admin'
-                                    : '/doctor-dashboard'),
+                              icon: role == 'admin'
+                                  ? Icons.admin_panel_settings_rounded
+                                  : Icons.dashboard_rounded,
+                            ),
+                            title: Text(switch (role) {
+                              'admin' => 'Admin dashboard',
+                              'clinic' => 'Clinic workspace',
+                              'shelter' => 'Shelter workspace',
+                              'vendor' => 'Vendor workspace',
+                              _ => 'Doctor dashboard',
+                            }),
+                            trailing: Icon(
+                              Icons.chevron_right_rounded,
+                              color: context.palette.muted,
+                            ),
+                            onTap: () =>
+                                Navigator.of(context).pushNamed(switch (role) {
+                                  'admin' => '/admin',
+                                  'clinic' => '/clinic-workspace',
+                                  'shelter' => '/shelter-workspace',
+                                  'vendor' => '/vendor-workspace',
+                                  _ => '/doctor-dashboard',
+                                }),
                           ),
                         ],
                       );
@@ -354,7 +421,10 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 26),
-            Text('Appearance & sound', style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              'Appearance & sound',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 12),
             Card(
               child: Column(
@@ -375,7 +445,10 @@ class ProfileScreen extends StatelessWidget {
                           ])
                             Padding(
                               padding: const EdgeInsets.only(right: 4),
-                              child: CircleAvatar(radius: 8, backgroundColor: c),
+                              child: CircleAvatar(
+                                radius: 8,
+                                backgroundColor: c,
+                              ),
                             ),
                           Icon(
                             Icons.chevron_right_rounded,
@@ -415,16 +488,16 @@ class ProfileScreen extends StatelessWidget {
                     valueListenable: AppPreferences.notificationsEnabled,
                     builder: (context, enabled, _) => SwitchListTile(
                       title: const Text('Care reminders'),
-                      subtitle: const Text('Master switch for notification sounds.'),
+                      subtitle: const Text(
+                        'Master switch for notification sounds.',
+                      ),
                       value: enabled,
                       onChanged: (v) => AppPreferences.setNotifications(v),
                     ),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: _SettingsIcon(
-                      icon: Icons.notifications_rounded,
-                    ),
+                    leading: _SettingsIcon(icon: Icons.notifications_rounded),
                     title: const Text('Notifications'),
                     subtitle: const Text('Inbox, categories & quiet hours'),
                     trailing: Icon(
@@ -453,8 +526,10 @@ class ProfileScreen extends StatelessWidget {
                     leading: _SettingsIcon(icon: Icons.support_agent_rounded),
                     title: const Text('Contact support'),
                     subtitle: const Text('Send a support ticket'),
-                    trailing: Icon(Icons.chevron_right_rounded,
-                        color: context.palette.muted),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: context.palette.muted,
+                    ),
                     onTap: () => _support(context),
                   ),
                   const Divider(height: 1),
@@ -462,16 +537,20 @@ class ProfileScreen extends StatelessWidget {
                     leading: _SettingsIcon(icon: Icons.download_rounded),
                     title: const Text('Export my data'),
                     subtitle: const Text('Copy profile + pets as JSON'),
-                    trailing: Icon(Icons.chevron_right_rounded,
-                        color: context.palette.muted),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: context.palette.muted,
+                    ),
                     onTap: () => _exportData(context),
                   ),
                   const Divider(height: 1),
                   ListTile(
                     leading: _SettingsIcon(icon: Icons.delete_outline_rounded),
                     title: const Text('Delete account'),
-                    trailing: Icon(Icons.chevron_right_rounded,
-                        color: context.palette.muted),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: context.palette.muted,
+                    ),
                     onTap: () => _deleteAccount(context),
                   ),
                   const Divider(height: 1),
@@ -523,23 +602,25 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 26),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: context.palette.danger,
-                backgroundColor: context.palette.surface,
-                side: BorderSide(
-                  color: context.palette.danger.withValues(alpha: 0.55),
-                  width: 1.4,
+            PressScale(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: context.palette.danger,
+                  backgroundColor: context.palette.surface,
+                  side: BorderSide(
+                    color: context.palette.danger.withValues(alpha: 0.55),
+                    width: 1.4,
+                  ),
+                ),
+                onPressed: () => _logout(context),
+                icon: Icon(Icons.logout_rounded, color: context.palette.danger),
+                label: Text(
+                  'Log Out',
+                  style: TextStyle(color: context.palette.danger),
                 ),
               ),
-              onPressed: () => _logout(context),
-              icon: Icon(Icons.logout_rounded, color: context.palette.danger),
-              label: Text(
-                'Log Out',
-                style: TextStyle(color: context.palette.danger),
-              ),
             ),
-          ],
+          ].scrollRevealed(),
         ),
       ),
     );

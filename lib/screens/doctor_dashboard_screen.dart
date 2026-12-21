@@ -6,6 +6,10 @@ import '../data/doctors.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/local_store.dart';
 import 'booking_screen.dart';
+import '../services/slice5_store.dart';
+import 'slice5_clinical.dart';
+import 'slice5_screens.dart' show ReviewsScreen;
+import '../design_system/motion.dart';
 
 /// Doctor workspace: Dashboard / Cases / Schedule / Messages / Profile.
 ///
@@ -25,6 +29,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   int _tab = 0;
   bool _checkingRole = true;
   bool _isDoctor = false;
+  // Demo preview for a real doctor account with no (or few) real cases:
+  // clearly labelled sample patients, never mixed into real data.
+  bool _demoMode = false;
   Map<String, dynamic> _profile = {};
   Doctor _sampleDoctor = sampleDoctors.first;
 
@@ -49,6 +56,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
       final parts = e.split('=');
       if (parts.length == 2) _sampleStatus[parts[0]] = parts[1];
     }
+    _demoMode = prefs.getBool('slice5_doctor_demo_mode') ?? false;
     final uid = _uid;
     if (uid != null) {
       try {
@@ -88,6 +96,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
         'doctorId': _sampleDoctor.id,
         'doctorName': _sampleDoctor.name,
         'isSampleDoctor': true,
+        'isSample': true,
         'dateIso': iso(0),
         'slot': '10:00 AM',
         'petName': 'Milo',
@@ -100,6 +109,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
         'doctorId': _sampleDoctor.id,
         'doctorName': _sampleDoctor.name,
         'isSampleDoctor': true,
+        'isSample': true,
         'dateIso': iso(0),
         'slot': '12:00 PM',
         'petName': 'Luna',
@@ -112,6 +122,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
         'doctorId': _sampleDoctor.id,
         'doctorName': _sampleDoctor.name,
         'isSampleDoctor': true,
+        'isSample': true,
         'dateIso': iso(1),
         'slot': '11:00 AM',
         'petName': 'Coco',
@@ -124,6 +135,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
         'doctorId': _sampleDoctor.id,
         'doctorName': _sampleDoctor.name,
         'isSampleDoctor': true,
+        'isSample': true,
         'dateIso': iso(2),
         'slot': '3:00 PM',
         'petName': 'Bruno',
@@ -146,7 +158,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   }
 
   Future<void> _setStatus(Map<String, dynamic> appt, String status) async {
-    if (_isDoctor && _uid != null) {
+    if (_isDoctor && _uid != null && !_demoMode && appt['isSample'] != true) {
       try {
         await FirebaseFirestore.instance
             .collection('appointments')
@@ -189,9 +201,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
       ),
       body: SafeArea(
         child: _checkingRole
-            ? const Center(
-                child: CircularProgressIndicator(color: BColors.burgundy),
-              )
+            ? const SkeletonList(count: 3)
             : _isDoctor
             ? StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: FirebaseFirestore.instance
@@ -208,6 +218,13 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                         (a, b) =>
                             '${a['dateIso']}'.compareTo('${b['dateIso']}'),
                       );
+                  if (_demoMode) {
+                    return ValueListenableBuilder<int>(
+                      valueListenable: LocalStore.version,
+                      builder: (context, _, _) =>
+                          _body(_sampleCases, demo: true),
+                    );
+                  }
                   return _body(
                     cases,
                     note: snap.hasError
@@ -238,6 +255,10 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
             label: 'Schedule',
           ),
           NavigationDestination(
+            icon: Icon(Icons.medical_information_rounded),
+            label: 'Clinical',
+          ),
+          NavigationDestination(
             icon: Icon(Icons.chat_bubble_rounded),
             label: 'Messages',
           ),
@@ -250,7 +271,11 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     );
   }
 
-  Widget _body(List<Map<String, dynamic>> cases, {String? note}) {
+  Widget _body(
+    List<Map<String, dynamic>> cases, {
+    String? note,
+    bool demo = false,
+  }) {
     return Column(
       children: [
         if (!_isDoctor)
@@ -264,28 +289,44 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   'appointments assigned to you.',
             ),
           ),
+        if (_isDoctor && demo)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+            child: SampleBanner(
+              text:
+                  'DEMO MODE — these are sample patients for preview '
+                  'only, not your real appointments. Turn demo mode off '
+                  'to return to your real queue.',
+            ),
+          ),
         if (note != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
             child: SampleBanner(text: note),
           ),
         Expanded(
-          child: switch (_tab) {
-            0 => _dashboardTab(cases),
-            1 => _casesTab(cases),
-            2 => _scheduleTab(cases),
-            3 => _MessagesTab(
-              isDoctor: _isDoctor,
-              sampleMessages: _sampleMessages,
-              onSampleSend: (text) => setState(
-                () => _sampleMessages.add({
-                  'from': 'You (sample doctor)',
-                  'text': text,
-                }),
-              ),
+          child: FadeSlideSwitcher(
+            child: KeyedSubtree(
+              key: ValueKey(_tab),
+              child: switch (_tab) {
+                0 => _dashboardTab(cases),
+                1 => _casesTab(cases),
+                2 => _scheduleTab(cases),
+                3 => DoctorClinicalTab(sampleMode: !_isDoctor || demo),
+                4 => _MessagesTab(
+                  isDoctor: _isDoctor,
+                  sampleMessages: _sampleMessages,
+                  onSampleSend: (text) => setState(
+                    () => _sampleMessages.add({
+                      'from': 'You (sample doctor)',
+                      'text': text,
+                    }),
+                  ),
+                ),
+                _ => _profileTab(),
+              },
             ),
-            _ => _profileTab(),
-          },
+          ),
         ),
       ],
     );
@@ -314,7 +355,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          _isDoctor
+          _demoMode
+              ? 'Demo preview — sample patients only.'
+              : _isDoctor
               ? 'Your real appointment queue.'
               : 'Sample queue for demonstration.',
           style: const TextStyle(color: BColors.muted),
@@ -352,8 +395,61 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
               value: '${count('completed')}',
               onTap: () => setState(() => _tab = 1),
             ),
-          ],
+          ].revealed(),
         ),
+        const SizedBox(height: 20),
+        ScrollReveal(
+          index: 1,
+          child: Card(
+            margin: EdgeInsets.zero,
+            color: BColors.surface,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Case mix',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 12),
+                  AnimatedBarChart(
+                    data: [
+                      VetBarDatum('Today', todays.toDouble()),
+                      VetBarDatum('Requested', count('requested').toDouble()),
+                      VetBarDatum('Confirmed', count('confirmed').toDouble()),
+                      VetBarDatum('Completed', count('completed').toDouble()),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (_isDoctor) ...[
+          const SizedBox(height: 16),
+          Card(
+            color: BColors.surface,
+            child: SwitchListTile(
+              title: const Text('Demo mode — sample patients'),
+              subtitle: Text(
+                cases.isEmpty && !_demoMode
+                    ? 'No real appointments yet. Preview the full '
+                          'workspace with clearly labelled sample patients.'
+                    : 'Preview with sample patients. Sample data is '
+                          'never mixed with your real queue.',
+              ),
+              value: _demoMode,
+              onChanged: (v) async {
+                setState(() => _demoMode = v);
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setBool('slice5_doctor_demo_mode', v);
+              },
+            ),
+          ),
+        ],
+        const SizedBox(height: 16),
+        _ReviewsSummary(isDoctor: _isDoctor, uid: _uid),
         const SizedBox(height: 20),
         const Text(
           'Next up',
@@ -361,14 +457,22 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
         ),
         const SizedBox(height: 10),
         if (cases.isEmpty)
-          const EmptyState(
+          EmptyState(
             icon: Icons.event_busy_rounded,
-            title: 'No appointments',
-            message: 'New appointment requests will appear here.',
+            title: 'No appointments yet',
+            message:
+                'When pet owners book with you, requests land here for '
+                'confirmation. Complete your profile and upload your '
+                'credentials so owners can find and trust you — or turn '
+                'on demo mode above to preview with sample patients.',
+            actionLabel: 'Complete profile & credentials',
+            onAction: () => setState(() => _tab = 5),
           )
         else
           for (final c in cases.take(3)) ...[
-            AppointmentCard(appointment: c, actions: _actionsFor(c)),
+            ScrollReveal(
+              child: AppointmentCard(appointment: c, actions: _actionsFor(c)),
+            ),
             const SizedBox(height: 12),
           ],
       ],
@@ -397,17 +501,24 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
 
   Widget _casesTab(List<Map<String, dynamic>> cases) {
     if (cases.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.folder_open_rounded,
         title: 'No cases yet',
-        message: 'Appointment requests assigned to you will appear here.',
+        message:
+            'Appointment requests assigned to you will appear here. '
+            'You can still document visits in the Clinical tab (SOAP '
+            'notes, prescriptions, lab requests).',
+        actionLabel: 'Open clinical tools',
+        onAction: () => setState(() => _tab = 3),
       );
     }
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
       children: [
         for (final c in cases) ...[
-          AppointmentCard(appointment: c, actions: _actionsFor(c)),
+          ScrollReveal(
+            child: AppointmentCard(appointment: c, actions: _actionsFor(c)),
+          ),
           const SizedBox(height: 12),
         ],
       ],
@@ -437,7 +548,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
           ),
           const SizedBox(height: 8),
           for (final c in byDay[day]!) ...[
-            AppointmentCard(appointment: c, actions: _actionsFor(c)),
+            ScrollReveal(
+              child: AppointmentCard(appointment: c, actions: _actionsFor(c)),
+            ),
             const SizedBox(height: 10),
           ],
           const SizedBox(height: 10),
@@ -462,6 +575,8 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
             style: TextStyle(color: BColors.muted),
           ),
           const SizedBox(height: 14),
+          const CredentialUploadCard(sampleMode: true),
+          const SizedBox(height: 16),
           for (final d in sampleDoctors)
             Card(
               color: BColors.surface,
@@ -481,10 +596,18 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
         ],
       );
     }
-    return _DoctorProfileForm(
-      uid: _uid!,
-      initial: _profile,
-      onSaved: (p) => setState(() => _profile = p),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+      children: [
+        _DoctorProfileForm(
+          uid: _uid!,
+          initial: _profile,
+          onSaved: (p) => setState(() => _profile = p),
+          embedded: true,
+        ),
+        const SizedBox(height: 20),
+        const CredentialUploadCard(),
+      ],
     );
   }
 }
@@ -501,34 +624,36 @@ class _StatCard extends StatelessWidget {
     required this.onTap,
   });
   @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    color: BColors.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(18),
-      side: const BorderSide(color: BColors.border),
-    ),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: BColors.burgundy),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-                color: BColors.ink,
+  Widget build(BuildContext context) => PressScale(
+    child: Card(
+      margin: EdgeInsets.zero,
+      color: BColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: BColors.border),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: BColors.burgundy),
+              const SizedBox(height: 8),
+              AnimatedCounter(
+                value: int.tryParse(value) ?? 0,
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  color: BColors.ink,
+                ),
               ),
-            ),
-            Text(label, style: const TextStyle(color: BColors.muted)),
-          ],
+              Text(label, style: const TextStyle(color: BColors.muted)),
+            ],
+          ),
         ),
       ),
     ),
@@ -753,10 +878,12 @@ class _DoctorProfileForm extends StatefulWidget {
   final String uid;
   final Map<String, dynamic> initial;
   final ValueChanged<Map<String, dynamic>> onSaved;
+  final bool embedded;
   const _DoctorProfileForm({
     required this.uid,
     required this.initial,
     required this.onSaved,
+    this.embedded = false,
   });
   @override
   State<_DoctorProfileForm> createState() => _DoctorProfileFormState();
@@ -838,39 +965,80 @@ class _DoctorProfileFormState extends State<_DoctorProfileForm> {
         borderSide: const BorderSide(color: BColors.border),
       ),
     );
+    final children = <Widget>[
+      const Text(
+        'Doctor profile',
+        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        'Role: doctor · ${FirebaseAuthService.email}',
+        style: const TextStyle(color: BColors.muted),
+      ),
+      const SizedBox(height: 18),
+      TextField(controller: _name, decoration: dec('Display name')),
+      const SizedBox(height: 12),
+      TextField(controller: _clinic, decoration: dec('Clinic')),
+      const SizedBox(height: 12),
+      TextField(controller: _specialization, decoration: dec('Specialisation')),
+      const SizedBox(height: 12),
+      TextField(controller: _fee, decoration: dec('Fee (e.g. Rs 2,500)')),
+      const SizedBox(height: 20),
+      FilledButton(
+        style: FilledButton.styleFrom(
+          backgroundColor: BColors.burgundy,
+          padding: const EdgeInsets.symmetric(vertical: 15),
+        ),
+        onPressed: _saving ? null : _save,
+        child: Text(_saving ? 'Saving…' : 'Save profile'),
+      ),
+    ];
+    if (widget.embedded) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      );
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
-      children: [
-        const Text(
-          'Doctor profile',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Role: doctor · ${FirebaseAuthService.email}',
-          style: const TextStyle(color: BColors.muted),
-        ),
-        const SizedBox(height: 18),
-        TextField(controller: _name, decoration: dec('Display name')),
-        const SizedBox(height: 12),
-        TextField(controller: _clinic, decoration: dec('Clinic')),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _specialization,
-          decoration: dec('Specialisation'),
-        ),
-        const SizedBox(height: 12),
-        TextField(controller: _fee, decoration: dec('Fee (e.g. Rs 2,500)')),
-        const SizedBox(height: 20),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: BColors.burgundy,
-            padding: const EdgeInsets.symmetric(vertical: 15),
+      children: children,
+    );
+  }
+}
+
+/// Average rating from real reviews tied to completed appointments.
+class _ReviewsSummary extends StatelessWidget {
+  final bool isDoctor;
+  final String? uid;
+  const _ReviewsSummary({required this.isDoctor, required this.uid});
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: Slice5Store.version,
+      builder: (context, _, _) {
+        final reviews = Slice5Store.ofKind(Slice5Kind.review)
+            .where((r) => !isDoctor || r['doctorId'] == uid)
+            .toList();
+        final avg = ReviewLogic.average(reviews);
+        return Card(
+          color: BColors.surface,
+          child: ListTile(
+            leading: const Icon(Icons.star_rounded, color: BColors.star),
+            title: Text(
+              avg == null
+                  ? 'No reviews yet'
+                  : '${avg.toStringAsFixed(1)} stars - ${reviews.length} review(s)',
+            ),
+            subtitle: const Text(
+              'Reviews come from owners after completed appointments.',
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ReviewsScreen()),
+            ),
           ),
-          onPressed: _saving ? null : _save,
-          child: Text(_saving ? 'Saving…' : 'Save profile'),
-        ),
-      ],
+        );
+      },
     );
   }
 }

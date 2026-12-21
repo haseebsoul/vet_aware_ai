@@ -74,12 +74,7 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(height: 26),
                 if (snapshot.connectionState == ConnectionState.waiting &&
                     !snapshot.hasData)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 64),
-                    child: Center(
-                      child: CircularProgressIndicator(color: context.accent),
-                    ),
-                  )
+                  const SkeletonList(count: 2)
                 else if (snapshot.hasError)
                   Padding(
                     padding: const EdgeInsets.symmetric(
@@ -116,7 +111,7 @@ class HomeScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Hero(onHealthCheck: () => onSelectTab?.call(3)),
+        ScrollReveal(child: _Hero(onHealthCheck: () => onSelectTab?.call(3))),
         const SizedBox(height: 34),
         _SectionHeading(
           eyebrow: 'Your companions',
@@ -155,13 +150,16 @@ class HomeScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(
             horizontal: AppTheme.screenPadding,
           ),
-          child: _TodaysCarePanel(
-            petCount: pets.length,
-            vaccinated: vaccinated,
-            favourites: favourites,
-            dueSoon: dueSoon,
-            onHealthCheck: () => onSelectTab?.call(3),
-            onAddPet: () => openPetForm(context, saver: saver),
+          child: ScrollReveal(
+            index: 2,
+            child: _TodaysCarePanel(
+              petCount: pets.length,
+              vaccinated: vaccinated,
+              favourites: favourites,
+              dueSoon: dueSoon,
+              onHealthCheck: () => onSelectTab?.call(3),
+              onAddPet: () => openPetForm(context, saver: saver),
+            ),
           ),
         ),
         const SizedBox(height: 34),
@@ -169,9 +167,8 @@ class HomeScreen extends StatelessWidget {
           eyebrow: 'Find care',
           title: 'Doctors & vets',
           actionLabel: 'See all',
-          onAction: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const DoctorsScreen()),
-          ),
+          onAction: () => Navigator.of(context)
+              .push(VetPageRoute<void>(builder: (_) => const DoctorsScreen())),
         ),
         const SizedBox(height: 16),
         SizedBox(
@@ -183,9 +180,14 @@ class HomeScreen extends StatelessWidget {
             ),
             itemCount: sampleDoctors.length,
             separatorBuilder: (_, _) => const SizedBox(width: 14),
-            itemBuilder: (context, i) => SizedBox(
-              width: 204,
-              child: DoctorCard(doctor: sampleDoctors[i]),
+            itemBuilder: (context, i) => AnimatedReveal(
+              index: i,
+              offsetY: 0,
+              offsetX: 24,
+              child: SizedBox(
+                width: 204,
+                child: DoctorCard(doctor: sampleDoctors[i]),
+              ),
             ),
           ),
         ),
@@ -201,11 +203,14 @@ class HomeScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(
             horizontal: AppTheme.screenPadding,
           ),
-          child: _LearnTeaser(
-            article: tip,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => ArticleDetailScreen(article: tip),
+          child: ScrollReveal(
+            index: 3,
+            child: _LearnTeaser(
+              article: tip,
+              onTap: () => Navigator.of(context).push(
+                VetPageRoute<void>(
+                  builder: (_) => ArticleDetailScreen(article: tip),
+                ),
               ),
             ),
           ),
@@ -319,7 +324,7 @@ class _Hero extends StatelessWidget {
         child: Stack(
           children: [
             Image.asset(
-              'assets/images/pet_hero.jpg',
+              'assets/images/tip_exercise.jpg',
               width: double.infinity,
               height: 368,
               fit: BoxFit.cover,
@@ -525,9 +530,7 @@ class _PetRail extends StatelessWidget {
       height: 312,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppTheme.screenPadding,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding),
         itemCount: pets.length + 1,
         separatorBuilder: (_, _) => const SizedBox(width: 16),
         itemBuilder: (context, i) {
@@ -595,7 +598,10 @@ class _AddPetTile extends StatelessWidget {
                   maxLines: 2,
                   textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: context.palette.muted, fontSize: 12.5),
+                  style: TextStyle(
+                    color: context.palette.muted,
+                    fontSize: 12.5,
+                  ),
                 ),
               ),
             ],

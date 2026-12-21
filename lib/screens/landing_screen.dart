@@ -72,7 +72,7 @@ class LandingScreen extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(24),
                   child: Image.asset(
-                    'assets/images/pet_hero.jpg',
+                    'assets/images/tip_exercise.jpg',
                     height: 280,
                     width: double.infinity,
                     fit: BoxFit.cover,

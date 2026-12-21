@@ -5,6 +5,7 @@ import '../data/demo_catalog.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/local_store.dart';
 import '../services/pet_repository.dart';
+import '../design_system/motion.dart';
 
 /// Discover — personalised adoption feed over the SAMPLE catalogue.
 ///
@@ -181,24 +182,34 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           children: [
                             for (final link in const [
                               (Icons.storefront_rounded, 'Store', '/store'),
-                              (Icons.medical_services_rounded, 'Doctors', '/doctors'),
+                              (
+                                Icons.medical_services_rounded,
+                                'Doctors',
+                                '/doctors',
+                              ),
                               (Icons.shopping_cart_rounded, 'Cart', '/cart'),
                             ]) ...[
                               Expanded(
-                                child: OutlinedButton.icon(
-                                  style: OutlinedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 8),
+                                child: PressScale(
+                                  child: OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                    ),
+                                    icon: Icon(link.$1, size: 18),
+                                    label: Text(
+                                      link.$2,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                    ),
+                                    onPressed: () =>
+                                        Navigator.of(context)
+                                            .pushNamed(link.$3),
                                   ),
-                                  icon: Icon(link.$1, size: 18),
-                                  label: Text(link.$2,
-                                      maxLines: 1, softWrap: false),
-                                  onPressed: () =>
-                                      Navigator.of(context).pushNamed(link.$3),
                                 ),
                               ),
-                              if (link.$2 != 'Cart')
-                                const SizedBox(width: 8),
+                              if (link.$2 != 'Cart') const SizedBox(width: 8),
                             ],
                           ],
                         ),
@@ -264,16 +275,27 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Text(
-                          '${all.length} sample pets'
-                          '${_loadingPrefs ? ' · personalising…' : ''}',
-                          style: const TextStyle(
-                            color: BColors.muted,
-                            fontWeight: FontWeight.w600,
-                          ),
+                        Row(
+                          children: [
+                            AnimatedCounter(
+                              value: all.length,
+                              style: const TextStyle(
+                                color: BColors.muted,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              ' sample pets'
+                              '${_loadingPrefs ? ' · personalising…' : ''}',
+                              style: const TextStyle(
+                                color: BColors.muted,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 12),
-                      ],
+                      ].revealed(),
                     ),
                   ),
                   if (shown.isEmpty)
@@ -315,8 +337,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                                   mainAxisExtent: 300,
                                 ),
                             itemCount: shown.length,
-                            itemBuilder: (context, i) =>
-                                _PetCard(pet: shown[i]),
+                            itemBuilder: (context, i) => ScrollReveal(
+                              index: i,
+                              child: _PetCard(pet: shown[i]),
+                            ),
                           );
                         },
                       ),
@@ -364,130 +388,133 @@ class _PetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fav = LocalStore.discoverFavourites.contains(pet.id);
-    return Card(
-      margin: EdgeInsets.zero,
-      color: BColors.surface,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: BColors.border),
-      ),
-      child: InkWell(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => AdoptionDetailScreen(pet: pet),
-          ),
+    return PressScale(
+      child: Card(
+        margin: EdgeInsets.zero,
+        color: BColors.surface,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: BColors.border),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Stack(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: Image.asset(
-                      pet.imagePath,
-                      width: double.infinity,
-                      height: 132,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Container(
-                        height: 132,
-                        color: BColors.softAccent,
-                        child: const Icon(
-                          Icons.pets_rounded,
-                          size: 44,
-                          color: BColors.burgundy,
+        child: InkWell(
+          onTap: () => Navigator.of(context).push(
+            VetPageRoute<void>(builder: (_) => AdoptionDetailScreen(pet: pet)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Stack(
+                  children: [
+                    VetHero(
+                      tag: VetHero.petTag('demo-${pet.id}'),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.asset(
+                          pet.imagePath,
+                          width: double.infinity,
+                          height: 132,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            height: 132,
+                            color: BColors.softAccent,
+                            child: const Icon(
+                              Icons.pets_rounded,
+                              size: 44,
+                              color: BColors.burgundy,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const Positioned(top: 8, left: 8, child: SampleBadge()),
-                  Positioned(
-                    top: 4,
-                    right: 4,
-                    child: Material(
-                      color: Colors.white.withValues(alpha: 0.92),
-                      shape: const CircleBorder(),
-                      child: IconButton(
-                        tooltip: fav
-                            ? 'Remove from favourites'
-                            : 'Save to favourites',
-                        icon: Icon(
-                          fav
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          color: BColors.burgundy,
-                          size: 20,
+                    const Positioned(top: 8, left: 8, child: SampleBadge()),
+                    Positioned(
+                      top: 4,
+                      right: 4,
+                      child: Material(
+                        color: Colors.white.withValues(alpha: 0.92),
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          tooltip: fav
+                              ? 'Remove from favourites'
+                              : 'Save to favourites',
+                          icon: Icon(
+                            fav
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            color: BColors.burgundy,
+                            size: 20,
+                          ),
+                          onPressed: () =>
+                              LocalStore.toggleDiscoverFavourite(pet.id),
                         ),
-                        onPressed: () =>
-                            LocalStore.toggleDiscoverFavourite(pet.id),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                pet.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: BColors.ink,
+                  ],
                 ),
-              ),
-              Text(
-                '${pet.breed} · ${pet.ageLabel} · ${pet.gender}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: BColors.muted, fontSize: 12.5),
-              ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  const Icon(
-                    Icons.location_on_rounded,
-                    size: 14,
-                    color: BColors.muted,
+                const SizedBox(height: 10),
+                Text(
+                  pet.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: BColors.ink,
                   ),
-                  const SizedBox(width: 3),
-                  Expanded(
-                    child: Text(
-                      pet.city,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: BColors.muted,
-                        fontSize: 12.5,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      formatPkr(pet.adoptionFeePkr),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: BColors.burgundyDark,
-                      ),
-                    ),
-                  ),
-                  if (pet.vaccinated)
+                ),
+                Text(
+                  '${pet.breed} · ${pet.ageLabel} · ${pet.gender}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: BColors.muted, fontSize: 12.5),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
                     const Icon(
-                      Icons.verified_rounded,
-                      size: 17,
-                      color: BColors.success,
+                      Icons.location_on_rounded,
+                      size: 14,
+                      color: BColors.muted,
                     ),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 3),
+                    Expanded(
+                      child: Text(
+                        pet.city,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: BColors.muted,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        formatPkr(pet.adoptionFeePkr),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: BColors.burgundyDark,
+                        ),
+                      ),
+                    ),
+                    if (pet.vaccinated)
+                      const Icon(
+                        Icons.verified_rounded,
+                        size: 17,
+                        color: BColors.success,
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -590,20 +617,23 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
                 children: [
                   Stack(
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(24),
-                        child: Image.asset(
-                          pet.imagePath,
-                          width: double.infinity,
-                          height: 320,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Container(
+                      VetHero(
+                        tag: VetHero.petTag('demo-${pet.id}'),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(24),
+                          child: Image.asset(
+                            pet.imagePath,
+                            width: double.infinity,
                             height: 320,
-                            color: BColors.softAccent,
-                            child: const Icon(
-                              Icons.pets_rounded,
-                              size: 72,
-                              color: BColors.burgundy,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Container(
+                              height: 320,
+                              color: BColors.softAccent,
+                              child: const Icon(
+                                Icons.pets_rounded,
+                                size: 72,
+                                color: BColors.burgundy,
+                              ),
                             ),
                           ),
                         ),
@@ -671,22 +701,25 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
                   const SizedBox(height: 8),
                   Text(pet.story, style: const TextStyle(height: 1.45)),
                   const SizedBox(height: 20),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: BColors.surface,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: BColors.border),
-                    ),
-                    child: Column(
-                      children: [
-                        _row('Listed by', pet.shelter),
-                        _row('City', pet.city),
-                        _row(
-                          'Sample adoption fee',
-                          formatPkr(pet.adoptionFeePkr),
-                        ),
-                      ],
+                  ScrollReveal(
+                    index: 2,
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: BColors.surface,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: BColors.border),
+                      ),
+                      child: Column(
+                        children: [
+                          _row('Listed by', pet.shelter),
+                          _row('City', pet.city),
+                          _row(
+                            'Sample adoption fee',
+                            formatPkr(pet.adoptionFeePkr),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -697,25 +730,28 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
                         'animal is involved.',
                   ),
                   const SizedBox(height: 20),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: inquired
-                          ? BColors.success
-                          : BColors.burgundy,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
-                    onPressed: _busy || inquired ? null : _sendInquiry,
-                    icon: Icon(
-                      inquired
-                          ? Icons.check_circle_rounded
-                          : Icons.mail_outline_rounded,
-                    ),
-                    label: Text(
-                      _busy
-                          ? 'Saving inquiry…'
-                          : inquired
-                          ? 'Demo inquiry saved'
-                          : 'Send adoption inquiry (demo)',
+                  PressScale(
+                    enabled: !_busy && !inquired,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: inquired
+                            ? BColors.success
+                            : BColors.burgundy,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      ),
+                      onPressed: _busy || inquired ? null : _sendInquiry,
+                      icon: Icon(
+                        inquired
+                            ? Icons.check_circle_rounded
+                            : Icons.mail_outline_rounded,
+                      ),
+                      label: Text(
+                        _busy
+                            ? 'Saving inquiry…'
+                            : inquired
+                            ? 'Demo inquiry saved'
+                            : 'Send adoption inquiry (demo)',
+                      ),
                     ),
                   ),
                   if (inquired) ...[

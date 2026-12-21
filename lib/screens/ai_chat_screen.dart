@@ -12,6 +12,7 @@ import '../theme/app_theme.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_snack.dart';
 import 'ai_report_screen.dart';
+import '../design_system/motion.dart';
 
 /// ChatGPT-style AI care chat.
 ///
@@ -347,7 +348,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
               tooltip: 'Generate report',
               icon: const Icon(Icons.description_rounded),
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
+                VetPageRoute<void>(
                   builder: (_) => AiReportScreen(
                     conversation: _active!,
                     pet: _activePet,
@@ -359,12 +360,19 @@ class _AiChatScreenState extends State<AiChatScreen> {
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _showHistory
-          ? _historyList()
-          : _active == null
-          ? _welcome()
-          : _chat(),
+          ? const SkeletonList(count: 3)
+          : FadeSlideSwitcher(
+              child: KeyedSubtree(
+                key: ValueKey(
+                  _showHistory ? 'history' : (_active?.id ?? 'welcome'),
+                ),
+                child: _showHistory
+                    ? _historyList()
+                    : _active == null
+                    ? _welcome()
+                    : _chat(),
+              ),
+            ),
     );
   }
 
@@ -420,7 +428,13 @@ class _AiChatScreenState extends State<AiChatScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Spacer(),
-            Icon(Icons.auto_awesome_rounded, size: 56, color: context.accent),
+            AnimatedReveal(
+              child: Icon(
+                Icons.auto_awesome_rounded,
+                size: 56,
+                color: context.accent,
+              ),
+            ),
             const SizedBox(height: 16),
             Text(
               'AI care assistant',
@@ -438,10 +452,13 @@ class _AiChatScreenState extends State<AiChatScreen> {
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 24),
-            AppButton(
-              label: 'Start a conversation',
-              icon: Icons.chat_bubble_rounded,
-              onPressed: _pickPetForNewChat,
+            AnimatedReveal(
+              index: 2,
+              child: AppButton(
+                label: 'Start a conversation',
+                icon: Icons.chat_bubble_rounded,
+                onPressed: _pickPetForNewChat,
+              ),
             ),
             if (_conversations.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -497,55 +514,63 @@ class _AiChatScreenState extends State<AiChatScreen> {
               final last = conversation.messages.isEmpty
                   ? ''
                   : conversation.messages.last.text;
-              return Card(
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: context.accentSoft,
-                    child: Icon(
-                      conversation.guidedTriage
-                          ? Icons.fact_check_rounded
-                          : Icons.auto_awesome_rounded,
-                      color: context.accentDeep,
+              return ScrollReveal(
+                index: i,
+                child: PressScale(
+                  child: Card(
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: context.accentSoft,
+                        child: Icon(
+                          conversation.guidedTriage
+                              ? Icons.fact_check_rounded
+                              : Icons.auto_awesome_rounded,
+                          color: context.accentDeep,
+                        ),
+                      ),
+                      title: Text(
+                        conversation.title,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      subtitle: Text(
+                        [
+                          if (conversation.petName != null)
+                            'About ${conversation.petName}',
+                          if (conversation.guidedTriage) 'Guided triage',
+                          last.replaceAll('\n', ' '),
+                        ].join(' · '),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: IconButton(
+                        tooltip: 'Delete conversation',
+                        icon: const Icon(Icons.delete_outline_rounded),
+                        onPressed: () async {
+                          final messengerContext = context;
+                          await _repository.delete(conversation.id);
+                          if (!mounted) return;
+                          setState(() {
+                            _conversations.removeWhere(
+                              (c) => c.id == conversation.id,
+                            );
+                            if (_active?.id == conversation.id) _active = null;
+                          });
+                          if (messengerContext.mounted) {
+                            showAppSnack(
+                              messengerContext,
+                              'Conversation deleted.',
+                            );
+                          }
+                        },
+                      ),
+                      onTap: () => setState(() {
+                        _active = conversation;
+                        _activePet = _petFor(conversation);
+                        _showHistory = false;
+                        _triageStep = -1;
+                      }),
                     ),
                   ),
-                  title: Text(
-                    conversation.title,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  subtitle: Text(
-                    [
-                      if (conversation.petName != null)
-                        'About ${conversation.petName}',
-                      if (conversation.guidedTriage) 'Guided triage',
-                      last.replaceAll('\n', ' '),
-                    ].join(' · '),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: IconButton(
-                    tooltip: 'Delete conversation',
-                    icon: const Icon(Icons.delete_outline_rounded),
-                    onPressed: () async {
-                      final messengerContext = context;
-                      await _repository.delete(conversation.id);
-                      if (!mounted) return;
-                      setState(() {
-                        _conversations.removeWhere(
-                          (c) => c.id == conversation.id,
-                        );
-                        if (_active?.id == conversation.id) _active = null;
-                      });
-                      if (messengerContext.mounted) {
-                        showAppSnack(messengerContext, 'Conversation deleted.');
-                      }
-                    },
-                  ),
-                  onTap: () => setState(() {
-                    _active = conversation;
-                    _activePet = _petFor(conversation);
-                    _showHistory = false;
-                    _triageStep = -1;
-                  }),
                 ),
               );
             },
@@ -581,8 +606,13 @@ class _AiChatScreenState extends State<AiChatScreen> {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             itemCount: active.messages.length + (_sending ? 1 : 0),
             itemBuilder: (context, i) {
-              if (i == active.messages.length) return _typingBubble();
-              return _bubble(active.messages[i]);
+              if (i == active.messages.length) {
+                return AnimatedReveal(child: _typingBubble());
+              }
+              return AnimatedReveal(
+                offsetY: 10,
+                child: _bubble(active.messages[i]),
+              );
             },
           ),
         ),
@@ -625,14 +655,18 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: _sending ? null : _send,
-                  style: FilledButton.styleFrom(
-                    shape: const CircleBorder(),
-                    padding: const EdgeInsets.all(14),
-                    minimumSize: const Size(52, 52),
+                PressScale(
+                  enabled: !_sending,
+                  pressedScale: 0.9,
+                  child: FilledButton(
+                    onPressed: _sending ? null : _send,
+                    style: FilledButton.styleFrom(
+                      shape: const CircleBorder(),
+                      padding: const EdgeInsets.all(14),
+                      minimumSize: const Size(52, 52),
+                    ),
+                    child: const Icon(Icons.arrow_upward_rounded),
                   ),
-                  child: const Icon(Icons.arrow_upward_rounded),
                 ),
               ],
             ),

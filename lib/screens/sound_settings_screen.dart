@@ -5,7 +5,9 @@ import '../services/sound_service.dart';
 import '../theme/app_theme.dart';
 
 /// Sound profile, mute, volume and haptics settings. Persisted per
-/// account via [AppPreferences]; every change previews itself.
+/// account via [AppPreferences]; every change previews itself with the
+/// real bundled WAV for that event, and the preview list at the bottom
+/// plays each event's actual sound at the current volume.
 class SoundSettingsScreen extends StatelessWidget {
   const SoundSettingsScreen({super.key});
 
@@ -100,7 +102,8 @@ class SoundSettingsScreen extends StatelessWidget {
                                 ? null
                                 : (value) =>
                                       AppPreferences.setSoundVolume(value),
-                            onChangeEnd: (_) => SoundService.tap(),
+                            onChangeEnd: (_) =>
+                                SoundService.preview(SoundEvent.tap),
                           ),
                         ),
                         Icon(
@@ -134,9 +137,53 @@ class SoundSettingsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
-              onPressed: () => SoundService.success(),
+              onPressed: () => SoundService.preview(SoundEvent.success),
               icon: const Icon(Icons.play_arrow_rounded),
               label: const Text('Test sound'),
+            ),
+            const SizedBox(height: 28),
+            Text(
+              'Preview sounds',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Tap any sound to hear its real tone at your current '
+              'volume. Previews play even if that category is muted or '
+              'quiet hours are on; the mute switch and volume above '
+              'still apply.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 10),
+            ValueListenableBuilder<bool>(
+              valueListenable: AppPreferences.soundMuted,
+              builder: (context, muted, _) => Column(
+                children: [
+                  if (muted)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: Text(
+                        'Sounds are muted — unmute above to hear previews.',
+                      ),
+                    ),
+                  for (final event in SoundEvent.values)
+                    Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        leading: Icon(
+                          Icons.play_circle_outline_rounded,
+                          color: context.palette.primary,
+                        ),
+                        title: Text(
+                          event.label,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(event.asset.split('/').last),
+                        onTap: () => SoundService.preview(event),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ],
         ),

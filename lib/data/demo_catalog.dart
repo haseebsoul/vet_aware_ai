@@ -5,9 +5,10 @@
 /// and must never be presented as real animals, real stock, or real prices
 /// available for purchase/adoption.
 ///
-/// Image paths reuse the bundled assets in `assets/images/`:
-/// bella_dog, max_dog, ginger_cat, luna_cat, kitten, coco_parrot, rabbit,
-/// pet_hero, tip_feeding, tip_grooming, tip_exercise, tip_vaccine.
+/// Each of the 50 sample pets has its own distinct bundled photo in
+/// `assets/images/pets/` (`pet_01.jpg` … `pet_50.jpg`, in pet order);
+/// see `docs/ASSET_PROVENANCE.md`. Product images reuse the bundled
+/// assets in `assets/images/`.
 library;
 
 /// One sample pet listed for adoption in Discover.
@@ -222,18 +223,61 @@ const _breedsBySpecies = <String, List<String>>{
   'Reptile': ['Leopard Gecko', 'Red-Eared Slider', 'Bearded Dragon'],
 };
 
-const _imagesBySpecies = <String, List<String>>{
-  'Dog': ['assets/images/bella_dog.jpg', 'assets/images/max_dog.jpg'],
-  'Cat': [
-    'assets/images/ginger_cat.jpg',
-    'assets/images/luna_cat.jpg',
-    'assets/images/kitten.jpg',
-  ],
-  'Bird': ['assets/images/coco_parrot.jpg'],
-  'Rabbit': ['assets/images/rabbit.jpg'],
-  'Fish': ['assets/images/pet_hero.jpg'],
-  'Reptile': ['assets/images/pet_hero.jpg'],
-};
+/// Distinct photo per sample pet, in `demo-pet-1` … `demo-pet-50` order.
+/// Species cycle: Dog, Cat, Dog, Cat, Bird, Rabbit, Cat, Dog, Fish,
+/// Reptile (15 dogs, 15 cats, 5 each of bird/rabbit/fish/reptile).
+const _petImages = <String>[
+  'assets/images/pets/pet_01.jpg',
+  'assets/images/pets/pet_02.jpg',
+  'assets/images/pets/pet_03.jpg',
+  'assets/images/pets/pet_04.jpg',
+  'assets/images/pets/pet_05.jpg',
+  'assets/images/pets/pet_06.jpg',
+  'assets/images/pets/pet_07.jpg',
+  'assets/images/pets/pet_08.jpg',
+  'assets/images/pets/pet_09.jpg',
+  'assets/images/pets/pet_10.jpg',
+  'assets/images/pets/pet_11.jpg',
+  'assets/images/pets/pet_12.jpg',
+  'assets/images/pets/pet_13.jpg',
+  'assets/images/pets/pet_14.jpg',
+  'assets/images/pets/pet_15.jpg',
+  'assets/images/pets/pet_16.jpg',
+  'assets/images/pets/pet_17.jpg',
+  'assets/images/pets/pet_18.jpg',
+  'assets/images/pets/pet_19.jpg',
+  'assets/images/pets/pet_20.jpg',
+  'assets/images/pets/pet_21.jpg',
+  'assets/images/pets/pet_22.jpg',
+  'assets/images/pets/pet_23.jpg',
+  'assets/images/pets/pet_24.jpg',
+  'assets/images/pets/pet_25.jpg',
+  'assets/images/pets/pet_26.jpg',
+  'assets/images/pets/pet_27.jpg',
+  'assets/images/pets/pet_28.jpg',
+  'assets/images/pets/pet_29.jpg',
+  'assets/images/pets/pet_30.jpg',
+  'assets/images/pets/pet_31.jpg',
+  'assets/images/pets/pet_32.jpg',
+  'assets/images/pets/pet_33.jpg',
+  'assets/images/pets/pet_34.jpg',
+  'assets/images/pets/pet_35.jpg',
+  'assets/images/pets/pet_36.jpg',
+  'assets/images/pets/pet_37.jpg',
+  'assets/images/pets/pet_38.jpg',
+  'assets/images/pets/pet_39.jpg',
+  'assets/images/pets/pet_40.jpg',
+  'assets/images/pets/pet_41.jpg',
+  'assets/images/pets/pet_42.jpg',
+  'assets/images/pets/pet_43.jpg',
+  'assets/images/pets/pet_44.jpg',
+  'assets/images/pets/pet_45.jpg',
+  'assets/images/pets/pet_46.jpg',
+  'assets/images/pets/pet_47.jpg',
+  'assets/images/pets/pet_48.jpg',
+  'assets/images/pets/pet_49.jpg',
+  'assets/images/pets/pet_50.jpg',
+];
 
 const _cities = [
   'Lahore',
@@ -284,7 +328,6 @@ final List<DemoPet> demoAdoptionPets = List<DemoPet>.generate(50, (i) {
   ];
   final species = speciesCycle[i % speciesCycle.length];
   final breeds = _breedsBySpecies[species]!;
-  final images = _imagesBySpecies[species]!;
   final name = _petNames[i];
   return DemoPet(
     id: 'demo-pet-${i + 1}',
@@ -314,7 +357,7 @@ final List<DemoPet> demoAdoptionPets = List<DemoPet>.generate(50, (i) {
         'Sample profile: $name is a demo ${species.toLowerCase()} listing '
         'created to show how adoption discovery works in VetAware AI. '
         'This is not a real animal available for adoption.',
-    imagePath: images[i % images.length],
+    imagePath: _petImages[i],
   );
 });
 
@@ -361,7 +404,7 @@ const _productSeeds = <(String, String, String, int, String)>[
     'Food',
     'Fish',
     650,
-    'assets/images/pet_hero.jpg',
+    'assets/images/tip_exercise.jpg',
   ),
   (
     'Wet Food Pouch Variety 12-pack',
@@ -562,14 +605,14 @@ const _productSeeds = <(String, String, String, int, String)>[
     'Accessories',
     'All pets',
     6850,
-    'assets/images/pet_hero.jpg',
+    'assets/images/tip_exercise.jpg',
   ),
   (
     'ID Tag Engraved (sample)',
     'Accessories',
     'All pets',
     750,
-    'assets/images/pet_hero.jpg',
+    'assets/images/tip_exercise.jpg',
   ),
   (
     'Orthopaedic Pet Bed (Large)',
@@ -612,14 +655,14 @@ const _productSeeds = <(String, String, String, int, String)>[
     'Habitat',
     'Fish',
     14850,
-    'assets/images/pet_hero.jpg',
+    'assets/images/tip_exercise.jpg',
   ),
   (
     'Reptile Heat Lamp Kit',
     'Habitat',
     'Reptile',
     4250,
-    'assets/images/pet_hero.jpg',
+    'assets/images/tip_exercise.jpg',
   ),
   (
     'Cooling Mat (Summer)',

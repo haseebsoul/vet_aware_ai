@@ -196,7 +196,9 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() <= 4000
           && (request.resource.data.get('imageBase64', null) == null
-              || request.resource.data.imageBase64.size() <= 770000);
+              || request.resource.data.imageBase64.size() <= 770000)
+          && (request.resource.data.get('audioBase64', null) == null
+              || request.resource.data.audioBase64.size() <= 770000);
         // Read receipts only: participants may add themselves to readBy.
         allow update: if inConversation()
           && request.resource.data.diff(resource.data).affectedKeys()
@@ -265,5 +267,51 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['read']);
     }
+    // Slice 5 care tools: private records (medications, SOAP notes,
+    // prescriptions, lab requests, credentials, role items, redeemed
+    // shares, emergency profiles) — owner-only.
+    match /users/{userId}/slice5Records/{recordId} {
+      allow read, delete: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn() && request.auth.uid == userId
+        && request.resource.data.kind is string
+        && request.resource.data.ownerUid == userId;
+    }
+
+    // Family pet sharing: owner creates/revokes the share doc keyed by
+    // invite code; any signed-in user who knows the code may read it
+    // (that is the point of the code). Expired/revoked shares are
+    // rejected client-side and can be deleted by the owner.
+    match /petShares/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.code == code;
+      allow update, delete: if signedIn()
+        && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // Lost & Found board: readable by signed-in users, poster-managed.
+    match /lostFoundPosts/{postId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.postType in ['lost', 'found'];
+      allow update, delete: if (signedIn()
+          && resource.data.ownerUid == request.auth.uid) || isAdmin();
+    }
+
+    // Appointment reviews: readable by signed-in users (doctor
+    // profiles), written only by the reviewing owner.
+    match /appointmentReviews/{reviewId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.stars is int
+        && request.resource.data.stars >= 1
+        && request.resource.data.stars <= 5;
+      allow update, delete: if signedIn()
+        && resource.data.ownerUid == request.auth.uid;
+    }
+
   }
 }

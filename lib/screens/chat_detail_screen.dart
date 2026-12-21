@@ -1,10 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:record/record.dart';
 
 import '../services/messaging_repository.dart';
+import '../services/slice5_store.dart' show VoiceNoteLogic;
 import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_snack.dart';
@@ -14,8 +18,9 @@ import 'call_screen.dart';
 /// typing flag, unread clearing, small base64 image attachments,
 /// per-chat mute (persisted), incoming-message sound via [SoundService]
 /// (respecting mute), and call entry points (signaling not configured —
-/// see call_screen.dart). Voice notes are honestly unavailable: no
-/// recorder dependency is bundled.
+/// see call_screen.dart). Voice notes record with the `record` package
+/// (opus on web, AAC elsewhere, max 60s) and play back with
+/// `audioplayers`; audio travels as capped base64 like photos.
 class ChatDetailScreen extends StatefulWidget {
   final String conversationId;
   final String otherUid;
@@ -43,6 +48,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   bool _typingSent = false;
   bool _sending = false;
   bool _muted = false;
+  final _recorder = AudioRecorder();
+  bool _recording = false;
+  DateTime? _recordStartedAt;
+  Timer? _recordTicker;
+  final List<int> _recordBytes = [];
   int _seenMessageCount = -1;
 
   String get _myUid => _repository.myUid;
@@ -58,6 +68,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   @override
   void dispose() {
     _typingTimer?.cancel();
+    _recordTicker?.cancel();
+    unawaited(_recorder.dispose());
     if (_typingSent) {
       unawaited(_repository.setTyping(widget.conversationId, false));
     }
@@ -133,25 +145,90 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     }
   }
 
-  void _voiceNoteUnavailable() {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.mic_off_rounded),
-        title: const Text('Voice notes unavailable'),
-        content: const Text(
-          'Voice recording is not bundled in this build (no recorder '
-          'dependency), so voice notes cannot be sent yet. Text and '
-          'photo messages work as normal.',
+  Future<void> _toggleVoiceNote() async {
+    if (_recording) {
+      await _stopAndSendVoiceNote();
+      return;
+    }
+    try {
+      if (!await _recorder.hasPermission()) {
+        if (mounted) {
+          showAppSnack(
+            context,
+            'Microphone permission is needed for voice notes. '
+            'Allow it in your browser/device settings, then try again.',
+          );
+        }
+        return;
+      }
+      _recordBytes.clear();
+      final stream = await _recorder.startStream(
+        RecordConfig(
+          encoder: kIsWeb ? AudioEncoder.opus : AudioEncoder.aacLc,
+          bitRate: 32000,
+          sampleRate: 16000,
+          numChannels: 1,
         ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Got it'),
-          ),
-        ],
-      ),
+      );
+      stream.listen(_recordBytes.addAll);
+      _recordStartedAt = DateTime.now();
+      setState(() => _recording = true);
+      _recordTicker = Timer.periodic(const Duration(milliseconds: 250), (_) {
+        if (!mounted) return;
+        final elapsed = DateTime.now()
+            .difference(_recordStartedAt!)
+            .inMilliseconds;
+        if (elapsed >= VoiceNoteLogic.maxSeconds * 1000) {
+          unawaited(_stopAndSendVoiceNote());
+        } else {
+          setState(() {});
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        showAppSnack(
+          context,
+          'Voice recording is unavailable on this device/browser. '
+          'Text and photo messages still work.',
+        );
+      }
+    }
+  }
+
+  Future<void> _stopAndSendVoiceNote() async {
+    _recordTicker?.cancel();
+    final started = _recordStartedAt;
+    setState(() => _recording = false);
+    try {
+      await _recorder.stop();
+    } catch (_) {}
+    // Give the stream a beat to flush final chunks.
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    final durationMs = started == null
+        ? 0
+        : DateTime.now().difference(started).inMilliseconds;
+    final encoded = base64Encode(_recordBytes);
+    final error = VoiceNoteLogic.validate(
+      durationMs: durationMs,
+      base64Length: encoded.length,
     );
+    if (error != null) {
+      if (mounted) showAppSnack(context, error);
+      return;
+    }
+    setState(() => _sending = true);
+    try {
+      await _repository.sendMessage(
+        conversationId: widget.conversationId,
+        otherUid: widget.otherUid,
+        audioBase64: encoded,
+        audioDurationMs: durationMs,
+      );
+    } catch (e) {
+      if (mounted) showAppSnack(context, e.toString());
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   Future<void> _toggleMute() async {
@@ -342,10 +419,34 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                     onPressed: _sending ? null : _attachImage,
                   ),
                   IconButton(
-                    tooltip: 'Voice note (unavailable)',
-                    icon: const Icon(Icons.mic_rounded),
-                    onPressed: _voiceNoteUnavailable,
+                    tooltip: _recording
+                        ? 'Stop and send voice note'
+                        : 'Record voice note (max 60s)',
+                    icon: Icon(
+                      _recording
+                          ? Icons.stop_circle_rounded
+                          : Icons.mic_rounded,
+                    ),
+                    color: _recording ? Colors.red : null,
+                    onPressed: _sending ? null : _toggleVoiceNote,
                   ),
+                  if (_recording)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Text(
+                        VoiceNoteLogic.durationLabel(
+                          _recordStartedAt == null
+                              ? 0
+                              : DateTime.now()
+                                    .difference(_recordStartedAt!)
+                                    .inMilliseconds,
+                        ),
+                        style: const TextStyle(
+                          color: Colors.red,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
                   Expanded(
                     child: TextField(
                       controller: _input,
@@ -428,6 +529,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               ),
               if (message.text.isNotEmpty) const SizedBox(height: 8),
             ],
+            if (message.audioBase64 != null && message.audioBase64!.isNotEmpty)
+              _VoiceNotePlayer(
+                audioBase64: message.audioBase64!,
+                durationMs: message.audioDurationMs ?? 0,
+                mine: mine,
+              ),
             if (message.text.isNotEmpty)
               SelectableText(
                 message.text,
@@ -475,6 +582,98 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Play/pause for a base64 voice note.
+class _VoiceNotePlayer extends StatefulWidget {
+  final String audioBase64;
+  final int durationMs;
+  final bool mine;
+  const _VoiceNotePlayer({
+    required this.audioBase64,
+    required this.durationMs,
+    required this.mine,
+  });
+  @override
+  State<_VoiceNotePlayer> createState() => _VoiceNotePlayerState();
+}
+
+class _VoiceNotePlayerState extends State<_VoiceNotePlayer> {
+  final _player = AudioPlayer();
+  bool _playing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _player.onPlayerStateChanged.listen((state) {
+      if (mounted) {
+        setState(() => _playing = state == PlayerState.playing);
+      }
+    });
+    _player.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _playing = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_player.dispose());
+    super.dispose();
+  }
+
+  Future<void> _toggle() async {
+    try {
+      if (_playing) {
+        await _player.pause();
+      } else {
+        await _player.play(BytesSource(base64Decode(widget.audioBase64)));
+      }
+    } catch (_) {
+      if (mounted) {
+        showAppSnack(context, 'Could not play that voice note.');
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = widget.mine ? Colors.white : AppTheme.ink;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: _playing ? 'Pause voice note' : 'Play voice note',
+          icon: Icon(
+            _playing ? Icons.pause_circle_rounded : Icons.play_circle_rounded,
+            color: fg,
+            size: 34,
+          ),
+          onPressed: _toggle,
+        ),
+        // Simple level bars (decorative; duration is the real metadata).
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < 14; i++)
+              Container(
+                width: 3,
+                height: 6.0 + ((i * 7 + widget.durationMs ~/ 100) % 14),
+                margin: const EdgeInsets.only(right: 2),
+                decoration: BoxDecoration(
+                  color: fg.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(width: 8),
+        Text(
+          VoiceNoteLogic.durationLabel(widget.durationMs),
+          style: TextStyle(color: fg, fontWeight: FontWeight.w700),
+        ),
+      ],
     );
   }
 }

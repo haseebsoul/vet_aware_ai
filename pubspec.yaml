@@ -19,6 +19,10 @@ dependencies:
   image: ^4.13.1
   # Direct dep for AI provider HTTP calls (was transitive only).
   http: ^1.4.0
+  qr_flutter: ^4.1.0
+  record: ^7.2.0
+  # Real custom WAV playback (assets/sounds) on web + mobile.
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -29,6 +33,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/images/pets/
     - assets/sounds/
   fonts:
     - family: Manrope

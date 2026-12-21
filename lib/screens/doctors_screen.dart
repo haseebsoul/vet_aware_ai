@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../data/doctors.dart';
+import '../data/doctor_directory.dart';
 import '../services/local_store.dart';
 import '../theme/app_theme.dart';
 import 'booking_screen.dart';
+import '../design_system/motion.dart';
 
 /// Doctors / vets browsing — sample profiles, clearly labelled.
 /// Ivory/burgundy listing style matching the rest of the app.
@@ -60,9 +62,7 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
             tooltip: 'My appointments',
             icon: const Icon(Icons.calendar_month_rounded),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const MyAppointmentsScreen(),
-              ),
+              VetPageRoute<void>(builder: (_) => const MyAppointmentsScreen()),
             ),
           ),
         ],
@@ -214,10 +214,39 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
                         mainAxisExtent: 326,
                       ),
                       itemCount: doctors.length,
-                      itemBuilder: (context, i) =>
-                          DoctorCard(doctor: doctors[i]),
+                      itemBuilder: (context, i) => ScrollReveal(
+                        index: i,
+                        child: DoctorCard(doctor: doctors[i]),
+                      ),
                     );
                   },
+                ),
+              const SizedBox(height: 28),
+              Text('Public vet directory (${doctorDirectory.length})',
+                  style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 6),
+              const Text('Real professionals from public clinic pages, checked 2026-12-21. '
+                  'Unclaimed profiles — not VetAware members; booking/chat unavailable until they join and verify.'),
+              const SizedBox(height: 12),
+              for (final d in doctorDirectory.where((d) =>
+                  _query.isEmpty ||
+                  '${d.name} ${d.clinic} ${d.city} ${d.qualification ?? ''}'
+                      .toLowerCase()
+                      .contains(_query.toLowerCase())))
+                Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: ListTile(
+                    leading: CircleAvatar(child: Text(d.initials)),
+                    title: Text(d.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text([
+                      if (d.qualification != null) d.qualification!,
+                      if (d.specialization != null) d.specialization!,
+                      '${d.clinic} · ${d.city}',
+                      d.status,
+                      'Source: ${d.sourceUrl}',
+                    ].join('\n')),
+                    isThreeLine: true,
+                  ),
                 ),
             ],
           ),
@@ -233,157 +262,164 @@ class DoctorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => DoctorDetailScreen(doctor: doctor),
+    return PressScale(
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => Navigator.of(context).push(
+            VetPageRoute<void>(
+              builder: (_) => DoctorDetailScreen(doctor: doctor),
+            ),
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Stack(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(AppTheme.radiusPhoto),
-                    child: Image.asset(
-                      doctor.imagePath,
-                      width: double.infinity,
-                      height: 116,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Container(
-                        height: 116,
-                        color: context.accentSoft,
-                        child: const Icon(Icons.person_rounded, size: 44),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Stack(
+                  children: [
+                    VetHero(
+                      tag: VetHero.doctorTag(doctor.id),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(
+                          AppTheme.radiusPhoto,
+                        ),
+                        child: Image.asset(
+                          doctor.imagePath,
+                          width: double.infinity,
+                          height: 116,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            height: 116,
+                            color: context.accentSoft,
+                            child: const Icon(Icons.person_rounded, size: 44),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                  Positioned(
-                    left: 8,
-                    bottom: 8,
-                    right: 8,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
+                    Positioned(
+                      left: 8,
+                      bottom: 8,
+                      right: 8,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.92),
+                            borderRadius: BorderRadius.circular(
+                              AppTheme.radiusPill,
+                            ),
+                          ),
+                          child: Text(
+                            doctor.specialization,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: context.palette.ink,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: 8,
+                      right: 8,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 4,
+                          horizontal: 8,
+                          vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.92),
+                          color: context.accent,
                           borderRadius: BorderRadius.circular(
                             AppTheme.radiusPill,
                           ),
                         ),
-                        child: Text(
-                          doctor.specialization,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        child: const Text(
+                          'SAMPLE',
                           style: TextStyle(
-                            fontSize: 10.5,
+                            color: Colors.white,
+                            fontSize: 9.5,
                             fontWeight: FontWeight.w800,
-                            color: context.palette.ink,
+                            letterSpacing: 0.7,
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.accent,
-                        borderRadius: BorderRadius.circular(
-                          AppTheme.radiusPill,
-                        ),
-                      ),
-                      child: const Text(
-                        'SAMPLE',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.7,
-                        ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.star_rounded,
+                      size: 15,
+                      color: context.palette.star,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      '${doctor.rating} (${doctor.reviews})',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: context.palette.muted,
                       ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  doctor.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    color: context.palette.ink,
                   ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Icon(
-                    Icons.star_rounded,
-                    size: 15,
-                    color: context.palette.star,
-                  ),
-                  const SizedBox(width: 3),
-                  Text(
-                    '${doctor.rating} (${doctor.reviews})',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                ),
+                Text(
+                  '${doctor.qualification} · ${doctor.experienceYears} yrs exp',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.local_hospital_rounded,
+                      size: 14,
                       color: context.palette.muted,
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 3),
-              Text(
-                doctor.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w800,
-                  color: context.palette.ink,
-                ),
-              ),
-              Text(
-                '${doctor.qualification} · ${doctor.experienceYears} yrs exp',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  Icon(
-                    Icons.local_hospital_rounded,
-                    size: 14,
-                    color: context.palette.muted,
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      doctor.clinic,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium,
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        doctor.clinic,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              Text(
-                doctor.fee,
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: context.accentDeep,
+                  ],
                 ),
-              ),
-            ],
+                const Spacer(),
+                Text(
+                  doctor.fee,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: context.accentDeep,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -414,17 +450,20 @@ class DoctorDetailScreen extends StatelessWidget {
             children: [
               Stack(
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-                    child: Image.asset(
-                      doctor.imagePath,
-                      width: double.infinity,
-                      height: 320,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Container(
+                  VetHero(
+                    tag: VetHero.doctorTag(doctor.id),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                      child: Image.asset(
+                        doctor.imagePath,
+                        width: double.infinity,
                         height: 320,
-                        color: context.accentSoft,
-                        child: const Icon(Icons.person_rounded, size: 64),
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Container(
+                          height: 320,
+                          color: context.accentSoft,
+                          child: const Icon(Icons.person_rounded, size: 64),
+                        ),
                       ),
                     ),
                   ),
@@ -577,19 +616,23 @@ class DoctorDetailScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 22),
-              FilledButton.icon(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => BookAppointmentScreen(doctor: doctor),
+              PressScale(
+                child: FilledButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    VetPageRoute<void>(
+                      builder: (_) => BookAppointmentScreen(doctor: doctor),
+                    ),
                   ),
+                  icon: const Icon(Icons.calendar_month_rounded),
+                  label: const Text('Request Appointment'),
                 ),
-                icon: const Icon(Icons.calendar_month_rounded),
-                label: const Text('Request Appointment'),
               ),
               const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: () => Navigator.maybePop(context),
-                child: const Text('Back to doctors'),
+              PressScale(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.maybePop(context),
+                  child: const Text('Back to doctors'),
+                ),
               ),
             ],
           ),

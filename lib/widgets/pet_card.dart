@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../design_system/motion.dart';
 import '../models/pet.dart';
 import '../theme/app_theme.dart';
 import 'pet_image.dart';
@@ -43,170 +44,172 @@ class PetCard extends StatelessWidget {
     return Semantics(
       button: onTap != null,
       label: '${pet.name}, ${pet.breed}',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(26),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
-              children: [
-                Hero(
-                  tag: heroTag ?? pet.heroTag,
-                  child: AspectRatio(
-                    // Tall portrait photo: the card is mostly picture.
-                    aspectRatio: 0.78,
-                    child: PetImage(
-                      pet: pet,
-                      width: double.infinity,
-                      height: double.infinity,
-                      borderRadius: BorderRadius.circular(26),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: _HeartButton(
-                    pet: pet,
-                    onPressed: onToggleFavourite,
-                  ),
-                ),
-                Positioned(
-                  left: 10,
-                  bottom: 10,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.94),
-                      borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: statusFg,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          status.label,
-                          maxLines: 1,
-                          style: TextStyle(
-                            color: statusFg,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+      child: PressScale(
+        enabled: onTap != null,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(26),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
                 children: [
-                  Text(
-                    pet.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
-                      color: context.palette.ink,
+                  VetHero(
+                    tag: heroTag ?? pet.heroTag,
+                    child: AspectRatio(
+                      // Tall portrait photo: the card is mostly picture.
+                      aspectRatio: 0.78,
+                      child: PetImage(
+                        pet: pet,
+                        width: double.infinity,
+                        height: double.infinity,
+                        borderRadius: BorderRadius.circular(26),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    pet.breed,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: context.palette.muted,
-                    ),
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: _HeartButton(pet: pet, onPressed: onToggleFavourite),
                   ),
-                  const SizedBox(height: 1),
-                  Text(
-                    meta,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: context.palette.muted,
-                    ),
-                  ),
-                  if (onEdit != null || onDelete != null) ...[
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        if (onEdit != null)
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: onEdit,
-                              icon: const Icon(Icons.edit_outlined, size: 15),
-                              label: const Text(
-                                'Edit',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(0, 38),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 8,
-                                ),
-                                textStyle: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                  Positioned(
+                    left: 10,
+                    bottom: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.94),
+                        borderRadius: BorderRadius.circular(
+                          AppTheme.radiusPill,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: statusFg,
+                              shape: BoxShape.circle,
                             ),
                           ),
-                        if (onEdit != null && onDelete != null)
-                          const SizedBox(width: 8),
-                        if (onDelete != null)
-                          IconButton(
-                            tooltip: 'Delete ${pet.name}',
-                            onPressed: onDelete,
-                            visualDensity: VisualDensity.compact,
-                            constraints: const BoxConstraints(
-                              minWidth: 38,
-                              minHeight: 38,
-                            ),
-                            padding: EdgeInsets.zero,
-                            style: IconButton.styleFrom(
-                              backgroundColor: context.palette.dangerSoft,
-                              shape: const CircleBorder(),
-                            ),
-                            icon: Icon(
-                              Icons.delete_outline_rounded,
-                              size: 18,
-                              color: context.palette.danger,
+                          const SizedBox(width: 5),
+                          Text(
+                            status.label,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: statusFg,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ],
+                  ),
                 ],
               ),
-            ),
-          ],
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      pet.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                        color: context.palette.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      pet.breed,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: context.palette.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      meta,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: context.palette.muted,
+                      ),
+                    ),
+                    if (onEdit != null || onDelete != null) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          if (onEdit != null)
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: onEdit,
+                                icon: const Icon(Icons.edit_outlined, size: 15),
+                                label: const Text(
+                                  'Edit',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 38),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          if (onEdit != null && onDelete != null)
+                            const SizedBox(width: 8),
+                          if (onDelete != null)
+                            IconButton(
+                              tooltip: 'Delete ${pet.name}',
+                              onPressed: onDelete,
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints(
+                                minWidth: 38,
+                                minHeight: 38,
+                              ),
+                              padding: EdgeInsets.zero,
+                              style: IconButton.styleFrom(
+                                backgroundColor: context.palette.dangerSoft,
+                                shape: const CircleBorder(),
+                              ),
+                              icon: Icon(
+                                Icons.delete_outline_rounded,
+                                size: 18,
+                                color: context.palette.danger,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -224,9 +227,7 @@ class _HeartButton extends StatelessWidget {
   Widget build(BuildContext context) {
     if (onPressed == null && !pet.isFavourite) return const SizedBox.shrink();
     final icon = Icon(
-      pet.isFavourite
-          ? Icons.favorite_rounded
-          : Icons.favorite_border_rounded,
+      pet.isFavourite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
       size: 20,
       color: pet.isFavourite ? context.accent : context.palette.ink,
     );
@@ -281,7 +282,14 @@ class PetGrid extends StatelessWidget {
                     if (col > 0) const SizedBox(width: 14),
                     Expanded(
                       child: row + col < pets.length
-                          ? itemBuilder(context, pets[row + col], row + col)
+                          ? ScrollReveal(
+                              index: row + col,
+                              child: itemBuilder(
+                                context,
+                                pets[row + col],
+                                row + col,
+                              ),
+                            )
                           : const SizedBox.shrink(),
                     ),
                   ],

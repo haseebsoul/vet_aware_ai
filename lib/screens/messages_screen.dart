@@ -8,6 +8,7 @@ import '../widgets/app_button.dart';
 import '../widgets/app_snack.dart';
 import 'chat_detail_screen.dart';
 import 'notifications_screen.dart';
+import '../design_system/motion.dart';
 
 /// Real-time 1-1 messaging inbox (Firestore `conversations`).
 /// Sample doctor profiles have no VetAware account, so they cannot be
@@ -101,7 +102,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
       );
       if (!mounted) return;
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        VetPageRoute<void>(
           builder: (_) => ChatDetailScreen(
             conversationId: id,
             otherUid: otherUid,
@@ -151,7 +152,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting &&
               !snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
+            return const SkeletonList(count: 4);
           }
           if (snapshot.hasError) {
             return Center(
@@ -218,79 +219,68 @@ class _MessagesScreenState extends State<MessagesScreen> {
               final muted = conversation.isMutedFor(myUid);
               final typing = conversation.otherIsTyping(myUid);
               final name = conversation.otherName(myUid);
-              return Card(
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: context.accentSoft,
-                    child: Text(
-                      name.isEmpty ? '?' : name[0].toUpperCase(),
-                      style: TextStyle(
-                        color: context.accentDeep,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  title: Row(
-                    children: [
-                      Expanded(
+              return ScrollReveal(
+                index: i,
+                child: PressScale(
+                  child: Card(
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: context.accentSoft,
                         child: Text(
-                          name,
-                          style: const TextStyle(fontWeight: FontWeight.w800),
-                          overflow: TextOverflow.ellipsis,
+                          name.isEmpty ? '?' : name[0].toUpperCase(),
+                          style: TextStyle(
+                            color: context.accentDeep,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
-                      if (muted)
-                        const Icon(
-                          Icons.notifications_off_rounded,
-                          size: 17,
-                          color: AppTheme.muted,
+                      title: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (muted)
+                            const Icon(
+                              Icons.notifications_off_rounded,
+                              size: 17,
+                              color: AppTheme.muted,
+                            ),
+                        ],
+                      ),
+                      subtitle: Text(
+                        typing
+                            ? 'Typing…'
+                            : conversation.lastMessage.isEmpty
+                            ? 'Say hello'
+                            : conversation.lastMessage,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: typing ? context.accent : null,
+                          fontWeight: unread > 0
+                              ? FontWeight.w800
+                              : FontWeight.w500,
                         ),
-                    ],
-                  ),
-                  subtitle: Text(
-                    typing
-                        ? 'Typing…'
-                        : conversation.lastMessage.isEmpty
-                        ? 'Say hello'
-                        : conversation.lastMessage,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: typing ? context.accent : null,
-                      fontWeight: unread > 0
-                          ? FontWeight.w800
-                          : FontWeight.w500,
-                    ),
-                  ),
-                  trailing: unread > 0
-                      ? Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 4,
+                      ),
+                      trailing: AnimatedBadge(
+                        count: unread,
+                        backgroundColor: context.accent,
+                      ),
+                      onTap: () => Navigator.of(context).push(
+                        VetPageRoute<void>(
+                          builder: (_) => ChatDetailScreen(
+                            conversationId: conversation.id,
+                            otherUid: conversation.otherUid(myUid),
+                            otherName: name,
+                            repository: _repository,
                           ),
-                          decoration: BoxDecoration(
-                            color: context.accent,
-                            borderRadius: BorderRadius.circular(
-                              AppTheme.radiusPill,
-                            ),
-                          ),
-                          child: Text(
-                            '$unread',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        )
-                      : null,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => ChatDetailScreen(
-                        conversationId: conversation.id,
-                        otherUid: conversation.otherUid(myUid),
-                        otherName: name,
-                        repository: _repository,
+                        ),
                       ),
                     ),
                   ),
@@ -300,12 +290,14 @@ class _MessagesScreenState extends State<MessagesScreen> {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: context.accent,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.edit_square),
-        label: const Text('New'),
-        onPressed: _newConversation,
+      floatingActionButton: PressScale(
+        child: FloatingActionButton.extended(
+          backgroundColor: context.accent,
+          foregroundColor: Colors.white,
+          icon: const Icon(Icons.edit_square),
+          label: const Text('New'),
+          onPressed: _newConversation,
+        ),
       ),
     );
   }

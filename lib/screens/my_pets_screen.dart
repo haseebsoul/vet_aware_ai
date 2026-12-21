@@ -99,15 +99,17 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Header(
-                countLabel: !snapshot.hasData
-                    ? 'Your companions, all in one place.'
-                    : filtering
-                    ? '${pets.length} of ${all.length} '
-                          '${all.length == 1 ? 'pet' : 'pets'} shown'
-                    : '${all.length} ${all.length == 1 ? 'companion' : 'companions'} '
-                          'in your care',
-                onAdd: () => openPetForm(context, saver: widget.saver),
+              AnimatedReveal(
+                child: _Header(
+                  countLabel: !snapshot.hasData
+                      ? 'Your companions, all in one place.'
+                      : filtering
+                      ? '${pets.length} of ${all.length} '
+                            '${all.length == 1 ? 'pet' : 'pets'} shown'
+                      : '${all.length} ${all.length == 1 ? 'companion' : 'companions'} '
+                            'in your care',
+                  onAdd: () => openPetForm(context, saver: widget.saver),
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -137,7 +139,12 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
                 ),
               ],
               const SizedBox(height: 20),
-              Expanded(child: _body(context, snapshot, all, pets, filtering)),
+              Expanded(
+                child: AnimatedReveal(
+                  index: 2,
+                  child: _body(context, snapshot, all, pets, filtering),
+                ),
+              ),
             ],
           );
         },
@@ -154,19 +161,7 @@ class _MyPetsScreenState extends State<MyPetsScreen> {
   ) {
     if (snapshot.connectionState == ConnectionState.waiting &&
         !snapshot.hasData) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircularProgressIndicator(color: context.accent),
-            const SizedBox(height: 16),
-            Text(
-              'Loading your pets…',
-              style: TextStyle(color: context.palette.muted),
-            ),
-          ],
-        ),
-      );
+      return const SkeletonList(count: 3);
     }
     if (snapshot.hasError) {
       return SingleChildScrollView(

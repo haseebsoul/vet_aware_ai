@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/demo_catalog.dart';
 import '../services/local_store.dart';
 import 'cart_screen.dart';
+import '../design_system/motion.dart';
 
 /// Store over the SAMPLE product catalogue: search, category pills,
 /// species filter, sort, wishlist, add-to-cart. Checkout is sandbox-only
@@ -80,24 +81,20 @@ class _StoreScreenState extends State<StoreScreen> {
             tooltip: 'Order history',
             icon: const Icon(Icons.receipt_long_rounded),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const OrderHistoryScreen(),
-              ),
+              VetPageRoute<void>(builder: (_) => const OrderHistoryScreen()),
             ),
           ),
           ValueListenableBuilder<int>(
             valueListenable: LocalStore.version,
             builder: (context, _, _) => IconButton(
               tooltip: 'Cart',
-              icon: Badge(
-                isLabelVisible: LocalStore.cartCount > 0,
-                label: Text('${LocalStore.cartCount}'),
+              icon: AnimatedBadge(
+                count: LocalStore.cartCount,
                 backgroundColor: BColors.burgundy,
                 child: const Icon(Icons.shopping_cart_rounded),
               ),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const CartScreen()),
-              ),
+              onPressed: () => Navigator.of(context)
+                  .push(VetPageRoute<void>(builder: (_) => const CartScreen())),
             ),
           ),
         ],
@@ -247,12 +244,23 @@ class _StoreScreenState extends State<StoreScreen> {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    '${products.length} sample products',
-                    style: const TextStyle(
-                      color: BColors.muted,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  Row(
+                    children: [
+                      AnimatedCounter(
+                        value: products.length,
+                        style: const TextStyle(
+                          color: BColors.muted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const Text(
+                        ' sample products',
+                        style: TextStyle(
+                          color: BColors.muted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   if (products.isEmpty)
@@ -292,8 +300,10 @@ class _StoreScreenState extends State<StoreScreen> {
                                 mainAxisExtent: 330,
                               ),
                           itemCount: products.length,
-                          itemBuilder: (context, i) =>
-                              ProductCard(product: products[i]),
+                          itemBuilder: (context, i) => ScrollReveal(
+                            index: i,
+                            child: ProductCard(product: products[i]),
+                          ),
                         );
                       },
                     ),
@@ -314,182 +324,197 @@ class ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wished = LocalStore.wishlist.contains(product.id);
-    return Card(
-      margin: EdgeInsets.zero,
-      color: BColors.surface,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: BColors.border),
-      ),
-      child: InkWell(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => ProductDetailScreen(product: product),
-          ),
+    return PressScale(
+      child: Card(
+        margin: EdgeInsets.zero,
+        color: BColors.surface,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: BColors.border),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Stack(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: Image.asset(
-                      product.imagePath,
-                      width: double.infinity,
-                      height: 118,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Container(
-                        height: 118,
-                        color: BColors.softAccent,
-                        child: const Icon(
-                          Icons.shopping_bag_rounded,
-                          size: 40,
-                          color: BColors.burgundy,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const Positioned(top: 8, left: 8, child: SampleBadge()),
-                  Positioned(
-                    top: 4,
-                    right: 4,
-                    child: Material(
-                      color: Colors.white.withValues(alpha: 0.92),
-                      shape: const CircleBorder(),
-                      child: IconButton(
-                        tooltip: wished
-                            ? 'Remove from wishlist'
-                            : 'Add to wishlist',
-                        icon: Icon(
-                          wished
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          color: BColors.burgundy,
-                          size: 20,
-                        ),
-                        onPressed: () => LocalStore.toggleWishlist(product.id),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  const Icon(Icons.star_rounded, size: 15, color: BColors.star),
-                  const SizedBox(width: 3),
-                  Flexible(
-                    child: Text(
-                      '${product.rating.toStringAsFixed(1)} '
-                      '(${product.reviews})',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: BColors.muted,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      product.category,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.right,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: BColors.muted,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 3),
-              Text(
-                product.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
-                  color: BColors.ink,
-                ),
-              ),
-              Text(
-                'For ${product.species}',
-                style: const TextStyle(color: BColors.muted, fontSize: 12),
-              ),
-              const Spacer(),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (product.compareAtPkr != null)
-                          Text(
-                            formatPkr(product.compareAtPkr!),
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: BColors.muted,
-                              decoration: TextDecoration.lineThrough,
+        child: InkWell(
+          onTap: () => Navigator.of(context).push(
+            VetPageRoute<void>(
+              builder: (_) => ProductDetailScreen(product: product),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Stack(
+                  children: [
+                    VetHero(
+                      tag: VetHero.productTag(product.id),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.asset(
+                          product.imagePath,
+                          width: double.infinity,
+                          height: 118,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            height: 118,
+                            color: BColors.softAccent,
+                            child: const Icon(
+                              Icons.shopping_bag_rounded,
+                              size: 40,
+                              color: BColors.burgundy,
                             ),
                           ),
-                        Text(
-                          formatPkr(product.pricePkr),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: BColors.burgundyDark,
-                          ),
                         ),
-                      ],
-                    ),
-                  ),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: BColors.burgundy,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
                       ),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    onPressed: product.inStock
-                        ? () async {
-                            await LocalStore.addToCart(product.id);
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Added to cart (sample): ${product.name}',
-                                  ),
-                                  action: SnackBarAction(
-                                    label: 'View cart',
-                                    onPressed: () => Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
-                                        builder: (_) => const CartScreen(),
+                    const Positioned(top: 8, left: 8, child: SampleBadge()),
+                    Positioned(
+                      top: 4,
+                      right: 4,
+                      child: Material(
+                        color: Colors.white.withValues(alpha: 0.92),
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          tooltip: wished
+                              ? 'Remove from wishlist'
+                              : 'Add to wishlist',
+                          icon: Icon(
+                            wished
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            color: BColors.burgundy,
+                            size: 20,
+                          ),
+                          onPressed: () =>
+                              LocalStore.toggleWishlist(product.id),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.star_rounded,
+                      size: 15,
+                      color: BColors.star,
+                    ),
+                    const SizedBox(width: 3),
+                    Flexible(
+                      child: Text(
+                        '${product.rating.toStringAsFixed(1)} '
+                        '(${product.reviews})',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: BColors.muted,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        product.category,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: BColors.muted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  product.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                    color: BColors.ink,
+                  ),
+                ),
+                Text(
+                  'For ${product.species}',
+                  style: const TextStyle(color: BColors.muted, fontSize: 12),
+                ),
+                const Spacer(),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (product.compareAtPkr != null)
+                            Text(
+                              formatPkr(product.compareAtPkr!),
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: BColors.muted,
+                                decoration: TextDecoration.lineThrough,
+                              ),
+                            ),
+                          Text(
+                            formatPkr(product.pricePkr),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: BColors.burgundyDark,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    PressScale(
+                      enabled: product.inStock,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: BColors.burgundy,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: product.inStock
+                            ? () async {
+                                await LocalStore.addToCart(product.id);
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Added to cart (sample): ${product.name}',
+                                      ),
+                                      action: SnackBarAction(
+                                        label: 'View cart',
+                                        onPressed: () => Navigator.of(context)
+                                            .push(
+                                              VetPageRoute<void>(
+                                                builder: (_) =>
+                                                    const CartScreen(),
+                                              ),
+                                            ),
                                       ),
                                     ),
-                                  ),
-                                ),
-                              );
-                            }
-                          }
-                        : null,
-                    child: Text(product.inStock ? 'Add' : 'Sold out'),
-                  ),
-                ],
-              ),
-            ],
+                                  );
+                                }
+                              }
+                            : null,
+                        child: Text(product.inStock ? 'Add' : 'Sold out'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -532,15 +557,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             valueListenable: LocalStore.version,
             builder: (context, _, _) => IconButton(
               tooltip: 'Cart',
-              icon: Badge(
-                isLabelVisible: LocalStore.cartCount > 0,
-                label: Text('${LocalStore.cartCount}'),
+              icon: AnimatedBadge(
+                count: LocalStore.cartCount,
                 backgroundColor: BColors.burgundy,
                 child: const Icon(Icons.shopping_cart_rounded),
               ),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const CartScreen()),
-              ),
+              onPressed: () => Navigator.of(context)
+                  .push(VetPageRoute<void>(builder: (_) => const CartScreen())),
             ),
           ),
         ],
@@ -557,20 +580,23 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 children: [
                   Stack(
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(24),
-                        child: Image.asset(
-                          p.imagePath,
-                          width: double.infinity,
-                          height: 300,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Container(
+                      VetHero(
+                        tag: VetHero.productTag(p.id),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(24),
+                          child: Image.asset(
+                            p.imagePath,
+                            width: double.infinity,
                             height: 300,
-                            color: BColors.softAccent,
-                            child: const Icon(
-                              Icons.shopping_bag_rounded,
-                              size: 72,
-                              color: BColors.burgundy,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Container(
+                              height: 300,
+                              color: BColors.softAccent,
+                              child: const Icon(
+                                Icons.shopping_bag_rounded,
+                                size: 72,
+                                color: BColors.burgundy,
+                              ),
                             ),
                           ),
                         ),
@@ -710,28 +736,33 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: BColors.burgundy,
-                            padding: const EdgeInsets.symmetric(vertical: 15),
-                          ),
-                          onPressed: p.inStock
-                              ? () async {
-                                  await LocalStore.addToCart(p.id, qty: _qty);
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'Added $_qty × ${p.name} to cart (sample).',
+                        child: PressScale(
+                          enabled: p.inStock,
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: BColors.burgundy,
+                              padding: const EdgeInsets.symmetric(vertical: 15),
+                            ),
+                            onPressed: p.inStock
+                                ? () async {
+                                    await LocalStore.addToCart(p.id, qty: _qty);
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Added $_qty × ${p.name} to cart (sample).',
+                                          ),
                                         ),
-                                      ),
-                                    );
+                                      );
+                                    }
                                   }
-                                }
-                              : null,
-                          icon: const Icon(Icons.add_shopping_cart_rounded),
-                          label: Text(
-                            p.inStock ? 'Add to cart' : 'Out of stock',
+                                : null,
+                            icon: const Icon(Icons.add_shopping_cart_rounded),
+                            label: Text(
+                              p.inStock ? 'Add to cart' : 'Out of stock',
+                            ),
                           ),
                         ),
                       ),
@@ -744,7 +775,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             await LocalStore.addToCart(p.id, qty: _qty);
                             if (context.mounted) {
                               await Navigator.of(context).push(
-                                MaterialPageRoute<void>(
+                                VetPageRoute<void>(
                                   builder: (_) => const CartScreen(),
                                 ),
                               );

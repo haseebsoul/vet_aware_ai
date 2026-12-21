@@ -22,6 +22,8 @@ import 'screens/main_shell.dart';
 import 'screens/pet_detail_screen.dart';
 import 'screens/sign_up_screen.dart';
 import 'screens/welcome_screen.dart';
+import 'screens/slice5_clinical.dart';
+import 'screens/slice5_screens.dart';
 import 'services/app_preferences.dart';
 import 'services/firebase_auth_service.dart';
 import 'theme/app_theme.dart';
@@ -51,7 +53,7 @@ class VetAwareApp extends StatelessWidget {
         // Signed-out users land on the public landing page first.
         initialRoute: FirebaseAuthService.isSignedIn ? '/home' : '/landing',
         onGenerateRoute: _onGenerateRoute,
-        onUnknownRoute: (settings) => MaterialPageRoute<void>(
+        onUnknownRoute: (settings) => VetPageRoute<void>(
           settings: settings,
           builder: (_) =>
               const _RouteErrorScreen(message: 'That page does not exist.'),
@@ -115,6 +117,16 @@ class VetAwareApp extends StatelessWidget {
       case '/doctors':
       case '/doctor-dashboard':
       case '/admin':
+      case '/care-tools':
+      case '/medications':
+      case '/family-sharing':
+      case '/emergency-qr':
+      case '/lost-found':
+      case '/reviews':
+      case '/doctor-tools':
+      case '/clinic-workspace':
+      case '/shelter-workspace':
+      case '/vendor-workspace':
         if (!FirebaseAuthService.isSignedIn) {
           page = const LoginScreen();
         } else {
@@ -123,6 +135,16 @@ class VetAwareApp extends StatelessWidget {
             '/cart' => const CartScreen(),
             '/doctors' => const DoctorsScreen(),
             '/doctor-dashboard' => const DoctorDashboardScreen(),
+            '/care-tools' => const CareToolsScreen(),
+            '/medications' => const MedicationTrackerScreen(),
+            '/family-sharing' => const FamilySharingScreen(),
+            '/emergency-qr' => const EmergencyQrScreen(),
+            '/lost-found' => const LostFoundScreen(),
+            '/reviews' => const ReviewsScreen(),
+            '/doctor-tools' => const DoctorClinicalScreen(),
+            '/clinic-workspace' => const RoleDashboardScreen(role: 'clinic'),
+            '/shelter-workspace' => const RoleDashboardScreen(role: 'shelter'),
+            '/vendor-workspace' => const RoleDashboardScreen(role: 'vendor'),
             _ => const AdminScreen(),
           };
         }
@@ -147,7 +169,7 @@ class VetAwareApp extends StatelessWidget {
       default:
         page = const _RouteErrorScreen(message: 'That page does not exist.');
     }
-    return MaterialPageRoute<void>(settings: settings, builder: (_) => page);
+    return VetPageRoute<void>(settings: settings, builder: (_) => page);
   }
 }
 

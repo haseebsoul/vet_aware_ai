@@ -85,6 +85,8 @@ class ChatMessage {
   final String senderId;
   final String text;
   final String? imageBase64;
+  final String? audioBase64;
+  final int? audioDurationMs;
   final DateTime? createdAt;
   final List<String> readBy;
 
@@ -93,6 +95,8 @@ class ChatMessage {
     required this.senderId,
     this.text = '',
     this.imageBase64,
+    this.audioBase64,
+    this.audioDurationMs,
     this.createdAt,
     this.readBy = const [],
   });
@@ -105,6 +109,8 @@ class ChatMessage {
         senderId: map['senderId']?.toString() ?? '',
         text: map['text']?.toString() ?? '',
         imageBase64: map['imageBase64']?.toString(),
+        audioBase64: map['audioBase64']?.toString(),
+        audioDurationMs: (map['audioDurationMs'] as num?)?.toInt(),
         createdAt: parsePetDate(map['createdAt']),
         readBy: (map['readBy'] as List? ?? const [])
             .map((e) => e.toString())
@@ -247,15 +253,24 @@ class MessagingRepository {
     required String otherUid,
     String text = '',
     String? imageBase64,
+    String? audioBase64,
+    int? audioDurationMs,
   }) async {
     final uid = myUid;
     final trimmed = text.trim();
-    if (trimmed.isEmpty && (imageBase64 == null || imageBase64.isEmpty)) {
+    if (trimmed.isEmpty &&
+        (imageBase64 == null || imageBase64.isEmpty) &&
+        (audioBase64 == null || audioBase64.isEmpty)) {
       return;
     }
     if (imageBase64 != null && imageBase64.length > 700000) {
       throw const MessagingException(
         'That image is too large to send. Try a smaller photo.',
+      );
+    }
+    if (audioBase64 != null && audioBase64.length > 700000) {
+      throw const MessagingException(
+        'That voice note is too large to send. Record a shorter one.',
       );
     }
     final conversation = _conversations.doc(conversationId);
@@ -266,11 +281,15 @@ class MessagingRepository {
         'senderId': uid,
         'text': trimmed,
         'imageBase64': imageBase64,
+        'audioBase64': audioBase64,
+        'audioDurationMs': audioDurationMs,
         'createdAt': FieldValue.serverTimestamp(),
         'readBy': [uid],
       });
       batch.update(conversation, {
-        'lastMessage': trimmed.isNotEmpty ? trimmed : 'Photo',
+        'lastMessage': trimmed.isNotEmpty
+            ? trimmed
+            : (audioBase64 != null ? 'Voice note' : 'Photo'),
         'lastMessageAt': FieldValue.serverTimestamp(),
         'lastSenderId': uid,
         'unreadCounts.$otherUid': FieldValue.increment(1),
@@ -283,7 +302,9 @@ class MessagingRepository {
         recipientUid: otherUid,
         kind: NotificationKind.message,
         title: 'New message from ${FirebaseAuthService.displayName}',
-        body: trimmed.isNotEmpty ? trimmed : 'Sent a photo',
+        body: trimmed.isNotEmpty
+            ? trimmed
+            : (audioBase64 != null ? 'Sent a voice note' : 'Sent a photo'),
         dedupeKey: 'msg_${messageDoc.id}',
       );
     } catch (e) {
