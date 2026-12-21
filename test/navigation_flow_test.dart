@@ -22,7 +22,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Selected tab: 2'), findsOneWidget);
+    expect(find.text('Selected tab: 3'), findsOneWidget); // Health tab
   });
 }
 

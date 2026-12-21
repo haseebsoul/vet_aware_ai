@@ -16,16 +16,21 @@ class PetImageService {
 
     final decoded = img.decodeImage(sourceBytes);
     if (decoded == null) {
-      throw const FormatException('The selected file is not a supported image.');
+      throw const FormatException(
+        'The selected file is not a supported image.',
+      );
     }
 
     final oriented = img.bakeOrientation(decoded);
     final longestSide = oriented.width > oriented.height
         ? oriented.width
         : oriented.height;
-    final targetDimensions = [1000, 850, 700, 560]
-        .where((dimension) => dimension < longestSide)
-        .toList();
+    final targetDimensions = [
+      1000,
+      850,
+      700,
+      560,
+    ].where((dimension) => dimension < longestSide).toList();
 
     // Do not enlarge small images; only downscale when the source is larger.
     if (targetDimensions.isEmpty) {

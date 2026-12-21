@@ -1,187 +1,427 @@
 import 'package:flutter/material.dart';
 
-// VetAware's shared light design system.
-// Keep product surfaces warm and readable; use emerald only for key actions.
-class AppTheme {
-  // Core palette: botanical emerald, oat paper and muted sage.
-  static const Color oat = Color(0xFFF6F3EA);
-  static const Color paper = Color(0xFFFFFEFA);
-  static const Color forest = Color(0xFF183B2D);
-  static const Color emerald = Color(0xFF216B4C);
-  static const Color emeraldDeep = Color(0xFF174F39);
-  static const Color sage = Color(0xFFE7F0E8);
-  static const Color sageBorder = Color(0xFFC7D9CC);
-  static const Color muted = Color(0xFF748078);
-  static const Color border = Color(0xFFE3E8E0);
-  static const Color honey = Color(0xFFB9833D);
-  static const Color honeySoft = Color(0xFFFAF1DD);
-  static const Color clay = Color(0xFFB66E55);
-  static const Color claySoft = Color(0xFFF6EAE3);
-  static const Color blueGreen = Color(0xFF58766D);
-  static const Color blueGreenSoft = Color(0xFFE8EFEC);
+import '../design_system/tokens.dart';
 
-  // Compatibility names used by existing screen widgets.
-  static const Color black = forest;
-  static const Color surface = paper;
-  static const Color teal = emerald;
+export '../design_system/tokens.dart';
+
+/// Selectable accent themes on the warm ivory / burgundy design system.
+/// Burgundy (the reference design language) is the default; the others are
+/// user-selectable alternatives kept from the previous iteration.
+enum AccentTheme {
+  burgundy(
+    'Burgundy',
+    Color(0xFF781F2A),
+    Color(0xFF57151D),
+    Color(0xFFF0E5E2),
+    Color(0xFFE3C9C4),
+  ),
+  yellow(
+    'Yellow',
+    Color(0xFFB8860B),
+    Color(0xFF8A6508),
+    Color(0xFFFFF6D6),
+    Color(0xFFE8D48A),
+  ),
+  lavender(
+    'Lavender',
+    Color(0xFF6D5BD0),
+    Color(0xFF5242A8),
+    Color(0xFFEFEBFC),
+    Color(0xFFD5CBF5),
+  ),
+  emerald(
+    'Emerald',
+    Color(0xFF1E7A5A),
+    Color(0xFF14573F),
+    Color(0xFFE6F2EC),
+    Color(0xFFBFE0D2),
+  ),
+  orange(
+    'Warm Orange',
+    Color(0xFFC25E1E),
+    Color(0xFF9A4A14),
+    Color(0xFFFCEFE4),
+    Color(0xFFF2D3B8),
+  ),
+  // Legacy saved value from the previous iteration maps to burgundy.
+  maroon(
+    'Deep Red',
+    Color(0xFF781F2A),
+    Color(0xFF57151D),
+    Color(0xFFF0E5E2),
+    Color(0xFFE3C9C4),
+  );
+
+  const AccentTheme(
+    this.label,
+    this.primary,
+    this.deep,
+    this.soft,
+    this.border, [
+    this.onPrimary = Colors.white,
+  ]);
+  final String label;
+  final Color primary;
+  final Color deep;
+  final Color soft;
+  final Color border;
+  final Color onPrimary;
+
+  /// Themes shown in the picker (legacy [maroon] excluded).
+  static List<AccentTheme> get selectable =>
+      values.where((a) => a != AccentTheme.maroon).toList();
+
+  static AccentTheme fromName(String? name) => AccentTheme.values.firstWhere(
+    (a) => a.name == name,
+    orElse: () => AccentTheme.burgundy,
+  );
+}
+
+/// Centralized design tokens — warm ivory + deep burgundy reference system.
+///
+/// Reference: listing/detail/filter mobile screens with warm off-white
+/// background, large photographic rounded cards, bold near-black headings,
+/// muted grey-brown secondary text, burgundy selected states and pill CTAs.
+class AppTheme {
+  AppTheme._();
+
+  // Palette
+  static const Color background = Color(0xFFF8F5F0);
+  static const Color surface = Color(0xFFFFFEFC);
+  static const Color primary = Color(0xFF781F2A);
+  static const Color primaryDark = Color(0xFF57151D);
+  static const Color ink = Color(0xFF211D1B);
+  static const Color muted = Color(0xFF817873);
+  static const Color border = Color(0xFFE9E1D9);
+  static const Color softAccent = Color(0xFFF0E5E2);
+  static const Color chipFill = Color(0xFFF1EAE3);
+  static const Color fieldFill = Color(0xFFF5EFE8);
+  static const Color danger = Color(0xFFB3261E);
+  static const Color dangerSoft = Color(0xFFFBEAEA);
+  static const Color warning = Color(0xFF9A6206);
+  static const Color warningSoft = Color(0xFFFFF3D6);
+  static const Color success = Color(0xFF1E7A5A);
+  static const Color successSoft = Color(0xFFE6F2EC);
+  static const Color star = Color(0xFFF2A93B);
+
+  // Compatibility aliases (previous token names used across screens)
+  static const Color cream = background;
+  static const Color oat = background;
+  static const Color lavenderTint = softAccent;
+  static const Color lavender = softAccent;
+  static const Color darkPill = primary;
+  static const Color paper = surface;
+  static const Color forest = ink;
+  static const Color black = ink;
   static const Color softText = muted;
-  static const Color mint = sage;
-  static const Color bodyText = forest;
-  static const Color lightBackground = oat;
-  static const Color lightSurface = paper;
-  static const Color darkText = forest;
+  static const Color bodyText = ink;
+  static const Color lightBackground = background;
+  static const Color lightSurface = surface;
+  static const Color darkText = ink;
   static const Color greyText = muted;
   static const Color lightBorder = border;
 
-  static ThemeData get lightTheme {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: emerald,
-      brightness: Brightness.light,
-    ).copyWith(
-      primary: emerald,
-      onPrimary: Colors.white,
-      secondary: sage,
-      onSecondary: forest,
-      tertiary: honey,
-      surface: paper,
-      onSurface: forest,
-      outline: border,
-      error: clay,
-      onError: Colors.white,
-    );
+  // Radii / spacing
+  static const double radiusCard = 20;
+  static const double radiusPhoto = 16;
+  static const double radiusField = 999; // pill fields
+  static const double radiusPill = 999;
+  static const double screenPadding = 20;
+  static const double sectionGap = 28;
 
+  static const String fontFamily = 'Manrope';
+
+  static List<BoxShadow> get cardShadow => const [
+    BoxShadow(color: Color(0x0F3A2A24), blurRadius: 18, offset: Offset(0, 6)),
+  ];
+
+  /// Legacy accent entry point, kept for existing callers/tests.
+  static ThemeData themeFor(AccentTheme accent) =>
+      themeForPalette(VetThemeId.fromName(accent.name).palette);
+
+  static ThemeData themeForId(VetThemeId id) => themeForPalette(id.palette);
+
+  static ThemeData themeForPalette(VetPalette p) {
+    final accent = (
+      primary: p.primary,
+      deep: p.primaryDeep,
+      soft: p.primarySoft,
+      border: p.border,
+      onPrimary: p.onPrimary,
+    );
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: p.primary,
+          brightness: p.brightness,
+        ).copyWith(
+          primary: p.primary,
+          onPrimary: p.onPrimary,
+          secondary: p.primarySoft,
+          onSecondary: p.primaryDeep,
+          tertiary: p.accent,
+          surface: p.surface,
+          onSurface: p.ink,
+          outline: p.border,
+          error: p.danger,
+          onError: p.isDark ? const Color(0xFF3A0E12) : Colors.white,
+        );
+    final textTheme = TextTheme(
+      displaySmall: TextStyle(
+        color: p.ink,
+        fontSize: 32,
+        fontWeight: FontWeight.w800,
+        height: 1.12,
+        letterSpacing: -0.5,
+      ),
+      headlineLarge: TextStyle(
+        color: p.ink,
+        fontSize: 28,
+        fontWeight: FontWeight.w800,
+        height: 1.15,
+        letterSpacing: -0.4,
+      ),
+      headlineMedium: TextStyle(
+        color: p.ink,
+        fontSize: 23,
+        fontWeight: FontWeight.w800,
+        height: 1.2,
+        letterSpacing: -0.3,
+      ),
+      titleLarge: TextStyle(
+        color: p.ink,
+        fontSize: 19,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.2,
+      ),
+      titleMedium: TextStyle(
+        color: p.ink,
+        fontSize: 15.5,
+        fontWeight: FontWeight.w700,
+      ),
+      titleSmall: TextStyle(
+        color: p.ink,
+        fontSize: 13.5,
+        fontWeight: FontWeight.w700,
+      ),
+      bodyLarge: TextStyle(color: p.ink, fontSize: 15, height: 1.5),
+      bodyMedium: TextStyle(color: p.muted, fontSize: 13.5, height: 1.5),
+      bodySmall: TextStyle(color: p.muted, fontSize: 12.5, height: 1.45),
+      labelLarge: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+      labelMedium: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+    );
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
+      brightness: p.brightness,
+      fontFamily: fontFamily,
+      extensions: [p],
       colorScheme: scheme,
-      scaffoldBackgroundColor: oat,
-      canvasColor: oat,
-      cardColor: paper,
-      dividerColor: border,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: oat,
-        foregroundColor: forest,
+      scaffoldBackgroundColor: p.background,
+      canvasColor: p.background,
+      cardColor: p.surface,
+      dividerColor: p.border,
+      appBarTheme: AppBarTheme(
+        backgroundColor: p.background,
+        foregroundColor: p.ink,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
-          color: forest,
-          fontSize: 21,
+          color: p.ink,
+          fontSize: 20,
           fontWeight: FontWeight.w800,
-          letterSpacing: -0.5,
+          fontFamily: fontFamily,
         ),
       ),
-      textTheme: const TextTheme(
-        headlineLarge: TextStyle(
-          color: forest,
-          fontSize: 32,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -1.0,
-          height: 1.12,
-        ),
-        headlineMedium: TextStyle(
-          color: forest,
-          fontSize: 26,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.7,
-          height: 1.15,
-        ),
-        titleLarge: TextStyle(
-          color: forest,
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.4,
-        ),
-        bodyLarge: TextStyle(
-          color: forest,
-          fontSize: 15,
-          height: 1.45,
-        ),
-        bodyMedium: TextStyle(
-          color: muted,
-          fontSize: 13,
-          height: 1.45,
+      textTheme: textTheme,
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: accent.primary,
+          foregroundColor: accent.onPrimary,
+          minimumSize: const Size(64, 54),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
+          textStyle: const TextStyle(
+            fontSize: 15.5,
+            fontWeight: FontWeight.w700,
+            fontFamily: fontFamily,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radiusPill),
+          ),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: emerald,
-          foregroundColor: Colors.white,
-          minimumSize: const Size.fromHeight(52),
+          backgroundColor: accent.primary,
+          foregroundColor: accent.onPrimary,
+          minimumSize: const Size(64, 54),
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
           textStyle: const TextStyle(
-            fontSize: 15,
+            fontSize: 15.5,
             fontWeight: FontWeight.w700,
-            letterSpacing: 0.1,
+            fontFamily: fontFamily,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(radiusPill),
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: emerald,
-          minimumSize: const Size.fromHeight(48),
-          side: const BorderSide(color: sageBorder),
+          foregroundColor: accent.deep,
+          backgroundColor: p.surface,
+          minimumSize: const Size(64, 54),
+          side: BorderSide(color: accent.border, width: 1.4),
+          textStyle: const TextStyle(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w700,
+            fontFamily: fontFamily,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radiusPill),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: accent.deep,
+          minimumSize: const Size(48, 48),
           textStyle: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w700,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+            fontFamily: fontFamily,
           ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: paper,
-        hintStyle: const TextStyle(color: muted, fontSize: 13),
+        fillColor: p.fieldFill,
+        hintStyle: TextStyle(color: p.muted, fontSize: 14.5),
+        labelStyle: TextStyle(color: p.muted, fontSize: 14.5),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
+          horizontal: 18,
+          vertical: 17,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: border),
+          borderRadius: BorderRadius.circular(radiusField),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: border),
+          borderRadius: BorderRadius.circular(radiusField),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: emerald, width: 1.5),
+          borderRadius: BorderRadius.circular(radiusField),
+          borderSide: BorderSide(color: accent.primary, width: 1.6),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: clay),
+          borderRadius: BorderRadius.circular(radiusField),
+          borderSide: BorderSide(color: p.danger),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: clay, width: 1.5),
+          borderRadius: BorderRadius.circular(radiusField),
+          borderSide: BorderSide(color: p.danger, width: 1.6),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: p.chipFill,
+        selectedColor: accent.primary,
+        checkmarkColor: Colors.white,
+        side: BorderSide.none,
+        labelStyle: TextStyle(
+          color: p.ink,
+          fontWeight: FontWeight.w700,
+          fontFamily: fontFamily,
+        ),
+        secondaryLabelStyle: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
+          fontFamily: fontFamily,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusPill),
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          backgroundColor: p.surface,
+          foregroundColor: accent.deep,
+          selectedBackgroundColor: accent.primary,
+          selectedForegroundColor: Colors.white,
+          side: BorderSide(color: p.border),
+          textStyle: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            fontFamily: fontFamily,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radiusPill),
+          ),
+        ),
+      ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: accent.primary,
+        inactiveTrackColor: p.border,
+        thumbColor: accent.primary,
+        overlayColor: accent.soft,
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (states) =>
+              states.contains(WidgetState.selected) ? accent.primary : null,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+        side: BorderSide(color: p.border, width: 1.4),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? Colors.white
+              : p.muted,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) =>
+              states.contains(WidgetState.selected) ? accent.primary : p.border,
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: emeraldDeep,
+        backgroundColor: accent.deep,
         contentTextStyle: const TextStyle(
           color: Colors.white,
           fontWeight: FontWeight.w600,
+          fontFamily: fontFamily,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: oat,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: p.background,
         surfaceTintColor: Colors.transparent,
-        showDragHandle: false,
+        showDragHandle: true,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
+      cardTheme: CardThemeData(
+        color: p.surface,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusCard),
+          side: BorderSide(color: p.border),
+        ),
       ),
     );
   }
 
-  // Kept for compatibility with older callers; VetAware stays light throughout.
-  static ThemeData get darkTheme => lightTheme;
+  static ThemeData get lightTheme => themeFor(AccentTheme.burgundy);
+  static ThemeData get darkTheme => themeForId(VetThemeId.midnight);
+}
+
+extension AccentContext on BuildContext {
+  Color get accent => Theme.of(this).colorScheme.primary;
+  Color get accentDeep => Theme.of(this).colorScheme.onSecondary;
+  Color get accentSoft => Theme.of(this).colorScheme.secondary;
 }

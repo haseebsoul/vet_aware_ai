@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.CAMERA" />
 
     <application
-        android:label="vet_aware_ai"
+        android:label="VetAware AI"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

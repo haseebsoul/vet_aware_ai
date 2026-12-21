@@ -15,7 +15,7 @@ void main() {
       breed: 'Beagle',
       age: 4,
       imagePath: 'assets/images/pet_care_hero.png',
-      isVaccinated: false,
+      vaccinationStatus: VaccinationStatus.notVaccinated,
       imageBytes: photoBytes,
     );
 
@@ -34,7 +34,10 @@ void main() {
 
     final compressed = PetImageService.compressForFirestore(sourceBytes);
 
-    expect(compressed.length, lessThanOrEqualTo(PetImageService.maxEncodedBytes));
+    expect(
+      compressed.length,
+      lessThanOrEqualTo(PetImageService.maxEncodedBytes),
+    );
     expect(img.decodeImage(compressed), isNotNull);
   });
 }

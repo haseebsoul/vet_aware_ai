@@ -1,73 +1,257 @@
-import 'package:flutter/material.dart';
+import 'dart:convert';
 
-import '../theme/app_theme.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../services/app_preferences.dart';
+import '../services/sound_service.dart';
 import '../services/firebase_auth_service.dart';
+import '../services/health_check_service.dart';
+import '../services/pet_repository.dart';
+import '../theme/app_theme.dart';
+import '../widgets/pet_actions.dart';
+
+typedef LogoutFn = Future<void> Function();
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  final String? displayName;
+  final String? email;
+  final LogoutFn? onLogout;
+  const ProfileScreen({super.key, this.displayName, this.email, this.onLogout});
+
+  Future<void> _logout(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text(
+          'You will need to sign in again to see your pets on this device.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: context.palette.danger),
+            child: const Text('Log Out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      if (onLogout != null) {
+        await onLogout!();
+      } else {
+        await FirebaseAuthService.signOut();
+      }
+      AppPreferences.clearSessionLocalState();
+      if (context.mounted) {
+        Navigator.of(context)
+            .pushNamedAndRemoveUntil('/landing', (route) => false);
+      }
+    } catch (e) {
+      if (context.mounted) {
+        showSnack(context, FirebaseAuthService.friendlyError(e));
+      }
+    }
+  }
+
+
+  /// SRS FR-065/F059 support: ticket saved under the user's own account.
+  Future<void> _support(BuildContext context) async {
+    final controller = TextEditingController();
+    final message = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Contact support'),
+        content: TextField(
+          controller: controller,
+          maxLines: 5,
+          decoration: const InputDecoration(
+            hintText: 'Describe your issue…',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, controller.text.trim()),
+              child: const Text('Send ticket')),
+        ],
+      ),
+    );
+    if (message == null || message.isEmpty || !context.mounted) return;
+    final uid = FirebaseAuthService.uid;
+    if (uid == null) {
+      showSnack(context, 'Sign in to contact support.');
+      return;
+    }
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .collection('supportTickets')
+          .add({
+        'message': message,
+        'status': 'open',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      if (context.mounted) {
+        showSnack(context, 'Support ticket sent. We will reply in-app.');
+      }
+    } catch (e) {
+      if (context.mounted) {
+        showSnack(context, FirebaseAuthService.friendlyError(e));
+      }
+    }
+  }
+
+  /// SRS FR-069/F074: export own profile + pets as JSON (copied).
+  Future<void> _exportData(BuildContext context) async {
+    try {
+      final pets = FirebaseAuthService.isSignedIn
+          ? await PetRepository.instance.getPetsOnce()
+          : const [];
+      final payload = {
+        'exportedAt': DateTime.now().toIso8601String(),
+        'displayName': displayName ?? FirebaseAuthService.displayName,
+        'email': email ?? FirebaseAuthService.email,
+        'pets': [for (final p in pets) p.toMap()],
+      };
+      await Clipboard.setData(
+          ClipboardData(text: const JsonEncoder.withIndent('  ').convert(payload)));
+      if (context.mounted) {
+        showSnack(context,
+            'Your data (${pets.length} pets) was copied as JSON — paste it anywhere to save.');
+      }
+    } catch (e) {
+      if (context.mounted) {
+        showSnack(context, FirebaseAuthService.friendlyError(e));
+      }
+    }
+  }
+
+  /// SRS FR-069/F075: delete profile doc + auth account (reauth may be
+  /// required by Firebase; that state is reported honestly).
+  Future<void> _deleteAccount(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete account?'),
+        content: const Text(
+            'This permanently deletes your VetAware account and profile. '
+            'Pet records under your account will no longer be accessible.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: TextButton.styleFrom(
+                  foregroundColor: context.palette.danger),
+              child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      final uid = FirebaseAuthService.uid;
+      if (uid != null) {
+        await FirebaseFirestore.instance.collection('users').doc(uid).delete();
+      }
+      await FirebaseAuthService.currentUser?.delete();
+      AppPreferences.clearSessionLocalState();
+      if (context.mounted) {
+        Navigator.of(context)
+            .pushNamedAndRemoveUntil('/landing', (route) => false);
+      }
+    } catch (e) {
+      if (context.mounted) {
+        showSnack(context,
+            'Could not delete: ${FirebaseAuthService.friendlyError(e)} '
+            'You may need to sign in again first, then retry.');
+      }
+    }
+  }
+
+  void _info(BuildContext context, String title, String body) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: SingleChildScrollView(child: Text(body)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuthService.currentUser;
-
-    return Scaffold(
-      backgroundColor: AppTheme.lightBackground,
-      body: SafeArea(
-        bottom: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(22, 24, 22, 30),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'YOUR ACCOUNT',
-                style: TextStyle(
-                  color: AppTheme.teal,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.6,
+    final name = displayName ?? FirebaseAuthService.displayName;
+    final mail = email ?? FirebaseAuthService.email;
+    final initials = name.trim().isEmpty
+        ? 'P'
+        : name
+              .trim()
+              .split(RegExp(r'\s+'))
+              .take(2)
+              .map((w) => w[0])
+              .join()
+              .toUpperCase();
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.screenPadding,
+          16,
+          AppTheme.screenPadding,
+          32,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                if (Navigator.of(context).canPop()) ...[
+                  IconButton(
+                    tooltip: 'Back',
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                  const SizedBox(width: 4),
+                ],
+                Text(
+                  'Profile',
+                  style: Theme.of(context).textTheme.headlineLarge,
                 ),
-              ),
-              const SizedBox(height: 5),
-              const Text(
-                'My Profile',
-                style: TextStyle(
-                  fontSize: 29,
-                  fontWeight: FontWeight.w800,
-                  color: AppTheme.darkText,
-                  letterSpacing: -0.8,
-                ),
-              ),
-              const SizedBox(height: 21),
-              Container(
-                width: double.infinity,
+              ],
+            ),
+            const SizedBox(height: 20),
+            Card(
+              child: Padding(
                 padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppTheme.paper,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: AppTheme.border),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.forest.withValues(alpha: 0.045),
-                      blurRadius: 20,
-                      offset: const Offset(0, 7),
-                    ),
-                  ],
-                ),
                 child: Row(
                   children: [
-                    Container(
-                      width: 76,
-                      height: 76,
-                      padding: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(
-                        color: AppTheme.sageBorder,
-                        shape: BoxShape.circle,
-                      ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          'assets/images/user_avatar.png',
-                          fit: BoxFit.cover,
+                    CircleAvatar(
+                      radius: 32,
+                      backgroundColor: context.accent,
+                      child: Text(
+                        initials,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
@@ -77,43 +261,17 @@ class ProfileScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            user?.displayName ?? 'Pet Owner',
+                            name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w800,
-                              color: AppTheme.darkText,
-                              letterSpacing: -0.35,
-                            ),
+                            style: Theme.of(context).textTheme.titleLarge,
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            user?.email ?? '',
-                            maxLines: 2,
+                            mail.isEmpty ? 'No email on account' : mail,
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppTheme.greyText,
-                              height: 1.35,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: AppTheme.sage,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: const Text(
-                              'PET PARENT',
-                              style: TextStyle(
-                                color: AppTheme.emerald,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1,
-                              ),
-                            ),
+                            style: Theme.of(context).textTheme.bodyMedium,
                           ),
                         ],
                       ),
@@ -121,135 +279,287 @@ class ProfileScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 27),
-              const Text(
-                'Account & preferences',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: AppTheme.darkText,
-                  letterSpacing: -0.3,
-                ),
-              ),
-              const SizedBox(height: 12),
-              _settingsTile(
-                icon: Icons.person_outline_rounded,
-                title: 'Personal Information',
-                subtitle: 'Your profile details',
-              ),
-              const SizedBox(height: 10),
-              _settingsTile(
-                icon: Icons.pets_rounded,
-                title: 'My Pets',
-                subtitle: 'Your registered companions',
-              ),
-              const SizedBox(height: 10),
-              _settingsTile(
-                icon: Icons.notifications_none_rounded,
-                title: 'Notifications',
-                subtitle: 'Reminders and updates',
-              ),
-              const SizedBox(height: 10),
-              _settingsTile(
-                icon: Icons.help_outline_rounded,
-                title: 'Help & Support',
-                subtitle: 'Guidance for using VetAware',
-              ),
-              const SizedBox(height: 28),
-              const Text(
-                'SESSION',
-                style: TextStyle(
-                  color: AppTheme.greyText,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.5,
-                ),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    FirebaseAuthService.signOut().then((_) {
-                      if (!context.mounted) return;
-                      Navigator.pushNamedAndRemoveUntil(
-                        context,
-                        '/welcome',
-                        (route) => false,
+            ),
+            const SizedBox(height: 26),
+            Text('Explore', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 12),
+            Card(
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: _SettingsIcon(icon: Icons.search_rounded),
+                    title: const Text('Search'),
+                    subtitle: const Text('Doctors, store, articles, pets'),
+                    trailing: Icon(Icons.chevron_right_rounded,
+                        color: context.palette.muted),
+                    onTap: () => Navigator.of(context).pushNamed('/search'),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: _SettingsIcon(icon: Icons.storefront_rounded),
+                    title: const Text('Store'),
+                    subtitle: const Text('Sample catalogue, sandbox checkout'),
+                    trailing: Icon(Icons.chevron_right_rounded,
+                        color: context.palette.muted),
+                    onTap: () => Navigator.of(context).pushNamed('/store'),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading:
+                        _SettingsIcon(icon: Icons.medical_services_rounded),
+                    title: const Text('Doctors & vets'),
+                    trailing: Icon(Icons.chevron_right_rounded,
+                        color: context.palette.muted),
+                    onTap: () => Navigator.of(context).pushNamed('/doctors'),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: _SettingsIcon(icon: Icons.shopping_cart_rounded),
+                    title: const Text('Cart'),
+                    trailing: Icon(Icons.chevron_right_rounded,
+                        color: context.palette.muted),
+                    onTap: () => Navigator.of(context).pushNamed('/cart'),
+                  ),
+                  // Role-gated workspaces (also enforced in-screen/rules).
+                  FutureBuilder<String>(
+                    future: FirebaseAuthService.fetchRoleValue(),
+                    builder: (context, snap) {
+                      final role = snap.data ?? 'owner';
+                      if (role != 'doctor' && role != 'admin') {
+                        return const SizedBox.shrink();
+                      }
+                      return Column(
+                        children: [
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: _SettingsIcon(
+                                icon: role == 'admin'
+                                    ? Icons.admin_panel_settings_rounded
+                                    : Icons.dashboard_rounded),
+                            title: Text(role == 'admin'
+                                ? 'Admin dashboard'
+                                : 'Doctor dashboard'),
+                            trailing: Icon(Icons.chevron_right_rounded,
+                                color: context.palette.muted),
+                            onTap: () => Navigator.of(context).pushNamed(
+                                role == 'admin'
+                                    ? '/admin'
+                                    : '/doctor-dashboard'),
+                          ),
+                        ],
                       );
-                    });
-                  },
-                  icon: const Icon(Icons.logout_rounded, size: 19),
-                  label: const Text('Log Out'),
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: AppTheme.claySoft,
-                    foregroundColor: AppTheme.clay,
-                    side: BorderSide(color: AppTheme.clay.withValues(alpha: 0.28)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 26),
+            Text('Appearance & sound', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 12),
+            Card(
+              child: Column(
+                children: [
+                  ValueListenableBuilder<VetThemeId>(
+                    valueListenable: AppPreferences.theme,
+                    builder: (context, current, _) => ListTile(
+                      leading: _SettingsIcon(icon: Icons.palette_rounded),
+                      title: const Text('Theme'),
+                      subtitle: Text(current.label),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final c in [
+                            current.palette.primary,
+                            current.palette.accent,
+                            current.palette.primarySoft,
+                          ])
+                            Padding(
+                              padding: const EdgeInsets.only(right: 4),
+                              child: CircleAvatar(radius: 8, backgroundColor: c),
+                            ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: context.palette.muted,
+                          ),
+                        ],
+                      ),
+                      onTap: () =>
+                          Navigator.of(context).pushNamed('/theme-settings'),
                     ),
                   ),
+                  const Divider(height: 1),
+                  ValueListenableBuilder<SoundProfile>(
+                    valueListenable: AppPreferences.soundProfile,
+                    builder: (context, profile, _) => ListTile(
+                      leading: _SettingsIcon(icon: Icons.volume_up_rounded),
+                      title: const Text('Sound & haptics'),
+                      subtitle: Text(profile.label),
+                      trailing: Icon(
+                        Icons.chevron_right_rounded,
+                        color: context.palette.muted,
+                      ),
+                      onTap: () =>
+                          Navigator.of(context).pushNamed('/sound-settings'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 26),
+            Text('Settings', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 12),
+            Card(
+              child: Column(
+                children: [
+                  ValueListenableBuilder<bool>(
+                    valueListenable: AppPreferences.notificationsEnabled,
+                    builder: (context, enabled, _) => SwitchListTile(
+                      title: const Text('Care reminders'),
+                      subtitle: const Text('Master switch for notification sounds.'),
+                      value: enabled,
+                      onChanged: (v) => AppPreferences.setNotifications(v),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: _SettingsIcon(
+                      icon: Icons.notifications_rounded,
+                    ),
+                    title: const Text('Notifications'),
+                    subtitle: const Text('Inbox, categories & quiet hours'),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: context.palette.muted,
+                    ),
+                    onTap: () =>
+                        Navigator.of(context).pushNamed('/notifications'),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: _SettingsIcon(icon: Icons.search_off_rounded),
+                    title: const Text('Clear saved pet search'),
+                    onTap: () async {
+                      final uid = FirebaseAuthService.uid;
+                      if (uid != null) {
+                        await AppPreferences.clearLastPetSearch(uid);
+                      }
+                      if (context.mounted) {
+                        showSnack(context, 'Saved search cleared.');
+                      }
+                    },
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: _SettingsIcon(icon: Icons.support_agent_rounded),
+                    title: const Text('Contact support'),
+                    subtitle: const Text('Send a support ticket'),
+                    trailing: Icon(Icons.chevron_right_rounded,
+                        color: context.palette.muted),
+                    onTap: () => _support(context),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: _SettingsIcon(icon: Icons.download_rounded),
+                    title: const Text('Export my data'),
+                    subtitle: const Text('Copy profile + pets as JSON'),
+                    trailing: Icon(Icons.chevron_right_rounded,
+                        color: context.palette.muted),
+                    onTap: () => _exportData(context),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: _SettingsIcon(icon: Icons.delete_outline_rounded),
+                    title: const Text('Delete account'),
+                    trailing: Icon(Icons.chevron_right_rounded,
+                        color: context.palette.muted),
+                    onTap: () => _deleteAccount(context),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: _SettingsIcon(icon: Icons.lock_outline_rounded),
+                    title: const Text('Privacy'),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: context.palette.muted,
+                    ),
+                    onTap: () => _info(
+                      context,
+                      'Privacy',
+                      'Your pets are stored in Cloud Firestore under your account (users/{your-id}/pets) and are only accessible when you are signed in as that account. Theme and search preferences stay on this device. VetAware AI does not sell your data.',
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: _SettingsIcon(
+                      icon: Icons.medical_services_outlined,
+                    ),
+                    title: const Text('About the health check'),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: context.palette.muted,
+                    ),
+                    onTap: () => _info(
+                      context,
+                      'About the health check',
+                      '${HealthCheckService.disclaimer}\n\nEmergency signs always escalate to immediate veterinary care. No medication or dosage is ever recommended.',
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: _SettingsIcon(icon: Icons.info_outline_rounded),
+                    title: const Text('About VetAware AI'),
+                    subtitle: const Text('Version 1.0.0'),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: context.palette.muted,
+                    ),
+                    onTap: () => _info(
+                      context,
+                      'About VetAware AI',
+                      'VetAware AI helps pet owners keep profiles, vaccination records and everyday care guidance in one place.\n\nVersion 1.0.0',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 26),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: context.palette.danger,
+                backgroundColor: context.palette.surface,
+                side: BorderSide(
+                  color: context.palette.danger.withValues(alpha: 0.55),
+                  width: 1.4,
                 ),
               ),
-            ],
-          ),
+              onPressed: () => _logout(context),
+              icon: Icon(Icons.logout_rounded, color: context.palette.danger),
+              label: Text(
+                'Log Out',
+                style: TextStyle(color: context.palette.danger),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
 
-  Widget _settingsTile({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-  }) {
+/// Burgundy-tinted circular icon for settings tiles.
+class _SettingsIcon extends StatelessWidget {
+  final IconData icon;
+  const _SettingsIcon({required this.icon});
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+      padding: const EdgeInsets.all(9),
       decoration: BoxDecoration(
-        color: AppTheme.paper,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: AppTheme.border),
+        color: context.accentSoft,
+        shape: BoxShape.circle,
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 39,
-            height: 39,
-            decoration: BoxDecoration(
-              color: AppTheme.sage,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: AppTheme.emerald, size: 20),
-          ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: AppTheme.darkText,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  subtitle,
-                  style: const TextStyle(fontSize: 11, color: AppTheme.greyText),
-                ),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right_rounded, color: AppTheme.greyText, size: 21),
-        ],
-      ),
+      child: Icon(icon, size: 19, color: context.accentDeep),
     );
   }
 }

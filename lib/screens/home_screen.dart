@@ -1,882 +1,941 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 
+import '../design_system/design_system.dart';
+import '../data/doctors.dart';
+import 'notifications_screen.dart';
+import '../data/learn_articles.dart';
 import '../models/pet.dart';
+import '../services/firebase_auth_service.dart';
 import '../services/pet_repository.dart';
+import '../theme/app_theme.dart';
+import '../utils/validators.dart';
+import '../widgets/pet_actions.dart';
+import '../widgets/pet_card.dart';
+import '../widgets/pet_image.dart';
+import '../widgets/vetaware_brand_mark.dart';
+import 'doctors_screen.dart';
+import 'pet_care_awareness_screen.dart';
 
-// =====================================================
-// HOME SCREEN — refined professional design.
-// =====================================================
+/// Editorial home: masthead greeting, a dominant photographic hero, a
+/// horizontal rail of tall portrait pet cards, a burgundy "today's care"
+/// panel carrying the stats inline, then doctors and a Learn teaser.
+/// Data-driven throughout — greeting from the signed-in user, pets and
+/// stats from the repository stream. No hardcoded pets or claims.
 class HomeScreen extends StatelessWidget {
-  final VoidCallback? onViewAllPets;
+  final ValueChanged<int>? onSelectTab;
+  final Stream<List<Pet>>? petsStream;
+  final String? displayName;
+  final PetSaver? saver;
+  const HomeScreen({
+    super.key,
+    this.onSelectTab,
+    this.petsStream,
+    this.displayName,
+    this.saver,
+  });
 
-  const HomeScreen({super.key, this.onViewAllPets});
-  // Palette.
-  static const Color cream = Color(0xFFF6F3EA);
-  static const Color darkText = Color(0xFF183B2D);
-  static const Color greyText = Color(0xFF748078);
-  static const Color softGrey = Color(0xFF748078);
-  static const Color mintDeep = Color(0xFF216B4C);
-  static const Color mintLight = Color(0xFFE7F0E8);
-  static const Color mintAccent = Color(0xFFC7D9CC);
-  static const Color lavender = Color(0xFFEEF2EA);
-  static const Color lavenderAccent = Color(0xFFD6E3D8);
-  static const Color purpleDeep = Color(0xFF567468);
-  static const Color teal = Color(0xFF216B4C);
-  static const Color amber = Color(0xFFB9833D);
+  Future<void> _toggleFavourite(BuildContext context, Pet pet) async {
+    try {
+      await PetRepository.instance.setFavourite(pet, !pet.isFavourite);
+    } catch (e) {
+      if (context.mounted) showSnack(context, e.toString());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: cream,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final name = (displayName ?? FirebaseAuthService.firstName).trim();
+    final greeting = Validators.greetingForHour(DateTime.now().hour);
+    return SafeArea(
+      child: StreamBuilder<List<Pet>>(
+        stream: petsStream ?? PetRepository.instance.watchPets(),
+        builder: (context, snapshot) {
+          final pets = snapshot.data ?? const <Pet>[];
+          final vaccinated = pets.where((p) => p.isVaccinated).length;
+          final favourites = pets.where((p) => p.isFavourite).length;
+          final metadata = !snapshot.hasData || pets.isEmpty
+              ? 'Your pets at a glance'
+              : '${pets.length} ${pets.length == 1 ? 'pet' : 'pets'} · '
+                    '$vaccinated vaccinated'
+                    '${favourites > 0 ? ' · $favourites favourite${favourites == 1 ? '' : 's'}' : ''}';
+          return SingleChildScrollView(
+            // Rails bleed to the screen edge; padded sections pad
+            // themselves. Bottom padding clears the floating nav.
+            padding: const EdgeInsets.only(top: 14, bottom: 120),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Masthead(
+                  greeting: greeting,
+                  name: name,
+                  metadata: metadata,
+                  onProfile: () => Navigator.of(context).pushNamed('/profile'),
+                ),
+                const SizedBox(height: 26),
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 64),
+                    child: Center(
+                      child: CircularProgressIndicator(color: context.accent),
+                    ),
+                  )
+                else if (snapshot.hasError)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTheme.screenPadding,
+                    ),
+                    child: StateMessage(
+                      icon: Icons.cloud_off_rounded,
+                      title: 'Could not load your pets',
+                      message: snapshot.error.toString(),
+                      actionLabel: 'View My Pets',
+                      onAction: () => onSelectTab?.call(1),
+                    ),
+                  )
+                else
+                  _content(context, pets),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context, List<Pet> pets) {
+    final vaccinated = pets.where((p) => p.isVaccinated).length;
+    final favourites = pets.where((p) => p.isFavourite).length;
+    final now = DateTime.now();
+    final dueSoon = pets.where((p) {
+      final due = p.nextVaccinationDue;
+      return due != null && due.isBefore(now.add(const Duration(days: 30)));
+    }).length;
+    final tip = learnArticles[DateTime.now().day % learnArticles.length];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Hero(onHealthCheck: () => onSelectTab?.call(3)),
+        const SizedBox(height: 34),
+        _SectionHeading(
+          eyebrow: 'Your companions',
+          title: 'Your pets',
+          actionLabel: pets.isEmpty ? null : 'See all',
+          onAction: () => onSelectTab?.call(1),
+        ),
+        const SizedBox(height: 16),
+        if (pets.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTheme.screenPadding,
+            ),
+            child: StateMessage(
+              icon: Icons.pets_rounded,
+              title: 'No pets yet',
+              message: 'Add your first pet to start their care profile.',
+              actionLabel: 'Add a pet',
+              onAction: () => openPetForm(context, saver: saver),
+            ),
+          )
+        else
+          _PetRail(
+            pets: pets,
+            onOpen: (pet, i) => openPetDetail(
+              context,
+              pet,
+              allPets: pets,
+              heroTag: '${pet.heroTag}-home-$i',
+            ),
+            onToggleFavourite: (pet) => _toggleFavourite(context, pet),
+            onAdd: () => openPetForm(context, saver: saver),
+          ),
+        const SizedBox(height: 34),
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTheme.screenPadding,
+          ),
+          child: _TodaysCarePanel(
+            petCount: pets.length,
+            vaccinated: vaccinated,
+            favourites: favourites,
+            dueSoon: dueSoon,
+            onHealthCheck: () => onSelectTab?.call(3),
+            onAddPet: () => openPetForm(context, saver: saver),
+          ),
+        ),
+        const SizedBox(height: 34),
+        _SectionHeading(
+          eyebrow: 'Find care',
+          title: 'Doctors & vets',
+          actionLabel: 'See all',
+          onAction: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const DoctorsScreen()),
+          ),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          height: 308,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTheme.screenPadding,
+            ),
+            itemCount: sampleDoctors.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 14),
+            itemBuilder: (context, i) => SizedBox(
+              width: 204,
+              child: DoctorCard(doctor: sampleDoctors[i]),
+            ),
+          ),
+        ),
+        const SizedBox(height: 34),
+        _SectionHeading(
+          eyebrow: 'Learn',
+          title: 'Care, explained',
+          actionLabel: 'More in Discover',
+          onAction: () => onSelectTab?.call(2),
+        ),
+        const SizedBox(height: 16),
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTheme.screenPadding,
+          ),
+          child: _LearnTeaser(
+            article: tip,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ArticleDetailScreen(article: tip),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Eyebrow + oversized two-line greeting with the name set in burgundy.
+class _Masthead extends StatelessWidget {
+  final String greeting;
+  final String name;
+  final String metadata;
+  final VoidCallback onProfile;
+  const _Masthead({
+    required this.greeting,
+    required this.name,
+    required this.metadata,
+    required this.onProfile,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final headline = TextStyle(
+      fontSize: 40,
+      fontWeight: FontWeight.w800,
+      height: 1.04,
+      letterSpacing: -1,
+      color: context.palette.ink,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const VetAwareBrandMark(size: 38),
+              const SizedBox(width: 10),
+              Text(
+                'VETAWARE AI',
+                style: TextStyle(
+                  color: context.accent,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 2.2,
+                ),
+              ),
+              const Spacer(),
+              const NotificationBellButton(),
+              const SizedBox(width: 4),
+              ProfileAvatarButton(displayName: name, onTap: onProfile),
+            ],
+          ),
+          const SizedBox(height: 24),
+          Text(
+            name.isEmpty ? '$greeting.' : '$greeting,',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: headline,
+          ),
+          if (name.isNotEmpty)
+            Text(
+              '$name.',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: headline.copyWith(color: context.accent),
+            ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Icon(Icons.pets_rounded, size: 16, color: context.accent),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  metadata,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: context.palette.muted,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Dominant full-width photographic hero with an overlay headline and a
+/// burgundy pill call to action.
+class _Hero extends StatelessWidget {
+  final VoidCallback onHealthCheck;
+  const _Hero({required this.onHealthCheck});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: AppTheme.cardShadow,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
           children: [
-            // =========================================
-            // TOP NAVBAR — green gradient.
-            // =========================================
-            Container(
-              padding: EdgeInsets.fromLTRB(
-                24,
-                MediaQuery.of(context).padding.top + 16,
-                24,
-                24,
-              ),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF216B4C), Color(0xFF174F39)],
-                ),
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(32),
-                  bottomRight: Radius.circular(32),
+            Image.asset(
+              'assets/images/pet_hero.jpg',
+              width: double.infinity,
+              height: 368,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Container(
+                height: 368,
+                color: context.accentSoft,
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.pets_rounded,
+                  size: 64,
+                  color: context.accentDeep,
                 ),
               ),
+            ),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.02),
+                      Colors.black.withValues(alpha: 0.66),
+                    ],
+                    stops: const [0.38, 1],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 18,
+              left: 18,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                ),
+                child: Text(
+                  'DAILY CARE',
+                  style: TextStyle(
+                    color: context.accentDeep,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.6,
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 22,
+              right: 22,
+              bottom: 22,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
-                            Text(
-                              'Morning, Haseeb 👋',
-                              style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                                letterSpacing: -0.5,
-                              ),
-                            ),
-                            SizedBox(height: 6),
-                            Text(
-                              "How's the little pal doing today?",
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: Color(0xE6FFFFFF),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Stack(
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.4),
-                                width: 1,
-                              ),
-                            ),
-                            child: const Icon(
-                              Icons.notifications_outlined,
-                              color: Colors.white,
-                              size: 22,
-                            ),
-                          ),
-                          Positioned(
-                            top: 8,
-                            right: 10,
-                            child: Container(
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                color: amber,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 2,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(width: 10),
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2.5),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.15),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: ClipOval(
-                          child: Image.asset(
-                            'assets/images/user_avatar.png',
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                      ),
-                    ],
+                  const Text(
+                    'Care for\nevery pet.',
+                    style: TextStyle(
+                      fontSize: 34,
+                      fontWeight: FontWeight.w800,
+                      height: 1.05,
+                      letterSpacing: -0.8,
+                      color: Colors.white,
+                    ),
                   ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      StreamBuilder<List<Pet>>(
-                        stream: PetRepository.instance.watchPets(),
-                        builder: (context, snapshot) => _navStat(
-                          (snapshot.data?.length ?? 0).toString(),
-                          'Pets',
-                        ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Health checks, vaccines and daily care in one place.',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.4,
+                      color: Colors.white.withValues(alpha: 0.9),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: onHealthCheck,
+                    icon: const Icon(Icons.medical_services_rounded, size: 18),
+                    label: const Text('Start health check'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 52),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 14,
                       ),
-                      _navDivider(),
-                      _navStat('4', 'Vaccines'),
-                      _navDivider(),
-                      _navStat('2', 'Upcoming'),
-                    ],
+                    ),
                   ),
                 ],
               ),
             ),
-
-            const SizedBox(height: 24),
-
-            StreamBuilder<List<Pet>>(
-              stream: PetRepository.instance.watchPets(),
-              builder: (context, snapshot) {
-                final pets = snapshot.data ?? const <Pet>[];
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _sectionHeader(
-                      'Your Pet Today',
-                      'View all',
-                      onActionTap: onViewAllPets,
-                    ),
-                    const SizedBox(height: 12),
-                    if (snapshot.connectionState == ConnectionState.waiting &&
-                        !snapshot.hasData)
-                      const Padding(
-                        padding: EdgeInsets.all(28),
-                        child: Center(
-                          child: CircularProgressIndicator(color: mintDeep),
-                        ),
-                      )
-                    else if (snapshot.hasError)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-                        child: Text(
-                          'Your pet summary is temporarily unavailable. Open My Pets to retry.',
-                          style: TextStyle(color: greyText, fontSize: 12),
-                        ),
-                      )
-                    else if (pets.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(20),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(color: mintAccent),
-                          ),
-                          child: const Text(
-                            'Your pet records will appear here after you add your first companion.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: greyText, fontSize: 12.5),
-                          ),
-                        ),
-                      )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(26),
-                          onTap: () => Navigator.pushNamed(
-                            context,
-                            '/pet-profile',
-                            arguments: pets.first,
-                          ),
-                          child: Container(
-                            padding: const EdgeInsets.all(18),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(26),
-                              border: Border.all(color: mintAccent, width: 1.2),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: mintDeep.withValues(alpha: 0.08),
-                                  blurRadius: 24,
-                                  offset: const Offset(0, 8),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 68,
-                                  height: 68,
-                                  padding: const EdgeInsets.all(2.5),
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: mintAccent,
-                                  ),
-                                  child: ClipOval(
-                                    child: pets.first.imageBytes == null
-                                        ? Image.asset(
-                                            pets.first.imagePath.isEmpty
-                                                ? 'assets/images/pet_care_hero.png'
-                                                : pets.first.imagePath,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (_, _, _) =>
-                                                const Icon(Icons.pets_rounded),
-                                          )
-                                        : Image.memory(
-                                            pets.first.imageBytes!,
-                                            fit: BoxFit.cover,
-                                          ),
-                                  ),
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        pets.first.name,
-                                        style: const TextStyle(
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.w800,
-                                          color: darkText,
-                                          letterSpacing: -0.5,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        '${pets.first.breed} · ${pets.first.age} ${pets.first.age == 1 ? 'yr' : 'yrs'}',
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          color: greyText,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: pets.first.isVaccinated
-                                              ? mintLight
-                                              : const Color(0xFFFAF1DD),
-                                          borderRadius: BorderRadius.circular(10),
-                                        ),
-                                        child: Text(
-                                          pets.first.isVaccinated
-                                              ? 'Vaccinated'
-                                              : 'Vaccination needed',
-                                          style: TextStyle(
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w800,
-                                            color: pets.first.isVaccinated
-                                                ? mintDeep
-                                                : amber,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const Icon(Icons.chevron_right_rounded, color: greyText),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 28),
-
-                        // =========================================
-            // SECTION: Recommended Vets
-            // =========================================
-            _sectionHeader('Recommended Vets', 'See all'),
-            const SizedBox(height: 4),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24),
-              child: Text(
-                'Vets specialized for your companions',
-                style: TextStyle(fontSize: 12, color: greyText),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // -----------------------------------------
-            // VET CARD — refined lavender.
-            // Gradient + better badge + refined text.
-            // -----------------------------------------
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(26),
-                  border: Border.all(color: lavenderAccent, width: 1.2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: purpleDeep.withValues(alpha: 0.08),
-                      blurRadius: 24,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    // Doctor row.
-                    Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 56,
-                            height: 56,
-                            padding: const EdgeInsets.all(2.5),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: lavenderAccent,
-                            ),
-                            child: Container(
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.white,
-                              ),
-                              child: Icon(
-                                Icons.medical_services_rounded,
-                                color: purpleDeep,
-                                size: 24,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: const [
-                                Text(
-                                  'Dr. Stephanie Dollores',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w800,
-                                    color: darkText,
-                                    letterSpacing: -0.3,
-                                  ),
-                                ),
-                                SizedBox(height: 3),
-                                Text(
-                                  'Feline Specialist · 10+ yrs',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: greyText,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // Rating badge.
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFFEFA),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: amber.withValues(alpha: 0.2),
-                                width: 1,
-                              ),
-                            ),
-                            child: Row(
-                              children: const [
-                                Icon(
-                                  Icons.star_rounded,
-                                  color: amber,
-                                  size: 14,
-                                ),
-                                SizedBox(width: 3),
-                                Text(
-                                  '4.9',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    color: darkText,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Divider.
-                    Container(
-                      height: 1,
-                      margin: const EdgeInsets.symmetric(horizontal: 18),
-                      color: lavenderAccent.withValues(alpha: 0.6),
-                    ),
-
-                    // Specialty chips.
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Wrap(
-                          spacing: 6,
-                          children: [
-                            _chip('Vaccines', purpleDeep, lavender),
-                            _chip('Nutrition', purpleDeep, lavender),
-                            _chip('Behavior', purpleDeep, lavender),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Location + time.
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      child: Column(
-                        children: [
-                          Row(
-                            children: const [
-                              Icon(
-                                Icons.location_on_rounded,
-                                size: 14,
-                                color: greyText,
-                              ),
-                              SizedBox(width: 6),
-                              Text(
-                                'VetAware Clinic · 2.3 km',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  color: greyText,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 5),
-                          Row(
-                            children: const [
-                              Icon(
-                                Icons.schedule_rounded,
-                                size: 14,
-                                color: greyText,
-                              ),
-                              SizedBox(width: 6),
-                              Text(
-                                'Available Today · 12:00 – 20:00',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  color: greyText,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Book button.
-                    Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: SizedBox(
-                        width: double.infinity,
-                        height: 46,
-                        child: ElevatedButton(
-                          onPressed: () {},
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: purpleDeep,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.calendar_today_rounded, size: 16),
-                              SizedBox(width: 8),
-                              Text(
-                                'Book Appointment',
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.1,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 28),
-            // =========================================
-            // SECTION: My Pets
-            // =========================================
-            _sectionHeader('My Pets', 'View all', onActionTap: onViewAllPets),
-            const SizedBox(height: 12),
-
-            StreamBuilder<List<Pet>>(
-              stream: PetRepository.instance.watchPets(),
-              builder: (context, snapshot) {
-                final pets = snapshot.data ?? const <Pet>[];
-                if (snapshot.connectionState == ConnectionState.waiting &&
-                    !snapshot.hasData) {
-                  return const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: CircularProgressIndicator(color: mintDeep),
-                    ),
-                  );
-                }
-                if (snapshot.hasError) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-                    child: Text(
-                      'Could not load your saved pets. Open My Pets to retry.',
-                      style: TextStyle(color: greyText, fontSize: 12),
-                    ),
-                  );
-                }
-                if (pets.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-                    child: Text(
-                      'No pets saved yet. Add a companion to see it here.',
-                      style: TextStyle(color: greyText, fontSize: 12),
-                    ),
-                  );
-                }
-                final visiblePets = pets.take(4).toList();
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Column(
-                    children: [
-                      for (var index = 0; index < visiblePets.length; index++) ...[
-                        if (index > 0) const SizedBox(height: 12),
-                        _PetRow(
-                          image: visiblePets[index].imagePath.isEmpty
-                              ? 'assets/images/pet_care_hero.png'
-                              : visiblePets[index].imagePath,
-                          imageBytes: visiblePets[index].imageBytes,
-                          name: visiblePets[index].name,
-                          breed: visiblePets[index].breed,
-                          age: '${visiblePets[index].age} ${visiblePets[index].age == 1 ? 'yr' : 'yrs'}',
-                          health: visiblePets[index].isVaccinated
-                              ? 'Vaccinated'
-                              : 'Vaccination needed',
-                          healthColor: visiblePets[index].isVaccinated
-                              ? mintDeep
-                              : amber,
-                          onTap: () => Navigator.pushNamed(
-                            context,
-                            '/pet-profile',
-                            arguments: visiblePets[index],
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                );
-              },
-            ),
           ],
-        ),
-      ),
-    );
-  }
-
-  // Home previews now open the matching saved Firestore pet directly.
-
-  // =====================================================
-  // Section header.
-  // =====================================================
-  Widget _sectionHeader(
-    String title,
-    String action, {
-    VoidCallback? onActionTap,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-              color: darkText,
-              letterSpacing: -0.3,
-            ),
-          ),
-          InkWell(
-            onTap: onActionTap,
-            borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-              child: Text(
-                action,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: teal,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Nav stat inside navbar.
-  Widget _navStat(String value, String label) {
-    return Expanded(
-      child: Column(
-        children: [
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
-              letterSpacing: -0.5,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11,
-              color: Color(0xCCFFFFFF),
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _navDivider() {
-    return Container(
-      width: 1,
-      height: 28,
-      color: Colors.white.withValues(alpha: 0.3),
-    );
-  }
-
-  // Chip for specialties.
-  Widget _chip(String label, Color textColor, Color bgColor) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 10.5,
-          fontWeight: FontWeight.w700,
-          color: textColor,
         ),
       ),
     );
   }
 }
 
-// =====================================================
-// PET ROW — horizontal card: photo left, info right.
-// Handles any image ratio via BoxFit.cover.
-// =====================================================
-class _PetRow extends StatelessWidget {
-  final String image;
-  final Uint8List? imageBytes;
-  final String name;
-  final String breed;
-  final String age;
-  final String health;
-  final Color healthColor;
-  final VoidCallback? onTap;
-
-  const _PetRow({
-    required this.image,
-    this.imageBytes,
-    required this.name,
-    required this.breed,
-    required this.age,
-    required this.health,
-    required this.healthColor,
-    this.onTap,
+/// Eyebrow + bold section title with a burgundy action link.
+class _SectionHeading extends StatelessWidget {
+  final String eyebrow;
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  const _SectionHeading({
+    required this.eyebrow,
+    required this.title,
+    this.actionLabel,
+    this.onAction,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  eyebrow.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: context.accent,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.8,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.6,
+                    color: context.palette.ink,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
+          if (actionLabel != null && onAction != null)
+            TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                foregroundColor: context.accent,
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                visualDensity: VisualDensity.compact,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      actionLabel!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  const Icon(Icons.arrow_forward_rounded, size: 17),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Horizontal rail of tall portrait pet cards, ending in an "add a pet"
+/// tile so adding is reachable without leaving Home.
+class _PetRail extends StatelessWidget {
+  final List<Pet> pets;
+  final void Function(Pet pet, int index) onOpen;
+  final ValueChanged<Pet> onToggleFavourite;
+  final VoidCallback onAdd;
+  const _PetRail({
+    required this.pets,
+    required this.onOpen,
+    required this.onToggleFavourite,
+    required this.onAdd,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // Card: 176 wide, photo 176/0.78 ≈ 226 tall, plus name/breed/meta.
+    return SizedBox(
+      height: 312,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTheme.screenPadding,
         ),
-        child: Row(
-          children: [
-            // -----------------------------------------
-            // PHOTO on the LEFT — square + colored ring.
-            // BoxFit.cover crops any image to a clean
-            // square without distortion.
-            // -----------------------------------------
-            Container(
-              width: 72,
-              height: 72,
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: healthColor.withValues(alpha: 0.4),
-                  width: 2,
+        itemCount: pets.length + 1,
+        separatorBuilder: (_, _) => const SizedBox(width: 16),
+        itemBuilder: (context, i) {
+          if (i == pets.length) return _AddPetTile(onTap: onAdd);
+          final pet = pets[i];
+          return SizedBox(
+            width: 176,
+            child: PetCard(
+              pet: pet,
+              heroTag: '${pet.heroTag}-home-$i',
+              onTap: () => onOpen(pet, i),
+              onToggleFavourite: () => onToggleFavourite(pet),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _AddPetTile extends StatelessWidget {
+  final VoidCallback onTap;
+  const _AddPetTile({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 150,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(26),
+        child: Container(
+          decoration: BoxDecoration(
+            color: context.accentSoft,
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: context.accent.withValues(alpha: 0.35)),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: context.palette.surface,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.add_rounded, size: 26, color: context.accent),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Add a pet',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: context.palette.ink,
                 ),
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: imageBytes == null
-                    ? Image.asset(image, fit: BoxFit.cover)
-                    : Image.memory(imageBytes!, fit: BoxFit.cover),
+              const SizedBox(height: 3),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  'Start a new care profile',
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: context.palette.muted, fontSize: 12.5),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Burgundy panel carrying the day's care summary and the stats inline
+/// (replaces the old stat-tile grid and quick-action row).
+class _TodaysCarePanel extends StatelessWidget {
+  final int petCount;
+  final int vaccinated;
+  final int favourites;
+  final int dueSoon;
+  final VoidCallback onHealthCheck;
+  final VoidCallback onAddPet;
+  const _TodaysCarePanel({
+    required this.petCount,
+    required this.vaccinated,
+    required this.favourites,
+    required this.dueSoon,
+    required this.onHealthCheck,
+    required this.onAddPet,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final headline = dueSoon > 0
+        ? '$dueSoon vaccination${dueSoon == 1 ? '' : 's'} due soon'
+        : petCount == 0
+        ? 'Start their care story'
+        : 'All caught up today';
+    final sub = dueSoon > 0
+        ? 'Due within the next 30 days. Book a vet visit and keep the '
+              'record updated here.'
+        : petCount == 0
+        ? 'Add your first pet, then track vaccines and health checks '
+              'from one place.'
+        : 'Nothing due in the next 30 days. A quick health check keeps '
+              'it that way.';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 22),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [context.accent, context.accentDeep],
+        ),
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: AppTheme.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "TODAY'S CARE",
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.75),
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.8,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            headline,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 27,
+              fontWeight: FontWeight.w800,
+              height: 1.12,
+              letterSpacing: -0.6,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            sub,
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.45,
+              color: Colors.white.withValues(alpha: 0.88),
+            ),
+          ),
+          const SizedBox(height: 22),
+          Row(
+            children: [
+              _PanelStat(value: '$petCount', label: 'Pets'),
+              const _PanelDivider(),
+              _PanelStat(value: '$vaccinated', label: 'Vaccinated'),
+              const _PanelDivider(),
+              _PanelStat(value: '$favourites', label: 'Favourites'),
+            ],
+          ),
+          const SizedBox(height: 22),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: onHealthCheck,
+                  icon: const Icon(Icons.medical_services_rounded, size: 18),
+                  label: const Text(
+                    'Health check',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: context.accentDeep,
+                    minimumSize: const Size(0, 52),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: onAddPet,
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text(
+                    'Add a pet',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.transparent,
+                    side: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.55),
+                      width: 1.4,
+                    ),
+                    minimumSize: const Size(0, 52),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PanelStat extends StatelessWidget {
+  final String value;
+  final String label;
+  const _PanelStat({required this.value, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 30,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.6,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: Colors.white.withValues(alpha: 0.78),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PanelDivider extends StatelessWidget {
+  const _PanelDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 1,
+      height: 44,
+      margin: const EdgeInsets.symmetric(horizontal: 14),
+      color: Colors.white.withValues(alpha: 0.28),
+    );
+  }
+}
+
+/// Editorial Learn teaser: full-bleed article photo with the category,
+/// headline and read time overlaid.
+class _LearnTeaser extends StatelessWidget {
+  final LearnArticle article;
+  final VoidCallback onTap;
+  const _LearnTeaser({required this.article, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: AppTheme.cardShadow,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Stack(
+          children: [
+            Image.asset(
+              article.imagePath,
+              width: double.infinity,
+              height: 272,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Container(
+                height: 272,
+                color: context.accentSoft,
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.menu_book_rounded,
+                  size: 52,
+                  color: context.accentDeep,
+                ),
               ),
             ),
-            const SizedBox(width: 14),
-
-            // -----------------------------------------
-            // INFO in the MIDDLE.
-            // -----------------------------------------
-            Expanded(
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.02),
+                      Colors.black.withValues(alpha: 0.7),
+                    ],
+                    stops: const [0.35, 1],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 22,
+              right: 22,
+              bottom: 20,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Name + health dot next to it.
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: context.accent,
+                      borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                    ),
+                    child: Text(
+                      article.category.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    article.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 25,
+                      fontWeight: FontWeight.w800,
+                      height: 1.12,
+                      letterSpacing: -0.5,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    article.summary,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      height: 1.4,
+                      color: Colors.white.withValues(alpha: 0.9),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
-                      Flexible(
-                        child: Text(
-                          name,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF183B2D),
-                            letterSpacing: -0.3,
-                          ),
-                          overflow: TextOverflow.ellipsis,
+                      const Text(
+                        'Read article',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: healthColor,
-                          shape: BoxShape.circle,
+                      const SizedBox(width: 5),
+                      const Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 17,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        '${article.readMinutes} min read',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.8),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-
-                  // Breed · Age.
-                  Text(
-                    '$breed · $age',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF748078),
-                      fontWeight: FontWeight.w500,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 6),
-
-                  // Health status text (small, colored).
-                  Text(
-                    health,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      color: healthColor,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
                 ],
               ),
-            ),
-
-            // -----------------------------------------
-            // CHEVRON on the RIGHT (tap indicator).
-            // -----------------------------------------
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: Color(0xFF748078),
-              size: 22,
             ),
           ],
         ),

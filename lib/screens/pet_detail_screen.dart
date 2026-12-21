@@ -1,843 +1,597 @@
 import 'package:flutter/material.dart';
-import '../widgets/bottom_nav_bar.dart';
+import 'package:flutter/services.dart';
+
 import '../models/pet.dart';
 import '../services/pet_repository.dart';
-import 'add_pet_screen.dart';
+import '../theme/app_theme.dart';
+import '../widgets/bottom_nav_bar.dart';
+import '../widgets/pet_actions.dart';
+import '../widgets/pet_image.dart';
+import 'main_shell.dart';
 
-// =====================================================
-// PET PROFILE SCREEN — polished, no bugs.
-// =====================================================
-class PetProfileScreen extends StatelessWidget {
+/// Typed route arguments for /pet-profile.
+class PetDetailArgs {
   final Pet pet;
+  final List<Pet> allPets;
+  final String? heroTag;
+  const PetDetailArgs({
+    required this.pet,
+    this.allPets = const [],
+    this.heroTag,
+  });
+}
 
-  const PetProfileScreen({super.key, required this.pet});
+class PetProfileScreen extends StatefulWidget {
+  final Pet pet;
+  final List<Pet> allPets;
+  final String? heroTag;
+  final PetSaver? saver;
+  final PetDeleter? deleter;
+  const PetProfileScreen({
+    super.key,
+    required this.pet,
+    this.allPets = const [],
+    this.heroTag,
+    this.saver,
+    this.deleter,
+  });
+  @override
+  State<PetProfileScreen> createState() => _PetProfileScreenState();
+}
 
-  // Palette.
-  static const Color cream = Color(0xFFF6F3EA);
-  static const Color darkText = Color(0xFF183B2D);
-  static const Color greyText = Color(0xFF748078);
-  static const Color mintDeep = Color(0xFF216B4C);
-  static const Color mintLight = Color(0xFFE7F0E8);
-  static const Color amber = Color(0xFFB9833D);
-  static const Color amberLight = Color(0xFFFAF1DD);
-  static const Color lavender = Color(0xFFEEF2EA);
-  static const Color purpleDeep = Color(0xFF567468);
-  static const Color pink = Color(0xFFF6EAE3);
-  static const Color pinkDeep = Color(0xFFB66E55);
-  static const Color blueLight = Color(0xFFE8EFEC);
-  static const Color blueDeep = Color(0xFF58766D);
+class _PetProfileScreenState extends State<PetProfileScreen> {
+  late Pet _pet = widget.pet;
+  late List<Pet> _all = widget.allPets.isEmpty ? [widget.pet] : widget.allPets;
+
+  Future<void> _edit() async {
+    final updated = await openPetForm(
+      context,
+      initialPet: _pet,
+      saver: widget.saver,
+    );
+    if (updated != null && mounted) {
+      setState(() {
+        _pet = updated;
+        _all = _all.map((p) => p.id == updated.id ? updated : p).toList();
+      });
+    }
+  }
+
+  Future<void> _delete() async {
+    final deleted = await confirmDeletePet(
+      context,
+      _pet,
+      deleter: widget.deleter,
+    );
+    if (deleted && mounted) Navigator.pop(context, true);
+  }
+
+  Future<void> _toggleFavourite() async {
+    final updated = _pet.copyWith(isFavourite: !_pet.isFavourite);
+    setState(() => _pet = updated);
+    try {
+      if (widget.saver != null) {
+        await widget.saver!(updated);
+      } else {
+        await PetRepository.instance.setFavourite(_pet, updated.isFavourite);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _pet = _pet.copyWith(isFavourite: !updated.isFavourite));
+        showSnack(context, e.toString());
+      }
+    }
+  }
+
+  /// No share plugin in the app: copy a plain-text summary of the real
+  /// profile data to the clipboard so it can be pasted anywhere.
+  Future<void> _shareSummary() async {
+    final pet = _pet;
+    final lines = <String>[
+      '${pet.name} · ${pet.species}',
+      'Breed: ${pet.breed}',
+      'Age: ${pet.age} ${pet.age == 1 ? 'year' : 'years'}',
+      if (pet.gender != 'Unknown') 'Gender: ${pet.gender}',
+      if (pet.weightKg != null)
+        'Weight: ${pet.weightKg!.toStringAsFixed(1)} kg',
+      'Vaccination: ${pet.vaccinationStatus.label}',
+      for (final record in pet.vaccinationRecords)
+        '- ${record.name}: given ${formatDate(record.date)}, '
+            'next due ${formatDate(record.nextDue)}',
+      if (pet.notes.isNotEmpty) 'Notes: ${pet.notes}',
+    ];
+    await Clipboard.setData(ClipboardData(text: lines.join('\n')));
+    if (mounted) showSnack(context, '${pet.name}\'s summary copied.');
+  }
 
   @override
   Widget build(BuildContext context) {
+    final pet = _pet;
+    final status = pet.vaccinationStatus;
+    final (statusBg, statusFg) = switch (status) {
+      VaccinationStatus.vaccinated => (context.palette.successSoft, context.palette.success),
+      VaccinationStatus.notVaccinated => (context.palette.dangerSoft, context.palette.danger),
+      VaccinationStatus.unknown => (context.palette.warningSoft, context.palette.warning),
+    };
     return Scaffold(
-      backgroundColor: cream,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 140),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-
-            // =========================================
-            // TOP BAR
-            // =========================================
-            Container(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                MediaQuery.of(context).padding.top + 12,
-                20,
-                16,
-              ),
-              color: cream,
-              child: Row(
+      extendBody: true,
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            color: context.palette.background,
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.screenPadding,
+              10,
+              AppTheme.screenPadding,
+              10,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _edit,
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text(
+                      'Edit',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 2,
+                  child: FilledButton.icon(
+                    onPressed: () => ShellNavigation.goToTab(context, 3),
+                    icon: const Icon(Icons.medical_services_rounded, size: 19),
+                    label: const Text(
+                      'Health Check',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          BottomNavBar(
+            currentIndex: 1,
+            onTabSelected: (i) => ShellNavigation.goToTab(context, i),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppTheme.screenPadding,
+            12,
+            AppTheme.screenPadding,
+            // Clears the sticky action row + floating bottom nav.
+            190,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Stack(
                 children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () => Navigator.pop(context),
-                      child: const SizedBox.expand(
-                        child: Icon(
-                          Icons.arrow_back_rounded,
-                          color: darkText,
-                          size: 20,
-                        ),
-                      ),
+                  Hero(
+                    tag: widget.heroTag ?? pet.heroTag,
+                    child: PetImage(
+                      pet: pet,
+                      width: double.infinity,
+                      height: 330,
+                      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
                     ),
                   ),
-                  const SizedBox(width: 14),
-                  const Expanded(
-                    child: Text(
-                      'Pet Profile',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: darkText,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                  ),
-                  PopupMenuButton<String>(
-                    tooltip: 'Pet actions',
-                    onSelected: (action) {
-                      if (action == 'edit') _editPet(context);
-                      if (action == 'delete') _deletePet(context);
-                    },
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(
-                        value: 'edit',
-                        child: Row(
-                          children: [
-                            Icon(Icons.edit_outlined, size: 19),
-                            SizedBox(width: 10),
-                            Text('Edit pet'),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: Row(
-                          children: [
-                            Icon(Icons.delete_outline, color: Colors.red, size: 19),
-                            SizedBox(width: 10),
-                            Text('Delete pet', style: TextStyle(color: Colors.red)),
-                          ],
-                        ),
-                      ),
-                    ],
-                    icon: const Icon(Icons.more_vert_rounded, color: darkText),
-                  ),
-                  // Pet switcher.
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(30),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
+                  Positioned(
+                    top: 14,
+                    left: 14,
+                    right: 14,
                     child: Row(
                       children: [
-                        Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            image: DecorationImage(
-                              image: pet.imageBytes == null
-                                  ? AssetImage(pet.imagePath)
-                                  : MemoryImage(pet.imageBytes!),
-                              fit: BoxFit.cover,
-                            ),
-                          ),
+                        _OverlayButton(
+                          tooltip: 'Back',
+                          icon: Icons.arrow_back_rounded,
+                          onPressed: () => Navigator.maybePop(context),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          pet.name,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: darkText,
-                          ),
+                        const Spacer(),
+                        _OverlayButton(
+                          tooltip: pet.isFavourite
+                              ? 'Remove from favourites'
+                              : 'Add to favourites',
+                          icon: pet.isFavourite
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          iconColor: pet.isFavourite ? context.accent : null,
+                          onPressed: _toggleFavourite,
                         ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: darkText,
-                          size: 18,
+                        const SizedBox(width: 10),
+                        _OverlayButton(
+                          tooltip: 'Share pet summary',
+                          icon: Icons.share_rounded,
+                          onPressed: _shareSummary,
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
-            ),
-
-            // =========================================
-            // HERO PHOTO — back button overlaid on image.
-            // =========================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(26),
-                child: Stack(
-                  children: [
-                    // Photo.
-                    SizedBox(
-                      height: 260,
-                      width: double.infinity,
-                      child: Hero(
-                        tag: 'pet-${pet.name}',
-                        child: pet.imageBytes == null
-                            ? Image.asset(
-                                pet.imagePath,
-                                fit: BoxFit.cover,
-                              )
-                            : Image.memory(
-                                pet.imageBytes!,
-                                fit: BoxFit.cover,
-                              ),
+                  Positioned(
+                    left: 14,
+                    bottom: 14,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 6,
                       ),
-                    ),
-
-                    // Soft dark gradient at bottom.
-                    Positioned(
-                      bottom: 0,
-                      left: 0,
-                      right: 0,
-                      height: 100,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.transparent,
-                              Colors.black.withValues(alpha: 0.35),
-                            ],
-                          ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.94),
+                        borderRadius: BorderRadius.circular(
+                          AppTheme.radiusPill,
                         ),
                       ),
-                    ),
-
-                    // Bottom info on photo.
-                    Positioned(
-                      left: 20,
-                      bottom: 18,
-                      right: 20,
                       child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  pet.name,
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 26,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.5,
-                                    shadows: [
-                                      Shadow(
-                                        color: Colors.black54,
-                                        blurRadius: 12,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                SizedBox(height: 2),
-                                Text(
-                                  pet.breed,
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w500,
-                                    shadows: [
-                                      Shadow(
-                                        color: Colors.black54,
-                                        blurRadius: 8,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: statusFg,
+                              shape: BoxShape.circle,
                             ),
                           ),
-                          // Edit button on the photo.
-                          InkWell(
-                            onTap: () => _editPet(context),
-                            borderRadius: BorderRadius.circular(30),
-                            child: Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.95),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.edit_outlined,
-                                color: darkText,
-                                size: 17,
-                              ),
+                          const SizedBox(width: 6),
+                          Text(
+                            status.label,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: statusFg,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // =========================================
-            // INFO CHIPS — Gender · Age · Weight.
-            // =========================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  _infoChip('Gender', 'Female', mintLight, mintDeep),
-                  const SizedBox(width: 10),
-                  _infoChip('Age', pet.age == 1 ? '1 year' : '${pet.age} years', lavender, purpleDeep),
-                  const SizedBox(width: 10),
-                  _infoChip('Weight', '4.2 kg', pink, pinkDeep),
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(height: 20),
-
-            // =========================================
-            // MEDICAL HISTORY CARD.
-            // =========================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Header.
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Medical History',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: darkText,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: mintLight,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Row(
-                            children: [
-                              Text(
-                                'Up to Date',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: mintDeep,
-                                ),
-                              ),
-                              SizedBox(width: 4),
-                              Icon(
-                                Icons.verified_rounded,
-                                color: mintDeep,
-                                size: 13,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Health updates at a glance',
+              const SizedBox(height: 22),
+              Text(
+                pet.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.headlineLarge,
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(Icons.pets_rounded, size: 16, color: context.accent),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${pet.species} · ${pet.breed}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11.5,
-                        color: greyText,
-                        fontWeight: FontWeight.w500,
+                        color: context.palette.muted,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.4,
                       ),
                     ),
-                    const SizedBox(height: 16),
-
-                    // Progress.
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '2 of 3 vaccines completed',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: darkText,
-                          ),
+                  ),
+                ],
+              ),
+              if (_all.length > 1) ...[
+                const SizedBox(height: 22),
+                Text(
+                  'Switch pet',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 46,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _all.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, i) {
+                      final other = _all[i];
+                      return ChoiceChip(
+                        label: Text(
+                          other.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
+                        selected: other.id == pet.id && other.name == pet.name,
+                        onSelected: (_) => setState(() => _pet = other),
+                      );
+                    },
+                  ),
+                ),
+              ],
+              const SizedBox(height: 20),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _InfoChip(icon: Icons.pets_rounded, label: pet.species),
+                  _InfoChip(icon: Icons.badge_outlined, label: pet.breed),
+                  _InfoChip(
+                    icon: Icons.cake_outlined,
+                    label: '${pet.age} ${pet.age == 1 ? 'year' : 'years'} old',
+                  ),
+                  if (pet.weightKg != null)
+                    _InfoChip(
+                      icon: Icons.monitor_weight_outlined,
+                      label: '${pet.weightKg!.toStringAsFixed(1)} kg',
+                    ),
+                  _InfoChip(icon: Icons.wc_rounded, label: pet.gender),
+                  if (pet.dateOfBirth != null)
+                    _InfoChip(
+                      icon: Icons.calendar_month_outlined,
+                      label: formatDate(pet.dateOfBirth),
+                    ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusBg,
+                      borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.vaccines_rounded, size: 15, color: statusFg),
+                        const SizedBox(width: 6),
                         Text(
-                          '67%',
+                          status.label,
+                          maxLines: 1,
                           style: TextStyle(
-                            fontSize: 11,
+                            color: statusFg,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w800,
-                            color: mintDeep,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: LinearProgressIndicator(
-                        value: 0.67,
-                        minHeight: 6,
-                        backgroundColor: mintLight,
-                        valueColor:
-                            const AlwaysStoppedAnimation(mintDeep),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Divider.
-                    Container(
-                      height: 1,
-                      color: const Color(0xFFE3E8E0),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Finished.
-                    const Text(
-                      'Finished Vaccines',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: darkText,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _vaccineRow(
-                      name: 'Rabies Vaccine',
-                      date: '23 Jun 2023',
-                      icon: Icons.check_rounded,
-                      color: mintDeep,
-                      bgColor: mintLight,
-                    ),
-                    const SizedBox(height: 8),
-                    _vaccineRow(
-                      name: 'FVRCP Vaccine',
-                      date: '12 Jun 2023',
-                      icon: Icons.check_rounded,
-                      color: mintDeep,
-                      bgColor: mintLight,
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Divider.
-                    Container(
-                      height: 1,
-                      color: const Color(0xFFE3E8E0),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Upcoming.
-                    const Text(
-                      'Upcoming',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: darkText,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    // FIX: Booster uses clock icon (not checkmark).
-                    _vaccineRow(
-                      name: 'Booster Vaccine',
-                      date: '24 Aug 2026',
-                      icon: Icons.schedule_rounded,
-                      color: amber,
-                      bgColor: amberLight,
-                    ),
-                  ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppTheme.sectionGap),
+              Text(
+                'About ${pet.name}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
+                  color: context.palette.ink,
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
-
-            // =========================================
-            // PET LIFESTYLE CARD.
-            // FIX: width: double.infinity so it stretches.
-            // =========================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+              const SizedBox(height: 12),
+              _SurfaceCard(
+                child: Text(
+                  pet.notes.isEmpty ? 'No notes yet.' : pet.notes,
+                  style: TextStyle(
+                    color: context.palette.ink,
+                    fontSize: 15,
+                    height: 1.55,
+                  ),
                 ),
+              ),
+              const SizedBox(height: AppTheme.sectionGap),
+              Text(
+                'Vaccination',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
+                  color: context.palette.ink,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _SurfaceCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Pet Lifestyle',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: darkText,
-                        letterSpacing: -0.3,
+                    _CheckRow(
+                      icon: switch (status) {
+                        VaccinationStatus.vaccinated =>
+                          Icons.check_circle_rounded,
+                        VaccinationStatus.notVaccinated => Icons.cancel_rounded,
+                        VaccinationStatus.unknown => Icons.help_rounded,
+                      },
+                      iconColor: statusFg,
+                      title: switch (status) {
+                        VaccinationStatus.vaccinated => 'Vaccination recorded',
+                        VaccinationStatus.notVaccinated => 'Not vaccinated',
+                        VaccinationStatus.unknown =>
+                          'Vaccination status unknown',
+                      },
+                      subtitle: switch (status) {
+                        VaccinationStatus.vaccinated =>
+                          'Records below are what you saved for ${pet.name}.',
+                        VaccinationStatus.notVaccinated =>
+                          'Talk to your veterinarian about a vaccination plan.',
+                        VaccinationStatus.unknown => 'We do not have this information yet. Edit the profile to add it — unknown is shown honestly rather than assumed.',
+                      },
+                    ),
+                    for (final record in pet.vaccinationRecords) ...[
+                      Divider(height: 30, color: context.palette.border),
+                      _CheckRow(
+                        icon: Icons.check_circle_rounded,
+                        iconColor: context.accent,
+                        title: record.name,
+                        subtitle: [
+                          'Given ${formatDate(record.date)}',
+                          'Next due ${formatDate(record.nextDue)}',
+                          if (record.clinic.isNotEmpty)
+                            'Clinic: ${record.clinic}',
+                          if (record.notes.isNotEmpty) record.notes,
+                        ].join('\n'),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Fun Quirks & Habits',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: greyText,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _lifestyleChip(
-                          Icons.nightlight_round,
-                          'Nocturnal',
-                          lavender,
-                          purpleDeep,
-                        ),
-                        _lifestyleChip(
-                          Icons.sentiment_satisfied_alt,
-                          'Playful',
-                          mintLight,
-                          mintDeep,
-                        ),
-                        _lifestyleChip(
-                          Icons.self_improvement,
-                          'Calm',
-                          blueLight,
-                          blueDeep,
-                        ),
-                        _lifestyleChip(
-                          Icons.volume_off_rounded,
-                          'Quiet',
-                          pink,
-                          pinkDeep,
-                        ),
-                      ],
-                    ),
+                    ],
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
-
-            // =========================================
-            // OWNER NOTE CARD — fills the empty space.
-            // =========================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+              const SizedBox(height: 24),
+              OutlinedButton.icon(
+                onPressed: _delete,
+                icon: Icon(
+                  Icons.delete_outline_rounded,
+                  color: context.palette.danger,
+                  size: 19,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.notes_rounded,
-                          color: amber,
-                          size: 18,
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          'Owner Notes',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: darkText,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      pet.notes.trim().isNotEmpty
-                          ? pet.notes
-                          : '${pet.name} is a ${pet.breed.toLowerCase()} and is part of your family.',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: greyText,
-                        height: 1.6,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
+                label: Text(
+                  'Delete pet',
+                  style: TextStyle(color: context.palette.danger),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(
+                    color: context.palette.dangerSoft,
+                    width: 1.4,
+                  ),
+                  backgroundColor: context.palette.dangerSoft,
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: const BottomNavBar(activeIndex: 1),
-    );
-  }
-
-  Future<void> _editPet(BuildContext context) async {
-    final updatedPet = await Navigator.of(context).push<Pet>(
-      MaterialPageRoute<Pet>(
-        builder: (context) => AddPetScreen(initialPet: pet),
-      ),
-    );
-    if (updatedPet == null) return;
-
-    try {
-      await PetRepository.instance.updatePet(updatedPet);
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Pet details updated successfully.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      Navigator.of(context).pop(true);
-    } catch (error) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Could not update this pet. Please try again. ($error)'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-  }
-
-  Future<void> _deletePet(BuildContext context) async {
-    final shouldDelete = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete pet?'),
-        content: Text('Remove ${pet.name} and its saved record from your account?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            ],
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: Colors.red),
+        ),
+      ),
+    );
+  }
+}
+
+class _OverlayButton extends StatelessWidget {
+  final String tooltip;
+  final IconData icon;
+  final Color? iconColor;
+  final VoidCallback onPressed;
+  const _OverlayButton({
+    required this.tooltip,
+    required this.icon,
+    this.iconColor,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.94),
+        shape: BoxShape.circle,
+        boxShadow: AppTheme.cardShadow,
+      ),
+      child: IconButton(
+        tooltip: tooltip,
+        icon: Icon(icon, color: iconColor ?? context.palette.ink, size: 21),
+        onPressed: onPressed,
+      ),
+    );
+  }
+}
+
+class _SurfaceCard extends StatelessWidget {
+  final Widget child;
+  const _SurfaceCard({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: context.palette.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(color: context.palette.border),
+        boxShadow: AppTheme.cardShadow,
+      ),
+      child: child,
+    );
+  }
+}
+
+class _InfoChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  const _InfoChip({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: context.palette.chipFill,
+        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: context.palette.muted),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: context.palette.ink,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
       ),
     );
-    if (shouldDelete != true) return;
-
-    try {
-      final id = pet.id;
-      if (id == null || id.isEmpty) {
-        throw StateError('This pet has no Firestore document ID.');
-      }
-      await PetRepository.instance.deletePet(id);
-      if (!context.mounted) return;
-      Navigator.of(context).pop(true);
-    } catch (error) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Could not delete this pet. Please try again. ($error)'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
   }
+}
 
-  // =====================================================
-  // HELPER: Info chip.
-  // =====================================================
-  Widget _infoChip(
-    String label,
-    String value,
-    Color bgColor,
-    Color textColor,
-  ) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                color: textColor.withValues(alpha: 0.7),
-                letterSpacing: 0.2,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: textColor,
-                letterSpacing: -0.2,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+/// Checkmark list row used for vaccination status and records.
+class _CheckRow extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  const _CheckRow({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+  });
 
-  // =====================================================
-  // HELPER: Vaccine row — FIXED: accepts custom icon.
-  // =====================================================
-  Widget _vaccineRow({
-    required String name,
-    required String date,
-    required IconData icon,
-    required Color color,
-    required Color bgColor,
-  }) {
+  @override
+  Widget build(BuildContext context) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(
-            Icons.vaccines_rounded,
-            color: color,
-            size: 20,
-          ),
-        ),
+        Icon(icon, color: iconColor, size: 23),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                name,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: darkText,
-                  letterSpacing: -0.1,
-                ),
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium,
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 3),
               Text(
-                date,
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  color: greyText,
-                  fontWeight: FontWeight.w500,
+                subtitle,
+                style: TextStyle(
+                  color: context.palette.muted,
+                  fontSize: 13.5,
+                  height: 1.5,
                 ),
               ),
             ],
           ),
         ),
-        Container(
-          width: 22,
-          height: 22,
-          decoration: BoxDecoration(
-            color: bgColor,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            icon,   // ← checkmark for done, clock for upcoming
-            color: color,
-            size: 14,
-          ),
-        ),
       ],
-    );
-  }
-
-  // =====================================================
-  // HELPER: Lifestyle chip.
-  // =====================================================
-  Widget _lifestyleChip(
-    IconData icon,
-    String label,
-    Color bgColor,
-    Color textColor,
-  ) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: textColor, size: 14),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w800,
-              color: textColor,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

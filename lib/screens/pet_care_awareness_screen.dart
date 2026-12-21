@@ -1,484 +1,265 @@
 import 'package:flutter/material.dart';
 
-// import '../widgets/bottom_nav_bar.dart';
+import '../data/learn_articles.dart';
+import '../theme/app_theme.dart';
+import '../widgets/pet_image.dart';
 
-// =====================================================
-// LEARN SCREEN — the "Learn" tab of the app.
-// Hero card + categories + featured + articles.
-// =====================================================
-class PetCareAwarenessScreen extends StatelessWidget {
+/// Learn, composed as an editorial magazine ("The Care Journal"):
+/// masthead, full-photo featured story with overlay title, category
+/// pills, then alternating large-thumbnail article rows.
+/// Search + category filtering preserved; the featured story is hidden
+/// while searching/filtering so titles never duplicate.
+class PetCareAwarenessScreen extends StatefulWidget {
   const PetCareAwarenessScreen({super.key});
+  @override
+  State<PetCareAwarenessScreen> createState() => _PetCareAwarenessScreenState();
+}
 
-  // Palette.
-  static const Color cream = Color(0xFFF6F3EA);
-  static const Color cardWhite = Color(0xFFFFFFFF);
-  static const Color darkText = Color(0xFF183B2D);
-  static const Color greyText = Color(0xFF748078);
-  static const Color peach = Color(0xFFE89B6F);
-  static const Color peachLight = Color(0xFFF4B894);
-  static const Color mint = Color(0xFF216B4C);
-  static const Color mintLight = Color(0xFFE7F0E8);
-  static const Color lavender = Color(0xFFEEF2EA);
-  static const Color purpleDeep = Color(0xFF567468);
-  static const Color amber = Color(0xFFB9833D);
-  static const Color amberLight = Color(0xFFFAF1DD);
-  static const Color pink = Color(0xFFF6EAE3);
-  static const Color pinkDeep = Color(0xFFB66E55);
-  static const Color blueLight = Color(0xFFE8EFEC);
-  static const Color blueDeep = Color(0xFF58766D);
+class _PetCareAwarenessScreenState extends State<PetCareAwarenessScreen> {
+  final _search = TextEditingController();
+  String _query = '';
+  String _category = 'All';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  List<LearnArticle> get _filtered => learnArticles.where((a) {
+    final q = _query.trim().toLowerCase();
+    final inCategory = _category == 'All' || a.category == _category;
+    final matches =
+        q.isEmpty ||
+        a.title.toLowerCase().contains(q) ||
+        a.summary.toLowerCase().contains(q) ||
+        a.category.toLowerCase().contains(q);
+    return inCategory && matches;
+  }).toList();
+
+  bool get _browsing => _query.trim().isEmpty && _category == 'All';
+
+  void _open(LearnArticle article) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => ArticleDetailScreen(article: article),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: cream,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // =========================================
-            // TOP BAR
-            // =========================================
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                MediaQuery.of(context).padding.top + 12,
-                20,
-                8,
-              ),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Learn',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: darkText,
-                        letterSpacing: -0.5,
+    final articles = _filtered;
+    final featured = _browsing && articles.isNotEmpty ? articles.first : null;
+    final rows = featured == null ? articles : articles.skip(1).toList();
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.screenPadding,
+          18,
+          AppTheme.screenPadding,
+          110,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 780),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // ---- Masthead ----
+                Row(
+                  children: [
+                    Expanded(child: Container(height: 2, color: context.palette.ink)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        'LEARN · VETAWARE AI',
+                        style: TextStyle(
+                          color: context.accentDeep,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.6,
+                        ),
                       ),
                     ),
+                    Expanded(child: Container(height: 2, color: context.palette.ink)),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'The Care\nJournal',
+                  style: TextStyle(
+                    color: context.palette.ink,
+                    fontSize: 46,
+                    fontWeight: FontWeight.w800,
+                    height: 1.02,
+                    letterSpacing: -1.2,
                   ),
-                  // Search icon.
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Trusted everyday care guidance for pet owners.',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'VOL. 01',
+                      style: TextStyle(
+                        color: context.accent,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                // ---- Search ----
+                TextField(
+                  controller: _search,
+                  onChanged: (v) => setState(() => _query = v),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'Search articles',
+                    filled: true,
+                    fillColor: context.palette.fieldFill,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 16,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                      borderSide: BorderSide(color: context.palette.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                      borderSide: BorderSide(color: context.palette.border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                      borderSide: BorderSide(color: context.accent, width: 1.6),
+                    ),
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      color: context.accentDeep,
+                    ),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear search',
+                            icon: const Icon(Icons.clear_rounded),
+                            onPressed: () => setState(() {
+                              _search.clear();
+                              _query = '';
+                            }),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                // ---- Category pills ----
+                SizedBox(
+                  height: 44,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: learnCategories.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, i) {
+                      final category = learnCategories[i];
+                      final selected = _category == category;
+                      return ChoiceChip(
+                        label: Text(category),
+                        selected: selected,
+                        showCheckmark: false,
+                        backgroundColor: context.palette.chipFill,
+                        selectedColor: context.accent,
+                        side: BorderSide.none,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 11,
+                        ),
+                        labelStyle: TextStyle(
+                          color: selected ? Colors.white : context.palette.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        onSelected: (_) =>
+                            setState(() => _category = category),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 24),
+                if (articles.isEmpty)
+                  StateMessage(
+                    icon: Icons.search_off_rounded,
+                    title: 'No articles found',
+                    message: 'Try a different search or category.',
+                    actionLabel: 'Show all articles',
+                    onAction: () => setState(() {
+                      _search.clear();
+                      _query = '';
+                      _category = 'All';
+                    }),
+                  )
+                else ...[
+                  if (featured != null) ...[
+                    _FeaturedStory(
+                      article: featured,
+                      onTap: () => _open(featured),
+                    ),
+                    const SizedBox(height: 30),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Latest stories',
+                            style: TextStyle(
+                              color: context.palette.ink,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${rows.length} ARTICLES',
+                          style: TextStyle(
+                            color: context.accent,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.3,
+                          ),
                         ),
                       ],
                     ),
-                    child: const Icon(
-                      Icons.search_rounded,
-                      color: darkText,
-                      size: 20,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // =========================================
-            // HERO — the section you like.
-            // =========================================
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-              child: Container(
-                height: 190,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(26),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [peach, peachLight],
-                  ),
-                ),
-                child: Stack(
-                  children: [
-                    // Decorative circle top-right.
-                    Positioned(
-                      top: -40,
-                      right: -40,
-                      child: Container(
-                        width: 160,
-                        height: 160,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: 0.15),
+                    const SizedBox(height: 6),
+                  ] else
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Text(
+                        '${articles.length} '
+                        '${articles.length == 1 ? 'result' : 'results'}',
+                        style: TextStyle(
+                          color: context.accentDeep,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.1,
                         ),
                       ),
                     ),
-
-                    Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Chip.
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.25),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: const Text(
-                              '🐾  Daily Care',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          const Spacer(),
-
-                          // Row: text left, cat avatar right.
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              const Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      'Caring for',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                    SizedBox(height: 2),
-                                    Text(
-                                      'Your Pet',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 28,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: -0.6,
-                                      ),
-                                    ),
-                                    SizedBox(height: 6),
-                                    Text(
-                                      'Simple daily habits for a healthy, happy pet.',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11.5,
-                                        height: 1.4,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              // Cat avatar.
-                              Container(
-                                width: 80,
-                                height: 80,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.8),
-                                    width: 3,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.15),
-                                      blurRadius: 12,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: ClipOval(
-                                  child: Image.asset(
-                                    'assets/images/pet_care_hero.png',
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                  for (var i = 0; i < rows.length; i++) ...[
+                    if (i > 0)
+                      Divider(height: 1, color: context.palette.border),
+                    _ArticleRow(
+                      article: rows[i],
+                      index: i,
+                      onTap: () => _open(rows[i]),
                     ),
                   ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // =========================================
-            // CATEGORY CHIPS — horizontal scroll.
-            // =========================================
-            SizedBox(
-              height: 40,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                children: const [
-                  _CategoryChip(label: 'All', selected: true),
-                  SizedBox(width: 8),
-                  _CategoryChip(label: 'Nutrition', selected: false),
-                  SizedBox(width: 8),
-                  _CategoryChip(label: 'Health', selected: false),
-                  SizedBox(width: 8),
-                  _CategoryChip(label: 'Behavior', selected: false),
-                  SizedBox(width: 8),
-                  _CategoryChip(label: 'Grooming', selected: false),
                 ],
-              ),
+              ],
             ),
-            const SizedBox(height: 24),
-
-            // =========================================
-            // SECTION HEADER: Featured
-            // =========================================
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                'Featured Article',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: darkText,
-                  letterSpacing: -0.3,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // =========================================
-            // FEATURED ARTICLE — big card.
-            // =========================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: cardWhite,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Image.
-                    ClipRRect(
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(22),
-                        topRight: Radius.circular(22),
-                      ),
-                      child: Image.asset(
-                        'assets/images/tip_feeding.jpg',
-                        width: double.infinity,
-                        height: 160,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Category chip.
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: mintLight,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Text(
-                              'NUTRITION',
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w800,
-                                color: mint,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Complete guide to feeding your pet',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: darkText,
-                              letterSpacing: -0.3,
-                              height: 1.3,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          const Text(
-                            'Portion sizes, schedules, and food types '
-                            'for different pets.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: greyText,
-                              height: 1.4,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          // Meta row.
-                          Row(
-                            children: const [
-                              Icon(
-                                Icons.schedule_rounded,
-                                size: 12,
-                                color: greyText,
-                              ),
-                              SizedBox(width: 4),
-                              Text(
-                                '5 min read',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  color: greyText,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              SizedBox(width: 12),
-                              Icon(
-                                Icons.visibility_rounded,
-                                size: 12,
-                                color: greyText,
-                              ),
-                              SizedBox(width: 4),
-                              Text(
-                                '2.1k views',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  color: greyText,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 28),
-
-            // =========================================
-            // SECTION HEADER: All Articles
-            // =========================================
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                'All Articles',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: darkText,
-                  letterSpacing: -0.3,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // =========================================
-            // ARTICLE LIST — small rows.
-            // =========================================
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                children: const [
-                  _ArticleRow(
-                    image: 'assets/images/tip_hydration.jpg',
-                    title: 'Hydration basics for pets',
-                    category: 'HEALTH',
-                    readTime: '3 min',
-                    color: blueDeep,
-                    bgColor: blueLight,
-                  ),
-                  SizedBox(height: 12),
-                  _ArticleRow(
-                    image: 'assets/images/tip_exercise.jpg',
-                    title: 'Daily exercise routines',
-                    category: 'BEHAVIOR',
-                    readTime: '4 min',
-                    color: purpleDeep,
-                    bgColor: lavender,
-                  ),
-                  SizedBox(height: 12),
-                  _ArticleRow(
-                    image: 'assets/images/tip_vaccine.jpg',
-                    title: 'Vaccination schedule',
-                    category: 'HEALTH',
-                    readTime: '6 min',
-                    color: amber,
-                    bgColor: amberLight,
-                  ),
-                  SizedBox(height: 12),
-                  _ArticleRow(
-                    image: 'assets/images/luna_cat.jpg',
-                    title: 'Grooming tips for long-haired cats',
-                    category: 'GROOMING',
-                    readTime: '5 min',
-                    color: pinkDeep,
-                    bgColor: pink,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// =====================================================
-// CATEGORY CHIP
-// =====================================================
-class _CategoryChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-
-  const _CategoryChip({required this.label, required this.selected});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: selected ? const Color(0xFF183B2D) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: selected ? Colors.transparent : const Color(0xFFE3E8E0),
-          width: 1,
-        ),
-      ),
-      child: Center(
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            color: selected ? Colors.white : const Color(0xFF183B2D),
           ),
         ),
       ),
@@ -486,120 +267,488 @@ class _CategoryChip extends StatelessWidget {
   }
 }
 
-// =====================================================
-// ARTICLE ROW — small horizontal card.
-// =====================================================
-class _ArticleRow extends StatelessWidget {
-  final String image;
-  final String title;
-  final String category;
-  final String readTime;
-  final Color color;
-  final Color bgColor;
-
-  const _ArticleRow({
-    required this.image,
-    required this.title,
-    required this.category,
-    required this.readTime,
-    required this.color,
-    required this.bgColor,
-  });
+/// Full-photo featured story with the title overlaid on the image.
+class _FeaturedStory extends StatelessWidget {
+  final LearnArticle article;
+  final VoidCallback onTap;
+  const _FeaturedStory({required this.article, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // Image.
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: Image.asset(image, width: 72, height: 72, fit: BoxFit.cover),
-          ),
-          const SizedBox(width: 14),
-
-          // Info.
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: AppTheme.cardShadow,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: SizedBox(
+            height: 348,
+            child: Stack(
+              fit: StackFit.expand,
               children: [
-                // Category chip.
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
+                Image.asset(
+                  article.imagePath,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => Container(
+                    color: context.accentSoft,
+                    child: Icon(
+                      Icons.menu_book_rounded,
+                      size: 56,
+                      color: context.accentDeep,
+                    ),
                   ),
+                ),
+                const DecoratedBox(
                   decoration: BoxDecoration(
-                    color: bgColor,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    category,
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w800,
-                      color: color,
-                      letterSpacing: 0.4,
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0x331D0E10),
+                        Colors.transparent,
+                        Color(0xE01D0E10),
+                      ],
+                      stops: [0, 0.35, 1],
                     ),
                   ),
                 ),
-                const SizedBox(height: 6),
-                // Title.
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF183B2D),
-                    letterSpacing: -0.2,
-                    height: 1.3,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 6),
-                // Meta.
-                Row(
-                  children: [
-                    Icon(
-                      Icons.schedule_rounded,
-                      size: 11,
-                      color: const Color(0xFF748078),
+                Positioned(
+                  top: 16,
+                  left: 16,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
                     ),
-                    const SizedBox(width: 3),
-                    Text(
-                      readTime,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        color: Color(0xFF748078),
-                        fontWeight: FontWeight.w600,
+                    decoration: BoxDecoration(
+                      color: context.accent,
+                      borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                    ),
+                    child: const Text(
+                      'FEATURED STORY',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.2,
                       ),
                     ),
-                  ],
+                  ),
+                ),
+                Positioned(
+                  left: 20,
+                  right: 20,
+                  bottom: 20,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        article.category.toUpperCase(),
+                        style: const TextStyle(
+                          color: Color(0xFFF0C9C4),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        article.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 30,
+                          fontWeight: FontWeight.w800,
+                          height: 1.12,
+                          letterSpacing: -0.6,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        article.summary,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xE6FFFFFF),
+                          fontSize: 14,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          _overlayPill(
+                            Icons.schedule_rounded,
+                            '${article.readMinutes} min read',
+                          ),
+                          const SizedBox(width: 8),
+                          _overlayPill(Icons.arrow_forward_rounded, 'Read'),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
 
-          // Chevron.
-          const Icon(
-            Icons.chevron_right_rounded,
-            color: Color(0xFF748078),
-            size: 22,
+  Widget _overlayPill(IconData icon, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: AppTheme.primary),
+          const SizedBox(width: 5),
+          Text(
+            text,
+            style: TextStyle(
+              color: AppTheme.ink,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Editorial article row: large portrait thumbnail alternating sides,
+/// category eyebrow, bold title, summary and read time.
+class _ArticleRow extends StatelessWidget {
+  final LearnArticle article;
+  final int index;
+  final VoidCallback onTap;
+  const _ArticleRow({
+    required this.article,
+    required this.index,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final thumb = ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: Image.asset(
+        article.imagePath,
+        width: 124,
+        height: 152,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Container(
+          width: 124,
+          height: 152,
+          color: context.accentSoft,
+          child: Icon(
+            Icons.menu_book_rounded,
+            size: 36,
+            color: context.accentDeep,
+          ),
+        ),
+      ),
+    );
+    final copy = Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            article.category.toUpperCase(),
+            style: TextStyle(
+              color: context.accent,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.5,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            article.title,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: context.palette.ink,
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              height: 1.2,
+              letterSpacing: -0.3,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            article.summary,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: context.palette.muted,
+              fontSize: 13,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Icon(Icons.schedule_rounded, size: 15, color: context.accent),
+              const SizedBox(width: 4),
+              Text(
+                '${article.readMinutes} min read',
+                style: TextStyle(
+                  color: context.palette.ink,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: context.accentSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 14,
+                  color: context.accentDeep,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 18),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: index.isEven
+              ? [thumb, const SizedBox(width: 18), copy]
+              : [copy, const SizedBox(width: 18), thumb],
+        ),
+      ),
+    );
+  }
+}
+
+/// Article detail: hero photo with overlaid title, lede, body
+/// typography and the source/review note.
+class ArticleDetailScreen extends StatelessWidget {
+  final LearnArticle article;
+  const ArticleDetailScreen({super.key, required this.article});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 64),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // ---- Hero photo with overlay title ----
+            SizedBox(
+              height: 392,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(
+                    article.imagePath,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Container(
+                      color: context.accentSoft,
+                      child: Icon(
+                        Icons.menu_book_rounded,
+                        size: 64,
+                        color: context.accentDeep,
+                      ),
+                    ),
+                  ),
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0x4D1D0E10),
+                          Colors.transparent,
+                          Color(0xE61D0E10),
+                        ],
+                        stops: [0, 0.35, 1],
+                      ),
+                    ),
+                  ),
+                  SafeArea(
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Material(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          shape: const CircleBorder(),
+                          child: IconButton(
+                            tooltip: 'Back',
+                            icon: Icon(
+                              Icons.arrow_back_rounded,
+                              color: context.palette.ink,
+                            ),
+                            onPressed: () => Navigator.maybePop(context),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 20,
+                    right: 20,
+                    bottom: 24,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: context.accent,
+                            borderRadius: BorderRadius.circular(
+                              AppTheme.radiusPill,
+                            ),
+                          ),
+                          child: Text(
+                            '${article.category} · '
+                            '${article.readMinutes} min read',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          article.title,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 34,
+                            fontWeight: FontWeight.w800,
+                            height: 1.1,
+                            letterSpacing: -0.7,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // ---- Body column ----
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppTheme.screenPadding,
+                    26,
+                    AppTheme.screenPadding,
+                    0,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'THE CARE JOURNAL',
+                        style: TextStyle(
+                          color: context.accent,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.6,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        article.summary,
+                        style: TextStyle(
+                          color: context.palette.ink,
+                          fontSize: 18.5,
+                          fontWeight: FontWeight.w600,
+                          height: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Container(
+                        width: 56,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: context.accent,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      for (final paragraph in article.body) ...[
+                        Text(
+                          paragraph,
+                          style: TextStyle(
+                            color: context.palette.ink,
+                            fontSize: 16,
+                            height: 1.68,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                      ],
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: context.accentSoft,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: context.accent.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.verified_rounded,
+                              color: context.accentDeep,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                LearnArticle.sourceNote,
+                                style: TextStyle(
+                                  color: context.palette.ink,
+                                  fontSize: 13,
+                                  height: 1.55,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

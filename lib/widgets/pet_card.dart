@@ -1,357 +1,296 @@
-
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 
-// =====================================================
-// PET CARD
-// Light premium design + entrance and heart animations.
-// =====================================================
+import '../models/pet.dart';
+import '../theme/app_theme.dart';
+import 'pet_image.dart';
 
-class PetCard extends StatefulWidget {
-  final String name;
-  final String breed;
-  final int age;
-  final String imagePath;
-  final Uint8List? imageBytes;
-  final bool isVaccinated;
-
+/// Portrait discovery card used by the Home pet rail and the My Pets
+/// two-column grid: a tall, photo-dominant image with a favourite heart
+/// and vaccination pill overlaid, then the name / breed / meta set
+/// directly on the ivory background (no boxed card, no chip grid).
+/// Hero tag is id-based so duplicate names cannot crash navigation.
+class PetCard extends StatelessWidget {
+  final Pet pet;
   final VoidCallback? onTap;
-  final Duration animationDelay;
+  final VoidCallback? onToggleFavourite;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+  final String? heroTag;
 
   const PetCard({
     super.key,
-    required this.name,
-    required this.breed,
-    required this.age,
-    required this.imagePath,
-    this.imageBytes,
-    required this.isVaccinated,
+    required this.pet,
     this.onTap,
-    this.animationDelay = Duration.zero,
+    this.onToggleFavourite,
+    this.onEdit,
+    this.onDelete,
+    this.heroTag,
   });
 
   @override
-  State<PetCard> createState() => _PetCardState();
-}
-
-class _PetCardState extends State<PetCard>
-    with SingleTickerProviderStateMixin {
-
-  // LIGHT COLOUR PALETTE
-  static const Color darkText = Color(0xFF183B2D);
-  static const Color greyText = Color(0xFF748078);
-  static const Color teal = Color(0xFF216B4C);
-  static const Color white = Color(0xFFFFFFFF);
-
-  // Entrance animation controller.
-  late final AnimationController _controller;
-
-  late final Animation<double> _fadeAnimation;
-  late final Animation<double> _scaleAnimation;
-  late final Animation<Offset> _slideAnimation;
-
-  // Local favourite state.
-  bool _isFavorite = false;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 600),
-    );
-
-    _fadeAnimation = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOut,
-    );
-
-    _scaleAnimation = Tween<double>(
-      begin: 0.96,
-      end: 1.0,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeOutBack,
-      ),
-    );
-
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.10),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeOutCubic,
-      ),
-    );
-
-    // Stagger card animations.
-    if (widget.animationDelay == Duration.zero) {
-      _controller.forward();
-    } else {
-      Future.delayed(widget.animationDelay, () {
-        if (mounted) {
-          _controller.forward();
-        }
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    // ENTRANCE ANIMATION
-    return FadeTransition(
-      opacity: _fadeAnimation,
-      child: SlideTransition(
-        position: _slideAnimation,
-        child: ScaleTransition(
-          scale: _scaleAnimation,
-          child: _buildCard(),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCard() {
-    // White rounded material card.
-    return Material(
-      color: white,
-      elevation: 2,
-      shadowColor: Colors.black.withValues(alpha: 0.055),
-      borderRadius: BorderRadius.circular(23),
-      clipBehavior: Clip.antiAlias,
-
+    final status = pet.vaccinationStatus;
+    final statusFg = switch (status) {
+      VaccinationStatus.vaccinated => context.palette.success,
+      VaccinationStatus.notVaccinated => context.palette.danger,
+      VaccinationStatus.unknown => context.palette.warning,
+    };
+    final meta = [
+      pet.species,
+      '${pet.age} ${pet.age == 1 ? 'yr' : 'yrs'}',
+      if (pet.weightKg != null) '${pet.weightKg!.toStringAsFixed(1)} kg',
+    ].join(' · ');
+    return Semantics(
+      button: onTap != null,
+      label: '${pet.name}, ${pet.breed}',
       child: InkWell(
-        onTap: widget.onTap,
-        borderRadius: BorderRadius.circular(23),
-        splashColor: teal.withValues(alpha: 0.09),
-        highlightColor: teal.withValues(alpha: 0.035),
-
-        child: Container(
-          padding: const EdgeInsets.all(12),
-
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(23),
-            border: Border.all(
-              color: const Color(0xFFE3E8E0),
-              width: 1,
-            ),
-          ),
-
-          child: Row(
-            children: [
-              // =====================================
-              // PET IMAGE
-              // =====================================
-
-              Hero(
-                tag: 'pet-${widget.name}',
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: widget.imageBytes != null
-                      ? Image.memory(
-                          widget.imageBytes!,
-                          width: 76,
-                          height: 76,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              _imageFallback(),
-                        )
-                      : Image.asset(
-                          widget.imagePath,
-                          width: 76,
-                          height: 76,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              _imageFallback(),
-                        ),
-                ),
-              ),
-
-              const SizedBox(width: 13),
-
-              // =====================================
-              // PET DETAILS
-              // =====================================
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // NAME
-                    Text(
-                      widget.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w800,
-                        color: darkText,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-
-                    const SizedBox(height: 5),
-
-                    // BREED AND AGE
-                    Text(
-                      '${widget.breed}  •  ${widget.age} '
-                      '${widget.age == 1 ? 'year' : 'years'}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: greyText,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-
-                    const SizedBox(height: 9),
-
-                    // VACCINATION BADGE
-                    _vaccinationBadge(),
-                  ],
-                ),
-              ),
-
-              const SizedBox(width: 5),
-
-              // =====================================
-              // ANIMATED FAVOURITE BUTTON
-              // =====================================
-
-              IconButton(
-                tooltip: _isFavorite
-                    ? 'Remove from favourites'
-                    : 'Add to favourites',
-
-                onPressed: () {
-                  setState(() {
-                    _isFavorite = !_isFavorite;
-                  });
-                },
-
-                constraints: const BoxConstraints(
-                  minWidth: 42,
-                  minHeight: 42,
-                ),
-
-                padding: EdgeInsets.zero,
-
-                icon: AnimatedScale(
-                  scale: _isFavorite ? 1.2 : 1.0,
-                  duration: const Duration(milliseconds: 280),
-                  curve: Curves.elasticOut,
-
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    transitionBuilder: (child, animation) {
-                      return ScaleTransition(
-                        scale: animation,
-                        child: FadeTransition(
-                          opacity: animation,
-                          child: child,
-                        ),
-                      );
-                    },
-
-                    child: Icon(
-                      _isFavorite
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
-
-                      key: ValueKey(_isFavorite),
-
-                      color: _isFavorite
-                          ? const Color(0xFFE97886)
-                          : const Color(0xFF748078),
-
-                      size: 23,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(26),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Stack(
+              children: [
+                Hero(
+                  tag: heroTag ?? pet.heroTag,
+                  child: AspectRatio(
+                    // Tall portrait photo: the card is mostly picture.
+                    aspectRatio: 0.78,
+                    child: PetImage(
+                      pet: pet,
+                      width: double.infinity,
+                      height: double.infinity,
+                      borderRadius: BorderRadius.circular(26),
                     ),
                   ),
                 ),
+                Positioned(
+                  top: 10,
+                  right: 10,
+                  child: _HeartButton(
+                    pet: pet,
+                    onPressed: onToggleFavourite,
+                  ),
+                ),
+                Positioned(
+                  left: 10,
+                  bottom: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.94),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: statusFg,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          status.label,
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: statusFg,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    pet.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                      color: context.palette.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    pet.breed,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: context.palette.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    meta,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: context.palette.muted,
+                    ),
+                  ),
+                  if (onEdit != null || onDelete != null) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        if (onEdit != null)
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: onEdit,
+                              icon: const Icon(Icons.edit_outlined, size: 15),
+                              label: const Text(
+                                'Edit',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 38),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                textStyle: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (onEdit != null && onDelete != null)
+                          const SizedBox(width: 8),
+                        if (onDelete != null)
+                          IconButton(
+                            tooltip: 'Delete ${pet.name}',
+                            onPressed: onDelete,
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints(
+                              minWidth: 38,
+                              minHeight: 38,
+                            ),
+                            padding: EdgeInsets.zero,
+                            style: IconButton.styleFrom(
+                              backgroundColor: context.palette.dangerSoft,
+                              shape: const CircleBorder(),
+                            ),
+                            icon: Icon(
+                              Icons.delete_outline_rounded,
+                              size: 18,
+                              color: context.palette.danger,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
 
+/// Frosted white circular heart overlaid on the photo. When no toggle is
+/// wired it only renders for an already-favourite pet, as an indicator.
+class _HeartButton extends StatelessWidget {
+  final Pet pet;
+  final VoidCallback? onPressed;
+  const _HeartButton({required this.pet, this.onPressed});
 
-  Widget _imageFallback() {
+  @override
+  Widget build(BuildContext context) {
+    if (onPressed == null && !pet.isFavourite) return const SizedBox.shrink();
+    final icon = Icon(
+      pet.isFavourite
+          ? Icons.favorite_rounded
+          : Icons.favorite_border_rounded,
+      size: 20,
+      color: pet.isFavourite ? context.accent : context.palette.ink,
+    );
     return Container(
-      width: 76,
-      height: 76,
-      color: const Color(0xFFE7F0E8),
-      child: const Icon(
-        Icons.pets_rounded,
-        color: teal,
-        size: 32,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.94),
+        shape: BoxShape.circle,
+        boxShadow: AppTheme.cardShadow,
       ),
+      child: onPressed == null
+          ? Padding(padding: const EdgeInsets.all(10), child: icon)
+          : IconButton(
+              tooltip: pet.isFavourite
+                  ? 'Remove ${pet.name} from favourites'
+                  : 'Add ${pet.name} to favourites',
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.all(9),
+              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+              icon: icon,
+              onPressed: onPressed,
+            ),
     );
   }
+}
 
-  // =====================================
-  // VACCINATION STATUS
-  // =====================================
+/// Discovery grid: two portrait columns on phones, three/four on wider
+/// screens. Intrinsic row heights, so cards never overflow regardless of
+/// text scale; every card's text lines are single-line ellipsised, which
+/// keeps rows visually even.
+class PetGrid extends StatelessWidget {
+  final List<Pet> pets;
+  final Widget Function(BuildContext, Pet, int) itemBuilder;
+  const PetGrid({super.key, required this.pets, required this.itemBuilder});
 
-  Widget _vaccinationBadge() {
-    final Color statusColor = widget.isVaccinated
-        ? teal
-        : const Color(0xFFA87534);
-
-    final Color backgroundColor = widget.isVaccinated
-        ? const Color(0xFFE7F0E8)
-        : const Color(0xFFFAF1DD);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 8,
-        vertical: 5,
-      ),
-
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            widget.isVaccinated
-                ? Icons.verified_rounded
-                : Icons.warning_amber_rounded,
-            size: 14,
-            color: statusColor,
-          ),
-
-          const SizedBox(width: 5),
-
-          Text(
-            widget.isVaccinated
-                ? 'Vaccinated'
-                : 'Not vaccinated',
-
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              color: statusColor,
-            ),
-          ),
-        ],
-      ),
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cols = constraints.maxWidth >= 1000
+            ? 4
+            : constraints.maxWidth >= 640
+            ? 3
+            : 2;
+        return Column(
+          children: [
+            for (var row = 0; row < pets.length; row += cols) ...[
+              if (row > 0) const SizedBox(height: 22),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var col = 0; col < cols; col++) ...[
+                    if (col > 0) const SizedBox(width: 14),
+                    Expanded(
+                      child: row + col < pets.length
+                          ? itemBuilder(context, pets[row + col], row + col)
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

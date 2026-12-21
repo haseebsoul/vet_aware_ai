@@ -1,352 +1,498 @@
 import 'package:flutter/material.dart';
 
+import '../design_system/design_system.dart';
 import '../models/pet.dart';
 import '../services/app_preferences.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/pet_repository.dart';
+import '../theme/app_theme.dart';
+import '../widgets/pet_actions.dart';
 import '../widgets/pet_card.dart';
-import 'add_pet_screen.dart';
+import '../widgets/pet_image.dart';
 
+/// Discovery listing: oversized heading with a live count, a search pill,
+/// functional species filter pills and a two-column grid of portrait
+/// pet cards.
 class MyPetsScreen extends StatefulWidget {
-  final PetImageBytesPicker? pickImageBytes;
-
-  const MyPetsScreen({super.key, this.pickImageBytes});
-
+  final Stream<List<Pet>>? petsStream;
+  final PetSaver? saver;
+  final PetDeleter? deleter;
+  final Future<void> Function(Pet pet, bool value)? onToggleFavourite;
+  const MyPetsScreen({
+    super.key,
+    this.petsStream,
+    this.saver,
+    this.deleter,
+    this.onToggleFavourite,
+  });
   @override
   State<MyPetsScreen> createState() => _MyPetsScreenState();
 }
 
 class _MyPetsScreenState extends State<MyPetsScreen> {
-  static const Color cream = Color(0xFFF6F3EA);
-  static const Color darkText = Color(0xFF183B2D);
-  static const Color greyText = Color(0xFF748078);
-  static const Color teal = Color(0xFF216B4C);
+  final _search = TextEditingController(text: AppPreferences.lastSearchQuery);
+  String _query = AppPreferences.lastSearchQuery;
 
-  final TextEditingController _searchController = TextEditingController();
-  late Stream<List<Pet>> _petsStream;
-
-  @override
-  void initState() {
-    super.initState();
-    _petsStream = PetRepository.instance.watchPets();
-    _restoreSearchPreference();
-  }
-
-  Future<void> _restoreSearchPreference() async {
-    final userId = FirebaseAuthService.currentUser?.uid;
-    if (userId == null) return;
-    try {
-      final savedQuery = await AppPreferences.loadLastPetSearch(userId);
-      if (!mounted) return;
-      _searchController.text = savedQuery;
-      setState(() {
-        _petsStream = PetRepository.instance.watchPets(searchQuery: savedQuery);
-      });
-    } catch (_) {
-      // A preference failure should not block access to saved pet records.
-    }
-  }
-
-  void _onSearchChanged(String value) {
-    setState(() {
-      _petsStream = PetRepository.instance.watchPets(searchQuery: value);
-    });
-    final userId = FirebaseAuthService.currentUser?.uid;
-    if (userId != null) AppPreferences.saveLastPetSearch(userId, value);
-  }
+  /// Selected species filter; null means "All pets".
+  String? _species;
 
   @override
   void dispose() {
-    _searchController.dispose();
+    _search.dispose();
     super.dispose();
   }
 
-  Future<void> _openAddPet() async {
-    final newPet = await Navigator.of(context).push<Pet>(
-      MaterialPageRoute<Pet>(
-        builder: (context) => AddPetScreen(
-          pickImageBytes: widget.pickImageBytes,
-        ),
-      ),
-    );
-    if (!mounted || newPet == null) return;
+  void _onQueryChanged(String value) {
+    setState(() => _query = value);
+    final uid = FirebaseAuthService.uid;
+    if (uid != null) AppPreferences.saveLastPetSearch(uid, value);
+  }
+
+  void _clearSearch() {
+    _search.clear();
+    _onQueryChanged('');
+  }
+
+  void _clearFilters() {
+    setState(() => _species = null);
+    _clearSearch();
+  }
+
+  Future<void> _toggleFavourite(Pet pet) async {
     try {
-      await PetRepository.instance.addPet(newPet);
-      if (!mounted) return;
-      _showMessage('${newPet.name} was saved to your account.');
-    } catch (error) {
-      if (!mounted) return;
-      _showMessage('Could not save this pet. Please try again. ($error)');
+      if (widget.onToggleFavourite != null) {
+        await widget.onToggleFavourite!(pet, !pet.isFavourite);
+      } else {
+        await PetRepository.instance.setFavourite(pet, !pet.isFavourite);
+      }
+    } catch (e) {
+      if (mounted) showSnack(context, e.toString());
     }
-  }
-
-  void _openPetDetails(Pet pet) {
-    Navigator.pushNamed(context, '/pet-profile', arguments: pet);
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: teal,
-        ),
-      );
-  }
-
-  Widget _emptyState({
-    required String title,
-    required String subtitle,
-    IconData icon = Icons.pets_rounded,
-  }) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: teal, size: 48),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: darkText,
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: greyText,
-                fontSize: 12.5,
-                height: 1.5,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: cream,
-      body: SafeArea(
+    return SafeArea(
+      child: StreamBuilder<List<Pet>>(
+        stream: widget.petsStream ?? PetRepository.instance.watchPets(),
+        builder: (context, snapshot) {
+          final all = snapshot.data ?? const <Pet>[];
+          final searched = PetRepository.filterAndSort(all, _query);
+          // Species present in the data, in the canonical option order
+          // (unknown/custom species appended alphabetically).
+          final present = all.map((p) => p.species).toSet();
+          final speciesOptions = [
+            for (final s in Pet.speciesOptions)
+              if (present.contains(s)) s,
+            ...(present.difference(Pet.speciesOptions.toSet()).toList()
+              ..sort()),
+          ];
+          // A filter whose species no longer exists falls back to All.
+          final activeSpecies = speciesOptions.contains(_species)
+              ? _species
+              : null;
+          final pets = activeSpecies == null
+              ? searched
+              : searched.where((p) => p.species == activeSpecies).toList();
+          final filtering = _query.isNotEmpty || activeSpecies != null;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Header(
+                countLabel: !snapshot.hasData
+                    ? 'Your companions, all in one place.'
+                    : filtering
+                    ? '${pets.length} of ${all.length} '
+                          '${all.length == 1 ? 'pet' : 'pets'} shown'
+                    : '${all.length} ${all.length == 1 ? 'companion' : 'companions'} '
+                          'in your care',
+                onAdd: () => openPetForm(context, saver: widget.saver),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppTheme.screenPadding,
+                  22,
+                  AppTheme.screenPadding,
+                  0,
+                ),
+                child: _SearchPill(
+                  controller: _search,
+                  query: _query,
+                  onChanged: _onQueryChanged,
+                  onClear: _clearSearch,
+                ),
+              ),
+              if (speciesOptions.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                _SpeciesFilterRow(
+                  options: speciesOptions,
+                  counts: {
+                    for (final s in speciesOptions)
+                      s: all.where((p) => p.species == s).length,
+                  },
+                  total: all.length,
+                  selected: activeSpecies,
+                  onSelected: (s) => setState(() => _species = s),
+                ),
+              ],
+              const SizedBox(height: 20),
+              Expanded(child: _body(context, snapshot, all, pets, filtering)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _body(
+    BuildContext context,
+    AsyncSnapshot<List<Pet>> snapshot,
+    List<Pet> all,
+    List<Pet> pets,
+    bool filtering,
+  ) {
+    if (snapshot.connectionState == ConnectionState.waiting &&
+        !snapshot.hasData) {
+      return Center(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 22, 12),
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 1),
-                duration: const Duration(milliseconds: 650),
-                curve: Curves.easeOutCubic,
-                builder: (context, value, child) {
-                  return Opacity(
-                    opacity: value,
-                    child: Transform.translate(
-                      offset: Offset(0, 14 * (1 - value)),
-                      child: child,
-                    ),
-                  );
-                },
-                child: Row(
-                  children: [
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'My Pets',
-                            style: TextStyle(
-                              fontSize: 27,
-                              fontWeight: FontWeight.w800,
-                              color: darkText,
-                              letterSpacing: -0.7,
-                            ),
-                          ),
-                          SizedBox(height: 5),
-                          Text(
-                            'Your saved companions, synced to your account.',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: greyText,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Material(
-                      color: teal,
-                      elevation: 4,
-                      shadowColor: teal.withValues(alpha: 0.3),
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: _openAddPet,
-                        child: const SizedBox(
-                          width: 48,
-                          height: 48,
-                          child: Icon(Icons.add_rounded, color: Colors.white, size: 29),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-              child: TextField(
-                controller: _searchController,
-                onChanged: _onSearchChanged,
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  hintText: 'Search by pet name, breed or notes',
-                  prefixIcon: const Icon(Icons.search_rounded, color: teal),
-                  suffixIcon: _searchController.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Clear search',
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () {
-                            _searchController.clear();
-                            _onSearchChanged('');
-                          },
-                        ),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Color(0xFFE3E8E0)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: teal, width: 1.4),
-                  ),
-                ),
-              ),
-            ),
-            Expanded(
-              child: StreamBuilder<List<Pet>>(
-                stream: _petsStream,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting &&
-                      !snapshot.hasData) {
-                    return const Center(
-                      child: CircularProgressIndicator(color: teal),
-                    );
-                  }
-
-                  if (snapshot.hasError) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(28),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.cloud_off_rounded, color: teal, size: 42),
-                            const SizedBox(height: 12),
-                            const Text(
-                              'We could not load your pets.',
-                              style: TextStyle(color: darkText, fontWeight: FontWeight.w800),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'Check your connection and Firebase access, then try again.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: greyText, fontSize: 12),
-                            ),
-                            const SizedBox(height: 12),
-                            TextButton.icon(
-                              onPressed: () {
-                                setState(() {
-                                  _petsStream = PetRepository.instance.watchPets(
-                                    searchQuery: _searchController.text,
-                                  );
-                                });
-                              },
-                              icon: const Icon(Icons.refresh_rounded),
-                              label: const Text('Try again'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
-
-                  final pets = snapshot.data ?? const <Pet>[];
-                  if (pets.isEmpty) {
-                    if (_searchController.text.trim().isNotEmpty) {
-                      return _emptyState(
-                        title: 'No matching pets',
-                        subtitle: 'Try another name, breed or note, or clear your search.',
-                        icon: Icons.search_off_rounded,
-                      );
-                    }
-                    return _emptyState(
-                      title: 'No pets saved yet',
-                      subtitle: 'Tap the plus button to add your first pet. Your records will stay here after you restart the app.',
-                    );
-                  }
-
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
-                        child: Text(
-                          '${pets.length} ${pets.length == 1 ? 'companion' : 'companions'}',
-                          style: const TextStyle(
-                            color: teal,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: ListView.builder(
-                          physics: const BouncingScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
-                          itemCount: pets.length,
-                          itemBuilder: (context, index) {
-                            final pet = pets[index];
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 13),
-                              child: PetCard(
-                                key: ValueKey(pet.id ?? pet.name),
-                                name: pet.name,
-                                breed: pet.breed,
-                                age: pet.age,
-                                imagePath: pet.imagePath,
-                                imageBytes: pet.imageBytes,
-                                isVaccinated: pet.isVaccinated,
-                                animationDelay: Duration(milliseconds: index * 85),
-                                onTap: () => _openPetDetails(pet),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
+            CircularProgressIndicator(color: context.accent),
+            const SizedBox(height: 16),
+            Text(
+              'Loading your pets…',
+              style: TextStyle(color: context.palette.muted),
             ),
           ],
+        ),
+      );
+    }
+    if (snapshot.hasError) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.screenPadding,
+          0,
+          AppTheme.screenPadding,
+          120,
+        ),
+        child: StateMessage(
+          icon: Icons.cloud_off_rounded,
+          title: 'Could not load your pets',
+          message: snapshot.error.toString(),
+          actionLabel: 'Clear search',
+          onAction: _clearSearch,
+        ),
+      );
+    }
+    if (all.isEmpty) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.screenPadding,
+          0,
+          AppTheme.screenPadding,
+          120,
+        ),
+        child: StateMessage(
+          icon: Icons.pets_rounded,
+          title: 'No pets yet',
+          message: 'Add your first pet to start their care profile.',
+          actionLabel: 'Add a pet',
+          onAction: () => openPetForm(context, saver: widget.saver),
+        ),
+      );
+    }
+    if (pets.isEmpty) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.screenPadding,
+          0,
+          AppTheme.screenPadding,
+          120,
+        ),
+        child: StateMessage(
+          icon: Icons.search_off_rounded,
+          title: 'No matches',
+          message: _query.isNotEmpty
+              ? 'No pets match “$_query”.'
+              : 'No pets match this filter.',
+          actionLabel: 'Clear filters',
+          onAction: _clearFilters,
+        ),
+      );
+    }
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.screenPadding,
+        2,
+        AppTheme.screenPadding,
+        // Clears the floating bottom nav.
+        120,
+      ),
+      child: PetGrid(
+        pets: pets,
+        itemBuilder: (context, pet, i) {
+          return PetCard(
+            pet: pet,
+            // Index-qualified tag: duplicate names/ids in a
+            // list can never collide.
+            heroTag: '${pet.heroTag}-$i',
+            onTap: () => openPetDetail(
+              context,
+              pet,
+              allPets: all,
+              heroTag: '${pet.heroTag}-$i',
+            ),
+            onToggleFavourite: () => _toggleFavourite(pet),
+            onEdit: () =>
+                openPetForm(context, initialPet: pet, saver: widget.saver),
+            onDelete: () =>
+                confirmDeletePet(context, pet, deleter: widget.deleter),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Eyebrow, oversized title with the live count under it, burgundy
+/// Add Pet pill.
+class _Header extends StatelessWidget {
+  final String countLabel;
+  final VoidCallback onAdd;
+  const _Header({required this.countLabel, required this.onAdd});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.screenPadding,
+        16,
+        AppTheme.screenPadding,
+        0,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'YOUR COMPANIONS',
+                  style: TextStyle(
+                    color: context.accent,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.8,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'My Pets',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 40,
+                    fontWeight: FontWeight.w800,
+                    height: 1.02,
+                    letterSpacing: -1,
+                    color: context.palette.ink,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  countLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: context.palette.muted,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          const Padding(
+            padding: EdgeInsets.only(top: 26),
+            child: ProfileAvatarButton(),
+          ),
+          const SizedBox(width: 10),
+          Padding(
+            padding: const EdgeInsets.only(top: 26),
+            child: FilledButton.icon(
+              onPressed: onAdd,
+              icon: const Icon(Icons.add_rounded, size: 19),
+              label: const Text('Add Pet'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 50),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 13,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SearchPill extends StatelessWidget {
+  final TextEditingController controller;
+  final String query;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
+  const _SearchPill({
+    required this.controller,
+    required this.query,
+    required this.onChanged,
+    required this.onClear,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pillBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+      borderSide: BorderSide(color: context.palette.border),
+    );
+    return TextField(
+      controller: controller,
+      onChanged: onChanged,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        hintText: 'Search by name, breed or species',
+        filled: true,
+        fillColor: context.palette.surface,
+        prefixIcon: Icon(Icons.search_rounded, color: context.palette.muted),
+        suffixIcon: query.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Clear search',
+                icon: const Icon(Icons.clear_rounded),
+                onPressed: onClear,
+              ),
+        border: pillBorder,
+        enabledBorder: pillBorder,
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+          borderSide: BorderSide(color: context.accent, width: 1.6),
+        ),
+      ),
+    );
+  }
+}
+
+/// Horizontally scrolling species pills with live counts; the selected
+/// pill is burgundy. Filtering is applied on top of the search query.
+class _SpeciesFilterRow extends StatelessWidget {
+  final List<String> options;
+  final Map<String, int> counts;
+  final int total;
+  final String? selected;
+  final ValueChanged<String?> onSelected;
+  const _SpeciesFilterRow({
+    required this.options,
+    required this.counts,
+    required this.total,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding),
+      child: Row(
+        children: [
+          _FilterPill(
+            label: 'All pets',
+            count: total,
+            selected: selected == null,
+            onTap: () => onSelected(null),
+          ),
+          for (final species in options) ...[
+            const SizedBox(width: 9),
+            _FilterPill(
+              label: species,
+              count: counts[species] ?? 0,
+              selected: selected == species,
+              onTap: () => onSelected(species),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterPill extends StatelessWidget {
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+  const _FilterPill({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '$label, $count',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 11),
+          decoration: BoxDecoration(
+            color: selected ? context.accent : context.palette.surface,
+            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+            border: Border.all(
+              color: selected ? context.accent : context.palette.border,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: selected ? Colors.white : context.palette.ink,
+                ),
+              ),
+              const SizedBox(width: 7),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? Colors.white.withValues(alpha: 0.24)
+                      : context.palette.chipFill,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                ),
+                child: Text(
+                  '$count',
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: selected ? Colors.white : context.palette.muted,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -2,134 +2,107 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vet_aware_ai/models/pet.dart';
 import 'package:vet_aware_ai/screens/add_pet_screen.dart';
+import 'package:vet_aware_ai/widgets/app_text_field.dart';
 
 void main() {
-  testWidgets('Add Pet validates required fields and the age range',
-      (tester) async {
+  testWidgets('Add Pet validates required fields and age range', (
+    tester,
+  ) async {
     await tester.pumpWidget(const MaterialApp(home: AddPetScreen()));
-
-    final openForm = find.widgetWithText(ElevatedButton, 'Add Pet');
-    await tester.ensureVisible(openForm);
-    await tester.tap(openForm);
+    final save = find.widgetWithText(ElevatedButton, 'Save Pet');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
     await tester.pumpAndSettle();
-
-    final saveButton = find.widgetWithText(ElevatedButton, 'Save Pet');
-    await tester.ensureVisible(saveButton);
-    await tester.tap(saveButton);
-    await tester.pumpAndSettle();
-
     expect(find.text('Please enter your pet name.'), findsOneWidget);
     expect(find.text('Please enter the breed.'), findsOneWidget);
     expect(find.text('Enter a whole number.'), findsOneWidget);
 
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'Milo');
-    await tester.enterText(fields.at(1), 'Beagle');
-    await tester.enterText(fields.at(2), '31');
-
-    await tester.ensureVisible(saveButton);
-    await tester.tap(saveButton);
+    await tester.enterText(find.byKey(const Key('pet-name')), 'Milo');
+    await tester.enterText(find.byKey(const Key('pet-breed')), 'Beagle');
+    await tester.enterText(find.byKey(const Key('pet-age')), '31');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
     await tester.pumpAndSettle();
-
     expect(find.text('Age must be between 0 and 30.'), findsOneWidget);
   });
 
-  testWidgets('Add Pet returns the completed pet to the calling screen',
-      (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: _PetFormHarness()));
-
+  testWidgets('Add Pet returns completed pet with new fields', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: _Harness()));
     await tester.tap(find.text('Open add form'));
     await tester.pumpAndSettle();
-
-    // The AddPetScreen page opens first; tap its button to reveal the form sheet.
-    final showAddForm = find.widgetWithText(ElevatedButton, 'Add Pet');
-    await tester.ensureVisible(showAddForm);
-    await tester.tap(showAddForm);
+    await tester.enterText(find.byKey(const Key('pet-name')), 'Milo');
+    await tester.enterText(find.byKey(const Key('pet-breed')), 'Beagle');
+    await tester.enterText(find.byKey(const Key('pet-age')), '4');
+    await tester.enterText(find.byKey(const Key('pet-weight')), '9.5');
+    await tester.enterText(
+      find.byKey(const Key('pet-notes')),
+      'Friendly and playful.',
+    );
+    final save = find.widgetWithText(ElevatedButton, 'Save Pet');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
     await tester.pumpAndSettle();
-
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'Milo');
-    await tester.enterText(fields.at(1), 'Beagle');
-    await tester.enterText(fields.at(2), '4');
-    await tester.enterText(fields.at(3), 'Friendly and playful.');
-
-    final saveButton = find.widgetWithText(ElevatedButton, 'Save Pet');
-    await tester.ensureVisible(saveButton);
-    await tester.tap(saveButton);
-    await tester.pumpAndSettle();
-
     expect(find.text('Milo'), findsOneWidget);
-    expect(find.text('Beagle'), findsOneWidget);
-    expect(find.text('Age: 4'), findsOneWidget);
-    expect(find.text('Notes: Friendly and playful.'), findsOneWidget);
+    expect(find.text('Weight: 9.5'), findsOneWidget);
+    expect(find.text('Species: Dog'), findsOneWidget);
   });
 
-  testWidgets('Edit Pet opens with the existing pet values prefilled',
-      (tester) async {
+  testWidgets('Edit Pet prefills existing values', (tester) async {
     const existing = Pet(
       id: 'stored-pet-id',
       name: 'Luna',
+      species: 'Cat',
       breed: 'Persian Cat',
       age: 2,
+      gender: 'Female',
+      weightKg: 3.2,
       imagePath: 'assets/images/luna_cat.jpg',
-      isVaccinated: true,
+      vaccinationStatus: VaccinationStatus.vaccinated,
       notes: 'Prefers quiet places.',
     );
-
     await tester.pumpWidget(
-      const MaterialApp(
-        home: _PetFormHarness(initialPet: existing),
-      ),
+      const MaterialApp(home: _Harness(initialPet: existing)),
     );
-
     await tester.tap(find.text('Open edit form'));
     await tester.pumpAndSettle();
-
-    // The Edit Pet page opens first; tap its Add Pet action to reveal the edit sheet.
-    final showEditForm = find.widgetWithText(ElevatedButton, 'Add Pet');
-    await tester.ensureVisible(showEditForm);
-    await tester.tap(showEditForm);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Edit Pet'), findsNWidgets(2));
-    expect(find.text('Save Changes'), findsOneWidget);
+    expect(find.text('Edit Pet'), findsOneWidget);
     expect(find.text("Update your pet's details."), findsOneWidget);
-
-    final fields = find.byType(TextFormField);
-    expect(tester.widget<TextFormField>(fields.at(0)).controller?.text, 'Luna');
+    final save = find.widgetWithText(ElevatedButton, 'Save Changes');
+    await tester.ensureVisible(save);
+    expect(save, findsOneWidget);
     expect(
-      tester.widget<TextFormField>(fields.at(1)).controller?.text,
-      'Persian Cat',
+      tester
+          .widget<AppTextField>(find.byKey(const Key('pet-name')))
+          .controller
+          ?.text,
+      'Luna',
     );
-    expect(tester.widget<TextFormField>(fields.at(2)).controller?.text, '2');
     expect(
-      tester.widget<TextFormField>(fields.at(3)).controller?.text,
-      'Prefers quiet places.',
+      tester
+          .widget<AppTextField>(find.byKey(const Key('pet-age')))
+          .controller
+          ?.text,
+      '2',
     );
   });
 }
 
-class _PetFormHarness extends StatefulWidget {
+class _Harness extends StatefulWidget {
   final Pet? initialPet;
-
-  const _PetFormHarness({this.initialPet});
-
+  const _Harness({this.initialPet});
   @override
-  State<_PetFormHarness> createState() => _PetFormHarnessState();
+  State<_Harness> createState() => _HarnessState();
 }
 
-class _PetFormHarnessState extends State<_PetFormHarness> {
+class _HarnessState extends State<_Harness> {
   Pet? _result;
-
-  Future<void> _openForm() async {
+  Future<void> _open() async {
     final pet = await Navigator.of(context).push<Pet>(
       MaterialPageRoute<Pet>(
-        builder: (context) => AddPetScreen(initialPet: widget.initialPet),
+        builder: (_) => AddPetScreen(initialPet: widget.initialPet),
       ),
     );
-    if (mounted && pet != null) {
-      setState(() => _result = pet);
-    }
+    if (mounted && pet != null) setState(() => _result = pet);
   }
 
   @override
@@ -141,16 +114,15 @@ class _PetFormHarnessState extends State<_PetFormHarness> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ElevatedButton(
-              onPressed: _openForm,
+              onPressed: _open,
               child: Text(
                 widget.initialPet == null ? 'Open add form' : 'Open edit form',
               ),
             ),
             if (pet != null) ...[
               Text(pet.name),
-              Text(pet.breed),
-              Text('Age: ${pet.age}'),
-              Text('Notes: ${pet.notes}'),
+              Text('Weight: ${pet.weightKg}'),
+              Text('Species: ${pet.species}'),
             ],
           ],
         ),

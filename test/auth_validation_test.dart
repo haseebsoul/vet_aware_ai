@@ -4,11 +4,10 @@ import 'package:vet_aware_ai/screens/login_screen.dart';
 import 'package:vet_aware_ai/screens/sign_up_screen.dart';
 
 void main() {
-  testWidgets('Sign in validates required and malformed credentials', (tester) async {
+  testWidgets('Sign in validates required and malformed credentials', (
+    tester,
+  ) async {
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
-
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
 
     final signInButton = find.widgetWithText(ElevatedButton, 'Sign In');
     await tester.ensureVisible(signInButton);
@@ -26,10 +25,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Enter a valid email address.'), findsOneWidget);
-    expect(find.text('Password must be at least 8 characters.'), findsOneWidget);
+    expect(
+      find.text('Password must be at least 8 characters.'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('Sign up validates required fields and matching passwords', (tester) async {
+  testWidgets('Sign up validates required fields and matching passwords', (
+    tester,
+  ) async {
     await tester.pumpWidget(const MaterialApp(home: SignUpScreen()));
 
     final signUpButton = find.widgetWithText(ElevatedButton, 'Sign Up');

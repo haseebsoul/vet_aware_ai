@@ -1,0 +1,764 @@
+import 'package:flutter/material.dart';
+
+import '../data/demo_catalog.dart';
+import '../services/local_store.dart';
+import 'cart_screen.dart';
+
+/// Store over the SAMPLE product catalogue: search, category pills,
+/// species filter, sort, wishlist, add-to-cart. Checkout is sandbox-only
+/// (see cart_screen.dart) and labelled as such.
+class StoreScreen extends StatefulWidget {
+  const StoreScreen({super.key});
+  @override
+  State<StoreScreen> createState() => _StoreScreenState();
+}
+
+enum _Sort { featured, priceLow, priceHigh, rating }
+
+class _StoreScreenState extends State<StoreScreen> {
+  final _search = TextEditingController();
+  String _category = 'All';
+  String _species = 'All';
+  String _query = '';
+  _Sort _sort = _Sort.featured;
+  bool _wishlistOnly = false;
+
+  @override
+  void initState() {
+    super.initState();
+    LocalStore.ensureLoaded();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  List<DemoProduct> get _filtered {
+    final q = _query.trim().toLowerCase();
+    final list = demoStoreProducts.where((p) {
+      if (_category != 'All' && p.category != _category) return false;
+      if (_species != 'All' &&
+          p.species != _species &&
+          p.species != 'All pets') {
+        return false;
+      }
+      if (_wishlistOnly && !LocalStore.wishlist.contains(p.id)) return false;
+      if (q.isEmpty) return true;
+      return p.name.toLowerCase().contains(q) ||
+          p.category.toLowerCase().contains(q) ||
+          p.species.toLowerCase().contains(q);
+    }).toList();
+    switch (_sort) {
+      case _Sort.featured:
+        break;
+      case _Sort.priceLow:
+        list.sort((a, b) => a.pricePkr.compareTo(b.pricePkr));
+      case _Sort.priceHigh:
+        list.sort((a, b) => b.pricePkr.compareTo(a.pricePkr));
+      case _Sort.rating:
+        list.sort((a, b) => b.rating.compareTo(a.rating));
+    }
+    return list;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: BColors.background,
+      appBar: AppBar(
+        backgroundColor: BColors.background,
+        title: const Text('Store'),
+        leading: IconButton(
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => Navigator.maybePop(context),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Order history',
+            icon: const Icon(Icons.receipt_long_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const OrderHistoryScreen(),
+              ),
+            ),
+          ),
+          ValueListenableBuilder<int>(
+            valueListenable: LocalStore.version,
+            builder: (context, _, _) => IconButton(
+              tooltip: 'Cart',
+              icon: Badge(
+                isLabelVisible: LocalStore.cartCount > 0,
+                label: Text('${LocalStore.cartCount}'),
+                backgroundColor: BColors.burgundy,
+                child: const Icon(Icons.shopping_cart_rounded),
+              ),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const CartScreen()),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ValueListenableBuilder<int>(
+          valueListenable: LocalStore.version,
+          builder: (context, _, _) {
+            final products = _filtered;
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Pet store',
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: BColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Food, toys, grooming and care essentials.',
+                    style: TextStyle(color: BColors.muted),
+                  ),
+                  const SizedBox(height: 14),
+                  const SampleBanner(
+                    text:
+                        'Sample catalogue for demonstration — products, '
+                        'prices and stock are demo data, and checkout is '
+                        'a sandbox (no real payment or delivery).',
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: _search,
+                    onChanged: (v) => setState(() => _query = v),
+                    decoration: InputDecoration(
+                      hintText: 'Search products…',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _query.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Clear search',
+                              icon: const Icon(Icons.clear_rounded),
+                              onPressed: () => setState(() {
+                                _search.clear();
+                                _query = '';
+                              }),
+                            ),
+                      filled: true,
+                      fillColor: BColors.surface,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(999),
+                        borderSide: const BorderSide(color: BColors.border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(999),
+                        borderSide: const BorderSide(color: BColors.border),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final c in demoProductCategories)
+                          FilterPill(
+                            label: c,
+                            selected: _category == c,
+                            onTap: () => setState(() => _category = c),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final s in demoSpecies)
+                                FilterPill(
+                                  label: s,
+                                  selected: _species == s,
+                                  onTap: () => setState(() => _species = s),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      FilterChip(
+                        label: const Text('Wishlist'),
+                        avatar: Icon(
+                          _wishlistOnly
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          size: 16,
+                          color: _wishlistOnly
+                              ? Colors.white
+                              : BColors.burgundy,
+                        ),
+                        selected: _wishlistOnly,
+                        selectedColor: BColors.burgundy,
+                        backgroundColor: BColors.chipFill,
+                        labelStyle: TextStyle(
+                          color: _wishlistOnly ? Colors.white : BColors.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        showCheckmark: false,
+                        onSelected: (v) => setState(() => _wishlistOnly = v),
+                      ),
+                      const Spacer(),
+                      DropdownButton<_Sort>(
+                        value: _sort,
+                        underline: const SizedBox.shrink(),
+                        items: const [
+                          DropdownMenuItem(
+                            value: _Sort.featured,
+                            child: Text('Featured'),
+                          ),
+                          DropdownMenuItem(
+                            value: _Sort.priceLow,
+                            child: Text('Price: low to high'),
+                          ),
+                          DropdownMenuItem(
+                            value: _Sort.priceHigh,
+                            child: Text('Price: high to low'),
+                          ),
+                          DropdownMenuItem(
+                            value: _Sort.rating,
+                            child: Text('Top rated'),
+                          ),
+                        ],
+                        onChanged: (v) =>
+                            setState(() => _sort = v ?? _Sort.featured),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${products.length} sample products',
+                    style: const TextStyle(
+                      color: BColors.muted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (products.isEmpty)
+                    EmptyState(
+                      icon: Icons.storefront_rounded,
+                      title: _wishlistOnly
+                          ? 'Wishlist is empty'
+                          : 'No sample products match',
+                      message: _wishlistOnly
+                          ? 'Tap the heart on a product to save it here.'
+                          : 'Try a different search, category or species.',
+                      actionLabel: 'Clear filters',
+                      onAction: () => setState(() {
+                        _category = 'All';
+                        _species = 'All';
+                        _query = '';
+                        _search.clear();
+                        _wishlistOnly = false;
+                      }),
+                    )
+                  else
+                    LayoutBuilder(
+                      builder: (context, c) {
+                        final cols = c.maxWidth >= 900
+                            ? 4
+                            : c.maxWidth >= 600
+                            ? 3
+                            : 2;
+                        return GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: cols,
+                                crossAxisSpacing: 14,
+                                mainAxisSpacing: 14,
+                                mainAxisExtent: 330,
+                              ),
+                          itemCount: products.length,
+                          itemBuilder: (context, i) =>
+                              ProductCard(product: products[i]),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class ProductCard extends StatelessWidget {
+  final DemoProduct product;
+  const ProductCard({super.key, required this.product});
+
+  @override
+  Widget build(BuildContext context) {
+    final wished = LocalStore.wishlist.contains(product.id);
+    return Card(
+      margin: EdgeInsets.zero,
+      color: BColors.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: BColors.border),
+      ),
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ProductDetailScreen(product: product),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.asset(
+                      product.imagePath,
+                      width: double.infinity,
+                      height: 118,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Container(
+                        height: 118,
+                        color: BColors.softAccent,
+                        child: const Icon(
+                          Icons.shopping_bag_rounded,
+                          size: 40,
+                          color: BColors.burgundy,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Positioned(top: 8, left: 8, child: SampleBadge()),
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: Material(
+                      color: Colors.white.withValues(alpha: 0.92),
+                      shape: const CircleBorder(),
+                      child: IconButton(
+                        tooltip: wished
+                            ? 'Remove from wishlist'
+                            : 'Add to wishlist',
+                        icon: Icon(
+                          wished
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          color: BColors.burgundy,
+                          size: 20,
+                        ),
+                        onPressed: () => LocalStore.toggleWishlist(product.id),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  const Icon(Icons.star_rounded, size: 15, color: BColors.star),
+                  const SizedBox(width: 3),
+                  Flexible(
+                    child: Text(
+                      '${product.rating.toStringAsFixed(1)} '
+                      '(${product.reviews})',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: BColors.muted,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      product.category,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: BColors.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text(
+                product.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w800,
+                  color: BColors.ink,
+                ),
+              ),
+              Text(
+                'For ${product.species}',
+                style: const TextStyle(color: BColors.muted, fontSize: 12),
+              ),
+              const Spacer(),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (product.compareAtPkr != null)
+                          Text(
+                            formatPkr(product.compareAtPkr!),
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: BColors.muted,
+                              decoration: TextDecoration.lineThrough,
+                            ),
+                          ),
+                        Text(
+                          formatPkr(product.pricePkr),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: BColors.burgundyDark,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: BColors.burgundy,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: product.inStock
+                        ? () async {
+                            await LocalStore.addToCart(product.id);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Added to cart (sample): ${product.name}',
+                                  ),
+                                  action: SnackBarAction(
+                                    label: 'View cart',
+                                    onPressed: () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => const CartScreen(),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }
+                          }
+                        : null,
+                    child: Text(product.inStock ? 'Add' : 'Sold out'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Product detail with quantity picker, wishlist and add-to-cart / buy-now.
+class ProductDetailScreen extends StatefulWidget {
+  final DemoProduct product;
+  const ProductDetailScreen({super.key, required this.product});
+  @override
+  State<ProductDetailScreen> createState() => _ProductDetailScreenState();
+}
+
+class _ProductDetailScreenState extends State<ProductDetailScreen> {
+  int _qty = 1;
+  DemoProduct get p => widget.product;
+
+  @override
+  void initState() {
+    super.initState();
+    LocalStore.ensureLoaded();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: BColors.background,
+      appBar: AppBar(
+        backgroundColor: BColors.background,
+        title: const Text('Product'),
+        leading: IconButton(
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => Navigator.maybePop(context),
+        ),
+        actions: [
+          ValueListenableBuilder<int>(
+            valueListenable: LocalStore.version,
+            builder: (context, _, _) => IconButton(
+              tooltip: 'Cart',
+              icon: Badge(
+                isLabelVisible: LocalStore.cartCount > 0,
+                label: Text('${LocalStore.cartCount}'),
+                backgroundColor: BColors.burgundy,
+                child: const Icon(Icons.shopping_cart_rounded),
+              ),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const CartScreen()),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ValueListenableBuilder<int>(
+          valueListenable: LocalStore.version,
+          builder: (context, _, _) {
+            final wished = LocalStore.wishlist.contains(p.id);
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(24),
+                        child: Image.asset(
+                          p.imagePath,
+                          width: double.infinity,
+                          height: 300,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            height: 300,
+                            color: BColors.softAccent,
+                            child: const Icon(
+                              Icons.shopping_bag_rounded,
+                              size: 72,
+                              color: BColors.burgundy,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const Positioned(
+                        top: 14,
+                        right: 14,
+                        child: SampleBadge(label: 'SAMPLE PRODUCT'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    p.name,
+                    style: const TextStyle(
+                      fontSize: 25,
+                      fontWeight: FontWeight.w800,
+                      color: BColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.star_rounded,
+                        size: 18,
+                        color: BColors.star,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${p.rating.toStringAsFixed(1)} · ${p.reviews} sample reviews',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: BColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      Chip(label: Text(p.category)),
+                      Chip(label: Text('For ${p.species}')),
+                      Chip(
+                        avatar: Icon(
+                          p.inStock
+                              ? Icons.check_circle_rounded
+                              : Icons.cancel_rounded,
+                          size: 16,
+                          color: p.inStock ? BColors.success : BColors.warning,
+                        ),
+                        label: Text(
+                          p.inStock
+                              ? 'In stock (sample: ${p.stock})'
+                              : 'Out of stock (sample)',
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        formatPkr(p.pricePkr),
+                        style: const TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          color: BColors.burgundyDark,
+                        ),
+                      ),
+                      if (p.compareAtPkr != null) ...[
+                        const SizedBox(width: 10),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text(
+                            formatPkr(p.compareAtPkr!),
+                            style: const TextStyle(
+                              color: BColors.muted,
+                              decoration: TextDecoration.lineThrough,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(p.description, style: const TextStyle(height: 1.45)),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      const Text(
+                        'Quantity',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      const Spacer(),
+                      IconButton.filledTonal(
+                        tooltip: 'Decrease quantity',
+                        onPressed: _qty > 1
+                            ? () => setState(() => _qty--)
+                            : null,
+                        icon: const Icon(Icons.remove_rounded),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Text(
+                          '$_qty',
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      IconButton.filledTonal(
+                        tooltip: 'Increase quantity',
+                        onPressed: p.inStock && _qty < p.stock
+                            ? () => setState(() => _qty++)
+                            : null,
+                        icon: const Icon(Icons.add_rounded),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () => LocalStore.toggleWishlist(p.id),
+                        icon: Icon(
+                          wished
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          color: BColors.burgundy,
+                        ),
+                        label: Text(wished ? 'Wishlisted' : 'Wishlist'),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: BColors.burgundy,
+                            padding: const EdgeInsets.symmetric(vertical: 15),
+                          ),
+                          onPressed: p.inStock
+                              ? () async {
+                                  await LocalStore.addToCart(p.id, qty: _qty);
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'Added $_qty × ${p.name} to cart (sample).',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                }
+                              : null,
+                          icon: const Icon(Icons.add_shopping_cart_rounded),
+                          label: Text(
+                            p.inStock ? 'Add to cart' : 'Out of stock',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed: p.inStock
+                        ? () async {
+                            await LocalStore.addToCart(p.id, qty: _qty);
+                            if (context.mounted) {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const CartScreen(),
+                                ),
+                              );
+                            }
+                          }
+                        : null,
+                    child: const Text('Buy now (sandbox checkout)'),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,290 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../services/notification_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_snack.dart';
+
+/// Bell with unread badge, for app bars.
+class NotificationBellButton extends StatelessWidget {
+  const NotificationBellButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<AppNotification>>(
+      stream: NotificationService.instance.watchNotifications(),
+      builder: (context, snapshot) {
+        final unread = (snapshot.data ?? const []).where((n) => !n.read).length;
+        return IconButton(
+          tooltip: 'Notifications',
+          icon: Badge(
+            isLabelVisible: unread > 0,
+            label: Text('$unread'),
+            backgroundColor: context.accent,
+            child: const Icon(Icons.notifications_rounded),
+          ),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const NotificationsScreen(),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// In-app notification center: message / AI / report events, quiet-hours
+/// settings. No push backend exists yet — the screen says so plainly;
+/// events arrive while the app is in use (Firestore-backed when signed in).
+class NotificationsScreen extends StatefulWidget {
+  const NotificationsScreen({super.key});
+
+  @override
+  State<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends State<NotificationsScreen> {
+  final _service = NotificationService.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_service.ensureLoaded());
+  }
+
+  Future<void> _pickHour({required bool start}) async {
+    final quiet = _service.quietHours.value;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: start ? quiet.startHour : quiet.endHour,
+        minute: 0,
+      ),
+      helpText: start ? 'Quiet hours start' : 'Quiet hours end',
+    );
+    if (picked == null) return;
+    await _service.setQuietHours(
+      QuietHours(
+        enabled: quiet.enabled,
+        startHour: start ? picked.hour : quiet.startHour,
+        endHour: start ? quiet.endHour : picked.hour,
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  IconData _icon(NotificationKind kind) => switch (kind) {
+    NotificationKind.message => Icons.chat_bubble_rounded,
+    NotificationKind.aiReply => Icons.auto_awesome_rounded,
+    NotificationKind.reportShared => Icons.medical_services_rounded,
+    NotificationKind.reportStatus => Icons.description_rounded,
+    _ => Icons.pets_rounded,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppTheme.background,
+      appBar: AppBar(title: const Text('Notifications')),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Card(
+              margin: const EdgeInsets.fromLTRB(
+                AppTheme.screenPadding,
+                12,
+                AppTheme.screenPadding,
+                4,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: ValueListenableBuilder<QuietHours>(
+                  valueListenable: _service.quietHours,
+                  builder: (context, quiet, _) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.bedtime_rounded,
+                            color: context.accentDeep,
+                          ),
+                          const SizedBox(width: 10),
+                          const Expanded(
+                            child: Text(
+                              'Quiet hours',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          Switch(
+                            value: quiet.enabled,
+                            onChanged: (value) async {
+                              await _service.setQuietHours(
+                                QuietHours(
+                                  enabled: value,
+                                  startHour: quiet.startHour,
+                                  endHour: quiet.endHour,
+                                ),
+                              );
+                              if (mounted) setState(() {});
+                            },
+                          ),
+                        ],
+                      ),
+                      Text(
+                        quiet.enabled
+                            ? 'Sounds are silenced ${quiet.label} '
+                                  '(notifications still arrive here). '
+                                  'Per-chat mute is respected too.'
+                            : 'Silence notification sounds on a schedule. '
+                                  'Per-chat mute always applies.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      if (quiet.enabled) ...[
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => _pickHour(start: true),
+                                child: Text(
+                                  'From ${quiet.startHour.toString().padLeft(2, '0')}:00',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => _pickHour(start: false),
+                                child: Text(
+                                  'Until ${quiet.endHour.toString().padLeft(2, '0')}:00',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: StreamBuilder<List<AppNotification>>(
+                stream: _service.watchNotifications(),
+                builder: (context, snapshot) {
+                  final notifications = snapshot.data ?? const [];
+                  if (notifications.isEmpty) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(28),
+                        child: Text(
+                          'No notifications yet. New messages, AI replies '
+                          'and report updates will appear here.\n\n'
+                          'Push notifications are not set up yet — events '
+                          'arrive while you use the app.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    );
+                  }
+                  return Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppTheme.screenPadding,
+                          8,
+                          AppTheme.screenPadding,
+                          0,
+                        ),
+                        child: Row(
+                          children: [
+                            Text(
+                              '${notifications.where((n) => !n.read).length} unread',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const Spacer(),
+                            TextButton(
+                              onPressed: () async {
+                                await _service.markAllRead(notifications);
+                                if (context.mounted) {
+                                  showAppSnack(
+                                    context,
+                                    'All notifications marked read.',
+                                  );
+                                }
+                              },
+                              child: const Text('Mark all read'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: ListView.separated(
+                          padding: const EdgeInsets.all(AppTheme.screenPadding),
+                          itemCount: notifications.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (context, i) {
+                            final notification = notifications[i];
+                            return Card(
+                              child: ListTile(
+                                leading: CircleAvatar(
+                                  backgroundColor: notification.read
+                                      ? AppTheme.chipFill
+                                      : context.accentSoft,
+                                  child: Icon(
+                                    _icon(notification.kind),
+                                    color: notification.read
+                                        ? AppTheme.muted
+                                        : context.accentDeep,
+                                    size: 20,
+                                  ),
+                                ),
+                                title: Text(
+                                  notification.title,
+                                  style: TextStyle(
+                                    fontWeight: notification.read
+                                        ? FontWeight.w600
+                                        : FontWeight.w800,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  '${notification.kind.label} · '
+                                  '${notification.body}',
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                trailing: notification.read
+                                    ? null
+                                    : Container(
+                                        width: 10,
+                                        height: 10,
+                                        decoration: BoxDecoration(
+                                          color: context.accent,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

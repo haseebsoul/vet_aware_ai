@@ -1,11 +1,11 @@
 {
-    "name": "vet_aware_ai",
-    "short_name": "vet_aware_ai",
+    "name": "VetAware AI",
+    "short_name": "VetAware",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F8F5F0",
+    "theme_color": "#781F2A",
+    "description": "VetAware AI \u2014 pet care, health records, doctors, adoption and store.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
