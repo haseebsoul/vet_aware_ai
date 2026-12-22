@@ -122,7 +122,7 @@ void main() {
     'login': () => app(const LoginScreen()),
     'signup': () => app(const SignUpScreen()),
     'home': () => app(
-      HomeScreen(petsStream: Stream.value(pets), displayName: 'Haseeb'),
+      HomeScreen(petsStream: Stream.value(pets), displayName: 'Haseeb', now: DateTime(2026, 12, 21, 19)),
       nav: true,
     ),
     'my_pets': () =>

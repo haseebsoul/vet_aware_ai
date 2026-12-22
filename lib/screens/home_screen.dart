@@ -26,12 +26,15 @@ class HomeScreen extends StatelessWidget {
   final Stream<List<Pet>>? petsStream;
   final String? displayName;
   final PetSaver? saver;
+  /// Injectable clock for deterministic tests/goldens.
+  final DateTime? now;
   const HomeScreen({
     super.key,
     this.onSelectTab,
     this.petsStream,
     this.displayName,
     this.saver,
+    this.now,
   });
 
   Future<void> _toggleFavourite(BuildContext context, Pet pet) async {
@@ -45,7 +48,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = (displayName ?? FirebaseAuthService.firstName).trim();
-    final greeting = Validators.greetingForHour(DateTime.now().hour);
+    final greeting = Validators.greetingForHour((now ?? DateTime.now()).hour);
     return SafeArea(
       child: StreamBuilder<List<Pet>>(
         stream: petsStream ?? PetRepository.instance.watchPets(),
@@ -101,12 +104,12 @@ class HomeScreen extends StatelessWidget {
   Widget _content(BuildContext context, List<Pet> pets) {
     final vaccinated = pets.where((p) => p.isVaccinated).length;
     final favourites = pets.where((p) => p.isFavourite).length;
-    final now = DateTime.now();
+    final now = this.now ?? DateTime.now();
     final dueSoon = pets.where((p) {
       final due = p.nextVaccinationDue;
       return due != null && due.isBefore(now.add(const Duration(days: 30)));
     }).length;
-    final tip = learnArticles[DateTime.now().day % learnArticles.length];
+    final tip = learnArticles[now.day % learnArticles.length];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
