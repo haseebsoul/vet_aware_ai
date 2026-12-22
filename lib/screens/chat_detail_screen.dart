@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:record/record.dart';
 
@@ -12,7 +12,6 @@ import '../services/slice5_store.dart' show VoiceNoteLogic;
 import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_snack.dart';
-import 'call_screen.dart';
 
 /// Real-time 1-1 chat: Firestore messages subcollection, read receipts,
 /// typing flag, unread clearing, small base64 image attachments,
@@ -328,30 +327,6 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           },
         ),
         actions: [
-          IconButton(
-            tooltip: 'Audio call (signaling not configured)',
-            icon: const Icon(Icons.call_rounded),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => CallScreen(
-                  peerName: widget.otherName,
-                  kind: CallKind.audio,
-                ),
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Video call (signaling not configured)',
-            icon: const Icon(Icons.videocam_rounded),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => CallScreen(
-                  peerName: widget.otherName,
-                  kind: CallKind.video,
-                ),
-              ),
-            ),
-          ),
           IconButton(
             tooltip: _muted ? 'Unmute chat' : 'Mute chat',
             icon: Icon(

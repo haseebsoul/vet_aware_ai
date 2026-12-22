@@ -223,24 +223,42 @@ class MessagingRepository {
     final id = conversationIdFor(uid, otherUid.trim());
     final doc = _conversations.doc(id);
     try {
-      final existing = await doc.get();
-      if (!existing.exists) {
-        await doc.set({
-          'participants': [uid, otherUid.trim()]..sort(),
-          'participantNames': {
-            uid: FirebaseAuthService.displayName,
-            otherUid.trim(): otherName.trim().isEmpty
-                ? 'VetAware user'
-                : otherName.trim(),
-          },
-          'lastMessage': '',
-          'lastMessageAt': FieldValue.serverTimestamp(),
-          'lastSenderId': null,
-          'unreadCounts': {uid: 0, otherUid.trim(): 0},
-          'typing': {uid: false, otherUid.trim(): false},
-          'mutedBy': <String>[],
-          'createdAt': FieldValue.serverTimestamp(),
-        });
+      // Participant-only read rules deny GET on a not-yet-created
+      // conversation (403, not "not found"), so permission-denied here
+      // means "absent" — proceed to create; the create rules still
+      // require us to be one of the two participants.
+      bool exists;
+      try {
+        exists = (await doc.get()).exists;
+      } on FirebaseException catch (e) {
+        if (e.code != 'permission-denied') rethrow;
+        exists = false;
+      }
+      if (!exists) {
+        try {
+          await doc.set({
+            'participants': [uid, otherUid.trim()]..sort(),
+            'participantNames': {
+              uid: FirebaseAuthService.displayName,
+              otherUid.trim(): otherName.trim().isEmpty
+                  ? 'VetAware user'
+                  : otherName.trim(),
+            },
+            'lastMessage': '',
+            'lastMessageAt': FieldValue.serverTimestamp(),
+            'lastSenderId': null,
+            'unreadCounts': {uid: 0, otherUid.trim(): 0},
+            'typing': {uid: false, otherUid.trim(): false},
+            'mutedBy': <String>[],
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+        } on FirebaseException catch (e) {
+          // Lost a create race with the other participant: the doc now
+          // exists and we can read it as a participant — that is success.
+          if (e.code != 'permission-denied' || !(await doc.get()).exists) {
+            rethrow;
+          }
+        }
       }
       return id;
     } catch (e) {

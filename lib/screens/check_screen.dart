@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/pet.dart';
 import '../services/health_check_service.dart';
@@ -212,8 +212,7 @@ class _CheckScreenState extends State<CheckScreen> {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                onSelectionChanged: (selection) =>
-                    _selectStep(selection.first),
+                onSelectionChanged: (selection) => _selectStep(selection.first),
               ),
             ),
             const SizedBox(height: 24),
@@ -371,10 +370,7 @@ class _CheckScreenState extends State<CheckScreen> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                PetImage(
-                  pet: pet,
-                  borderRadius: BorderRadius.zero,
-                ),
+                PetImage(pet: pet, borderRadius: BorderRadius.zero),
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -401,9 +397,7 @@ class _CheckScreenState extends State<CheckScreen> {
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      selected
-                          ? Icons.check_rounded
-                          : Icons.circle_outlined,
+                      selected ? Icons.check_rounded : Icons.circle_outlined,
                       size: 17,
                       color: selected ? Colors.white : context.palette.muted,
                     ),
@@ -529,9 +523,7 @@ class _CheckScreenState extends State<CheckScreen> {
                     style: TextStyle(
                       color: selected ? Colors.white : context.palette.ink,
                       fontSize: 14.5,
-                      fontWeight: selected
-                          ? FontWeight.w800
-                          : FontWeight.w600,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                     ),
                   ),
                 ),
@@ -604,14 +596,19 @@ class _CheckScreenState extends State<CheckScreen> {
           decoration: BoxDecoration(
             color: context.palette.dangerSoft,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: context.palette.danger.withValues(alpha: 0.35)),
+            border: Border.all(
+              color: context.palette.danger.withValues(alpha: 0.35),
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded, color: context.palette.danger),
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    color: context.palette.danger,
+                  ),
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -661,9 +658,7 @@ class _CheckScreenState extends State<CheckScreen> {
                 if (i > 0) const SizedBox(height: 8),
                 _checkChip(
                   label: HealthCheckService.symptoms[i],
-                  selected: _symptoms.contains(
-                    HealthCheckService.symptoms[i],
-                  ),
+                  selected: _symptoms.contains(HealthCheckService.symptoms[i]),
                   selectedColor: context.accent,
                   backgroundColor: context.palette.chipFill,
                   sideColor: Colors.transparent,
@@ -698,7 +693,9 @@ class _CheckScreenState extends State<CheckScreen> {
                   vertical: 12,
                 ),
                 labelStyle: TextStyle(
-                  color: _duration == option ? Colors.white : context.palette.ink,
+                  color: _duration == option
+                      ? Colors.white
+                      : context.palette.ink,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
@@ -944,9 +941,7 @@ class _CheckScreenState extends State<CheckScreen> {
           runSpacing: 8,
           children: [
             _summaryPill(
-              _symptoms.isEmpty
-                  ? 'No general symptoms'
-                  : _symptoms.join(', '),
+              _symptoms.isEmpty ? 'No general symptoms' : _symptoms.join(', '),
             ),
             if (_duration != null) _summaryPill(_duration!),
             if (_severity != null) _summaryPill('$_severity severity'),

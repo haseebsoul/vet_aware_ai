@@ -1,62 +1,112 @@
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../design_system/motion.dart' show SkeletonList;
 import '../services/firebase_auth_service.dart';
 import '../services/local_store.dart';
 import '../services/slice5_store.dart';
 import 'slice5_screens.dart';
 
-/// Doctor workspace clinical tools: SOAP notes, digital prescriptions
-/// and lab requests. Records persist on-device and, for a signed-in
-/// doctor, in users/{uid}/slice5Records. In sample/preview mode they
-/// stay local and are labelled as such by the caller/banner here.
-class DoctorClinicalScreen extends StatelessWidget {
-  final bool sampleMode;
-  const DoctorClinicalScreen({super.key, this.sampleMode = false});
+/// Doctor workspace clinical tools: SOAP notes, digital
+/// prescriptions and lab requests. Records persist on-device and in
+/// users/{uid}/slice5Records. Only `role: 'doctor'` accounts can use
+/// these tools; everyone else gets an honest locked screen.
+class DoctorClinicalScreen extends StatefulWidget {
+  final bool? sampleMode;
+  const DoctorClinicalScreen({super.key, this.sampleMode});
+  @override
+  State<DoctorClinicalScreen> createState() => _DoctorClinicalScreenState();
+}
+
+class _DoctorClinicalScreenState extends State<DoctorClinicalScreen> {
+  bool? _sampleMode;
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-    length: 3,
-    child: Scaffold(
-      backgroundColor: BColors.background,
-      appBar: AppBar(
+  void initState() {
+    super.initState();
+    _sampleMode = widget.sampleMode;
+    if (_sampleMode == null) _resolveRole();
+  }
+
+  Future<void> _resolveRole() async {
+    var sample = true;
+    final uid = FirebaseAuthService.uid;
+    if (uid != null) {
+      try {
+        final doc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(uid)
+            .get();
+        sample = doc.data()?['role'] != 'doctor';
+      } catch (_) {
+        sample = true; // never show real records on a failed role check
+      }
+    }
+    if (mounted) setState(() => _sampleMode = sample);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sampleMode = _sampleMode;
+    if (sampleMode == null) {
+      return const Scaffold(
         backgroundColor: BColors.background,
-        title: const Text('Clinical tools'),
-        bottom: const TabBar(
-          tabs: [
-            Tab(icon: Icon(Icons.note_alt_rounded), text: 'SOAP'),
-            Tab(icon: Icon(Icons.receipt_long_rounded), text: 'Prescriptions'),
-            Tab(icon: Icon(Icons.science_rounded), text: 'Lab requests'),
-          ],
+        body: SafeArea(child: SkeletonList(count: 3)),
+      );
+    }
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        backgroundColor: BColors.background,
+        appBar: AppBar(
+          backgroundColor: BColors.background,
+          title: const Text('Clinical tools'),
+          bottom: const TabBar(
+            tabs: [
+              Tab(icon: Icon(Icons.note_alt_rounded), text: 'SOAP'),
+              Tab(
+                icon: Icon(Icons.receipt_long_rounded),
+                text: 'Prescriptions',
+              ),
+              Tab(icon: Icon(Icons.science_rounded), text: 'Lab requests'),
+            ],
+          ),
         ),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            if (sampleMode)
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 10, 20, 0),
-                child: SampleBanner(
-                  text:
-                      'SAMPLE MODE — clinical records you create here '
-                      'are saved on this device only and are not real '
-                      'patient records.',
+        body: SafeArea(
+          child: Column(
+            children: [
+              if (sampleMode)
+                const Expanded(
+                  child: EmptyState(
+                    icon: Icons.medical_information_outlined,
+                    title: 'Doctor account required',
+                    message:
+                        'Clinical tools are for registered doctors. '
+                        'Sign in with a doctor account to write SOAP '
+                        'notes, prescriptions and lab requests for '
+                        'your patients.',
+                  ),
+                )
+              else
+                Expanded(
+                  child: TabBarView(
+                    children: [
+                      _SoapTab(sampleMode: sampleMode),
+                      _PrescriptionTab(sampleMode: sampleMode),
+                      _LabTab(sampleMode: sampleMode),
+                    ],
+                  ),
                 ),
-              ),
-            const Expanded(
-              child: TabBarView(
-                children: [_SoapTab(), _PrescriptionTab(), _LabTab()],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Embeddable version for the doctor dashboard Clinical tab.
@@ -165,7 +215,10 @@ class _SoapTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) => S5Loader(
     builder: (context) {
-      final notes = Slice5Store.ofKind(Slice5Kind.soapNote);
+      final notes = Slice5Store.visibleOfKind(
+        Slice5Kind.soapNote,
+        sampleMode: sampleMode,
+      );
       return Stack(
         children: [
           ListView(
@@ -197,7 +250,8 @@ class _SoapTab extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            if (n['sample'] == true) const SampleBadge(),
+                            if (n['sample'] == true)
+                              const StatusBadge(label: 'ON THIS DEVICE'),
                             const SizedBox(width: 6),
                             Chip(
                               visualDensity: VisualDensity.compact,
@@ -370,7 +424,10 @@ class _PrescriptionTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) => S5Loader(
     builder: (context) {
-      final rxs = Slice5Store.ofKind(Slice5Kind.prescription);
+      final rxs = Slice5Store.visibleOfKind(
+        Slice5Kind.prescription,
+        sampleMode: sampleMode,
+      );
       return Stack(
         children: [
           ListView(
@@ -402,7 +459,8 @@ class _PrescriptionTab extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            if (rx['sample'] == true) const SampleBadge(),
+                            if (rx['sample'] == true)
+                              const StatusBadge(label: 'ON THIS DEVICE'),
                             const SizedBox(width: 6),
                             s5SyncChip(rx),
                           ],
@@ -551,7 +609,10 @@ class _LabTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) => S5Loader(
     builder: (context) {
-      final labs = Slice5Store.ofKind(Slice5Kind.labRequest);
+      final labs = Slice5Store.visibleOfKind(
+        Slice5Kind.labRequest,
+        sampleMode: sampleMode,
+      );
       return Stack(
         children: [
           ListView(
@@ -583,9 +644,10 @@ class _LabTab extends StatelessWidget {
                               ),
                             ),
                             if (lab['priority'] == 'urgent')
-                              const SampleBadge(label: 'URGENT'),
+                              const StatusBadge(label: 'URGENT'),
                             const SizedBox(width: 6),
-                            if (lab['sample'] == true) const SampleBadge(),
+                            if (lab['sample'] == true)
+                              const StatusBadge(label: 'ON THIS DEVICE'),
                             const SizedBox(width: 6),
                             s5SyncChip(lab),
                           ],
@@ -732,7 +794,10 @@ class _CredentialUploadCardState extends State<CredentialUploadCard> {
   @override
   Widget build(BuildContext context) => S5Loader(
     builder: (context) {
-      final creds = Slice5Store.ofKind(Slice5Kind.credential);
+      final creds = Slice5Store.visibleOfKind(
+        Slice5Kind.credential,
+        sampleMode: widget.sampleMode,
+      );
       return s5Card(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -750,8 +815,9 @@ class _CredentialUploadCardState extends State<CredentialUploadCard> {
             const SizedBox(height: 8),
             Text(
               widget.sampleMode
-                  ? 'Sample mode: uploads stay on this device and '
-                        'are not sent for verification.'
+                  ? 'Uploads stay on this device and are not sent '
+                        'for verification until you use a doctor '
+                        'account.'
                   : 'Upload your degree/licence image. An admin '
                         'reviews it before your profile shows as '
                         'verified — uploading alone never verifies you.',

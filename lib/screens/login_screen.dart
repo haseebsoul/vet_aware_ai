@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../services/app_preferences.dart';
 import '../services/firebase_auth_service.dart';
@@ -68,9 +68,7 @@ class _LoginScreenState extends State<LoginScreen> {
         );
         await AppPreferences.loadForUser(FirebaseAuthService.uid ?? 'guest');
       }
-      await AppPreferences.setRememberedEmail(
-        _rememberMe ? _email.text : null,
-      );
+      await AppPreferences.setRememberedEmail(_rememberMe ? _email.text : null);
       if (!mounted) return;
       Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
     } catch (e) {
@@ -212,9 +210,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 decoration: BoxDecoration(
                   color: context.palette.background,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(32),
-                  ),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
                 ),
                 padding: const EdgeInsets.fromLTRB(
                   AppTheme.screenPadding,
@@ -300,14 +296,14 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const Spacer(),
                           TextButton(
-                          onPressed: _loading ? null : _forgotPassword,
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size(0, 44),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 6,
+                            onPressed: _loading ? null : _forgotPassword,
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, 44),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 6,
+                              ),
                             ),
-                          ),
                             child: const Text('Forgot password?'),
                           ),
                         ],
@@ -480,7 +476,9 @@ class _ErrorBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.palette.dangerSoft,
         borderRadius: BorderRadius.circular(AppTheme.radiusPhoto),
-        border: Border.all(color: context.palette.danger.withValues(alpha: 0.35)),
+        border: Border.all(
+          color: context.palette.danger.withValues(alpha: 0.35),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,14 +1,24 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../data/doctors.dart';
 import '../data/doctor_directory.dart';
+import '../data/registered_doctor.dart';
+import '../design_system/motion.dart';
+import '../services/doctor_repository.dart';
+import '../services/firebase_auth_service.dart';
 import '../services/local_store.dart';
 import '../theme/app_theme.dart';
 import 'booking_screen.dart';
-import '../design_system/motion.dart';
 
-/// Doctors / vets browsing — sample profiles, clearly labelled.
-/// Ivory/burgundy listing style matching the rest of the app.
+/// Doctors & vets.
+///
+/// Two honest sections:
+/// 1. Registered on VetAware — real accounts from Firestore
+///    `doctors/{uid}`; only these doctors can be booked in-app.
+///    Honest empty state when none have registered yet.
+/// 2. Public directory — 24 sourced, unclaimed profiles transcribed
+///    from public clinic pages (docs/DOCTOR_DIRECTORY_SOURCES.md).
+///    They are not VetAware members, so there is no booking/chat
+///    button for them; the source link is shown instead.
 class DoctorsScreen extends StatefulWidget {
   const DoctorsScreen({super.key});
 
@@ -19,26 +29,10 @@ class DoctorsScreen extends StatefulWidget {
 class _DoctorsScreenState extends State<DoctorsScreen> {
   final _search = TextEditingController();
   String _query = '';
-  String _specialization = 'All';
 
-  List<String> get _specializations => [
-    'All',
-    ...{for (final d in sampleDoctors) d.specialization},
-  ];
-
-  List<Doctor> get _filtered {
-    final q = _query.trim().toLowerCase();
-    return sampleDoctors.where((d) {
-      if (_specialization != 'All' && d.specialization != _specialization) {
-        return false;
-      }
-      if (q.isEmpty) return true;
-      return d.name.toLowerCase().contains(q) ||
-          d.specialization.toLowerCase().contains(q) ||
-          d.clinic.toLowerCase().contains(q) ||
-          d.qualification.toLowerCase().contains(q);
-    }).toList()..sort((a, b) => b.rating.compareTo(a.rating));
-  }
+  bool _matches(String haystack) =>
+      _query.trim().isEmpty ||
+      haystack.toLowerCase().contains(_query.trim().toLowerCase());
 
   @override
   void dispose() {
@@ -48,7 +42,14 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final doctors = _filtered;
+    final directory = doctorDirectory
+        .where(
+          (d) => _matches(
+            '${d.name} ${d.clinic} ${d.city} ${d.qualification ?? ''} '
+            '${d.specialization ?? ''}',
+          ),
+        )
+        .toList();
     return Scaffold(
       appBar: AppBar(
         title: const Text('Doctors & Vets'),
@@ -79,73 +80,16 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Browse vet profiles and specialisations.',
+                'Book a doctor registered on VetAware, or browse the '
+                'public directory of clinics near you.',
                 style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 18),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: context.palette.warningSoft,
-                  borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-                  border: Border.all(
-                    color: context.palette.warning.withValues(alpha: 0.4),
-                  ),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.info_outline_rounded,
-                      color: context.palette.warning,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: context.accent,
-                              borderRadius: BorderRadius.circular(
-                                AppTheme.radiusPill,
-                              ),
-                            ),
-                            child: const Text(
-                              'SAMPLE',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Sample doctor profiles for demonstration. '
-                            'Verify a vet\'s credentials before booking.',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: context.palette.ink,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
               ),
               const SizedBox(height: 18),
               TextField(
                 controller: _search,
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
-                  hintText: 'Search name, specialisation, clinic…',
+                  hintText: 'Search name, specialisation, clinic, city…',
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: _query.isEmpty
                       ? null
@@ -169,85 +113,105 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final spec in _specializations)
-                      FilterPill(
-                        label: spec,
-                        selected: _specialization == spec,
-                        onTap: () => setState(() => _specialization = spec),
-                      ),
-                  ],
-                ),
+              const SizedBox(height: 24),
+              Text(
+                'Registered on VetAware',
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-              const SizedBox(height: 14),
-              if (doctors.isEmpty)
+              const SizedBox(height: 6),
+              const Text(
+                'Doctors with a VetAware account. Booking requests go '
+                'straight to them.',
+                style: TextStyle(color: BColors.muted),
+              ),
+              const SizedBox(height: 12),
+              StreamBuilder<List<RegisteredDoctor>>(
+                stream: DoctorRepository.watchRegistered(),
+                builder: (context, snap) {
+                  if (snap.connectionState == ConnectionState.waiting &&
+                      !snap.hasData) {
+                    return const SkeletonList(count: 2);
+                  }
+                  final registered = (snap.data ?? const <RegisteredDoctor>[])
+                      .where(
+                        (d) => _matches(
+                          '${d.name} ${d.specialization} ${d.clinic} '
+                          '${d.city} ${d.qualification}',
+                        ),
+                      )
+                      .toList();
+                  if (registered.isEmpty) {
+                    return EmptyState(
+                      icon: Icons.medical_services_outlined,
+                      title: FirebaseAuthService.isSignedIn
+                          ? 'No registered doctors yet'
+                          : 'Sign in to see registered doctors',
+                      message: FirebaseAuthService.isSignedIn
+                          ? 'No doctor has registered on VetAware yet, so '
+                                'in-app booking is not available. You can '
+                                'still browse the public directory below '
+                                'and contact a clinic directly.'
+                          : 'Registered doctors and in-app booking are '
+                                'available after sign-in. The public '
+                                'directory below is open to everyone.',
+                    );
+                  }
+                  return LayoutBuilder(
+                    builder: (context, c) {
+                      final cols = c.maxWidth >= 900
+                          ? 4
+                          : c.maxWidth >= 600
+                          ? 3
+                          : 2;
+                      return GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: cols,
+                          crossAxisSpacing: 14,
+                          mainAxisSpacing: 14,
+                          mainAxisExtent: 300,
+                        ),
+                        itemCount: registered.length,
+                        itemBuilder: (context, i) => ScrollReveal(
+                          index: i,
+                          child: DoctorCard(doctor: registered[i]),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+              const SizedBox(height: 28),
+              Text(
+                'Public vet directory (${doctorDirectory.length})',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Real professionals from public clinic pages, checked '
+                '2026-12-21. Public directory profile — not yet on '
+                'VetAware, so booking and chat open once they join and '
+                'verify. Contact the clinic directly meanwhile.',
+                style: TextStyle(color: BColors.muted),
+              ),
+              const SizedBox(height: 12),
+              if (directory.isEmpty)
                 EmptyState(
-                  icon: Icons.medical_services_outlined,
-                  title: 'No sample doctors match',
-                  message: 'Try a different search or specialisation.',
-                  actionLabel: 'Clear filters',
+                  icon: Icons.search_off_rounded,
+                  title: 'No directory doctors match',
+                  message: 'Try a different search.',
+                  actionLabel: 'Clear search',
                   onAction: () => setState(() {
                     _query = '';
                     _search.clear();
-                    _specialization = 'All';
                   }),
                 )
               else
-                LayoutBuilder(
-                  builder: (context, c) {
-                    final cols = c.maxWidth >= 900
-                        ? 4
-                        : c.maxWidth >= 600
-                        ? 3
-                        : 2;
-                    return GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: cols,
-                        crossAxisSpacing: 14,
-                        mainAxisSpacing: 14,
-                        mainAxisExtent: 326,
-                      ),
-                      itemCount: doctors.length,
-                      itemBuilder: (context, i) => ScrollReveal(
-                        index: i,
-                        child: DoctorCard(doctor: doctors[i]),
-                      ),
-                    );
-                  },
-                ),
-              const SizedBox(height: 28),
-              Text('Public vet directory (${doctorDirectory.length})',
-                  style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 6),
-              const Text('Real professionals from public clinic pages, checked 2026-12-21. '
-                  'Unclaimed profiles — not VetAware members; booking/chat unavailable until they join and verify.'),
-              const SizedBox(height: 12),
-              for (final d in doctorDirectory.where((d) =>
-                  _query.isEmpty ||
-                  '${d.name} ${d.clinic} ${d.city} ${d.qualification ?? ''}'
-                      .toLowerCase()
-                      .contains(_query.toLowerCase())))
-                Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: ListTile(
-                    leading: CircleAvatar(child: Text(d.initials)),
-                    title: Text(d.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text([
-                      if (d.qualification != null) d.qualification!,
-                      if (d.specialization != null) d.specialization!,
-                      '${d.clinic} · ${d.city}',
-                      d.status,
-                      'Source: ${d.sourceUrl}',
-                    ].join('\n')),
-                    isThreeLine: true,
-                  ),
-                ),
+                for (final d in directory) ...[
+                  DirectoryDoctorCard(doctor: d),
+                  const SizedBox(height: 10),
+                ],
             ],
           ),
         ),
@@ -256,8 +220,9 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
   }
 }
 
+/// Card for a registered VetAware doctor (bookable).
 class DoctorCard extends StatelessWidget {
-  final Doctor doctor;
+  final RegisteredDoctor doctor;
   const DoctorCard({super.key, required this.doctor});
 
   @override
@@ -273,151 +238,74 @@ class DoctorCard extends StatelessWidget {
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Stack(
-                  children: [
-                    VetHero(
-                      tag: VetHero.doctorTag(doctor.id),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(
-                          AppTheme.radiusPhoto,
-                        ),
-                        child: Image.asset(
-                          doctor.imagePath,
-                          width: double.infinity,
-                          height: 116,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Container(
-                            height: 116,
-                            color: context.accentSoft,
-                            child: const Icon(Icons.person_rounded, size: 44),
-                          ),
-                        ),
-                      ),
+                CircleAvatar(
+                  radius: 30,
+                  backgroundColor: context.accentSoft,
+                  child: Text(
+                    doctor.initials,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: context.accentDeep,
                     ),
-                    Positioned(
-                      left: 8,
-                      bottom: 8,
-                      right: 8,
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.92),
-                            borderRadius: BorderRadius.circular(
-                              AppTheme.radiusPill,
-                            ),
-                          ),
-                          child: Text(
-                            doctor.specialization,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              color: context.palette.ink,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: context.accent,
-                          borderRadius: BorderRadius.circular(
-                            AppTheme.radiusPill,
-                          ),
-                        ),
-                        child: const Text(
-                          'SAMPLE',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.7,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.star_rounded,
-                      size: 15,
-                      color: context.palette.star,
-                    ),
-                    const SizedBox(width: 3),
-                    Text(
-                      '${doctor.rating} (${doctor.reviews})',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: context.palette.muted,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 12),
+                StatusBadge(label: doctor.verified ? 'VERIFIED' : 'REGISTERED'),
+                const SizedBox(height: 8),
                 Text(
                   doctor.name,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 15.5,
+                    fontSize: 16,
                     fontWeight: FontWeight.w800,
                     color: context.palette.ink,
                   ),
                 ),
-                Text(
-                  '${doctor.qualification} · ${doctor.experienceYears} yrs exp',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.local_hospital_rounded,
-                      size: 14,
-                      color: context.palette.muted,
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        doctor.clinic,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                Text(
-                  doctor.fee,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: context.accentDeep,
+                if (doctor.specialization.isNotEmpty)
+                  Text(
+                    doctor.specialization,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium,
                   ),
-                ),
+                if (doctor.clinic.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.local_hospital_rounded,
+                        size: 14,
+                        color: context.palette.muted,
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          doctor.city.isEmpty
+                              ? doctor.clinic
+                              : '${doctor.clinic} · ${doctor.city}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                const Spacer(),
+                if (doctor.fee.isNotEmpty)
+                  Text(
+                    doctor.fee,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: context.accentDeep,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -427,12 +315,29 @@ class DoctorCard extends StatelessWidget {
   }
 }
 
+/// Detail for a registered doctor, with the booking entry point.
 class DoctorDetailScreen extends StatelessWidget {
-  final Doctor doctor;
+  final RegisteredDoctor doctor;
   const DoctorDetailScreen({super.key, required this.doctor});
 
   @override
   Widget build(BuildContext context) {
+    final lines = <(IconData, String)>[
+      if (doctor.qualification.isNotEmpty)
+        (Icons.school_rounded, doctor.qualification),
+      if (doctor.specialization.isNotEmpty)
+        (Icons.medical_services_rounded, doctor.specialization),
+      if (doctor.clinic.isNotEmpty)
+        (
+          Icons.local_hospital_rounded,
+          doctor.city.isEmpty
+              ? doctor.clinic
+              : '${doctor.clinic} · ${doctor.city}',
+        ),
+      if (doctor.availability.isNotEmpty)
+        (Icons.schedule_rounded, doctor.availability),
+      if (doctor.fee.isNotEmpty) (Icons.payments_rounded, doctor.fee),
+    ];
     return Scaffold(
       appBar: AppBar(
         title: const Text('Doctor Profile'),
@@ -448,173 +353,50 @@ class DoctorDetailScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Stack(
-                children: [
-                  VetHero(
-                    tag: VetHero.doctorTag(doctor.id),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-                      child: Image.asset(
-                        doctor.imagePath,
-                        width: double.infinity,
-                        height: 320,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
-                          height: 320,
-                          color: context.accentSoft,
-                          child: const Icon(Icons.person_rounded, size: 64),
-                        ),
-                      ),
-                    ),
+              CircleAvatar(
+                radius: 44,
+                backgroundColor: context.accentSoft,
+                child: Text(
+                  doctor.initials,
+                  style: TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    color: context.accentDeep,
                   ),
-                  Positioned(
-                    top: 14,
-                    right: 14,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.accent,
-                        borderRadius: BorderRadius.circular(
-                          AppTheme.radiusPill,
-                        ),
-                      ),
-                      child: const Text(
-                        'SAMPLE',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 14,
-                    bottom: 14,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.92),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        doctor.specialization,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: context.palette.ink,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Text(
-                doctor.name,
-                style: Theme.of(context).textTheme.headlineLarge,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                doctor.qualification,
-                style: Theme.of(context).textTheme.bodyLarge
-                    ?.copyWith(color: context.palette.muted),
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _InfoPill(
-                    icon: Icons.star_rounded,
-                    text: '${doctor.rating} · ${doctor.reviews} reviews',
-                  ),
-                  _InfoPill(
-                    icon: Icons.work_rounded,
-                    text: '${doctor.experienceYears} years experience',
-                  ),
-                  _InfoPill(
-                    icon: Icons.local_hospital_rounded,
-                    text: doctor.clinic,
-                  ),
-                  _InfoPill(
-                    icon: Icons.schedule_rounded,
-                    text: doctor.availability,
-                  ),
-                  _InfoPill(icon: Icons.payments_rounded, text: doctor.fee),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Text('About', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 8),
-              Text(doctor.about, style: Theme.of(context).textTheme.bodyLarge),
-              const SizedBox(height: 20),
-              Text(
-                'Qualifications & clinic',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                decoration: BoxDecoration(
-                  color: context.palette.surface,
-                  borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-                  border: Border.all(color: context.palette.border),
-                  boxShadow: AppTheme.cardShadow,
-                ),
-                child: Column(
-                  children: [
-                    for (final line in [
-                      doctor.qualification,
-                      doctor.specialization,
-                      '${doctor.experienceYears} years experience',
-                      '${doctor.clinic} · ${doctor.availability}',
-                    ])
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
-                                color: context.accent,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.check_rounded,
-                                color: Colors.white,
-                                size: 14,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                line,
-                                style: Theme.of(context).textTheme.bodyLarge,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
                 ),
               ),
               const SizedBox(height: 16),
               Text(
-                'Sample profile for demonstration. Booking saves a demo '
-                'appointment request — no real clinic is contacted.',
-                style: TextStyle(
-                  color: context.palette.muted,
-                  fontWeight: FontWeight.w600,
-                ),
+                doctor.name,
+                style: Theme.of(context).textTheme.headlineLarge,
               ),
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: StatusBadge(label: doctor.statusLabel.toUpperCase()),
+              ),
+              const SizedBox(height: 18),
+              for (final line in lines)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(line.$1, size: 18, color: context.accentDeep),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(line.$2)),
+                    ],
+                  ),
+                ),
+              if (doctor.about.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text('About', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 8),
+                Text(
+                  doctor.about,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ],
               const SizedBox(height: 22),
               PressScale(
                 child: FilledButton.icon(
@@ -642,37 +424,106 @@ class DoctorDetailScreen extends StatelessWidget {
   }
 }
 
-class _InfoPill extends StatelessWidget {
-  final IconData icon;
-  final String text;
-  const _InfoPill({required this.icon, required this.text});
+/// Card for an unclaimed public-directory profile. No booking action:
+/// the doctor has no VetAware account yet.
+class DirectoryDoctorCard extends StatelessWidget {
+  final DirectoryDoctor doctor;
+  const DirectoryDoctorCard({super.key, required this.doctor});
+
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-    decoration: BoxDecoration(
-      color: context.palette.chipFill,
-      borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-      border: Border.all(color: context.palette.border),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          icon,
-          size: 16,
-          color: icon == Icons.star_rounded
-              ? context.palette.star
-              : context.accentDeep,
+  Widget build(BuildContext context) {
+    final d = doctor;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        leading: CircleAvatar(child: Text(d.initials)),
+        title: Text(
+          d.name,
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
-        const SizedBox(width: 7),
-        Text(
-          text,
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: context.palette.ink,
+        subtitle: Text(
+          [
+            if (d.qualification != null) d.qualification!,
+            if (d.specialization != null) d.specialization!,
+            '${d.clinic} · ${d.city}',
+            'Public directory profile — not yet on VetAware',
+          ].join('\n'),
+        ),
+        isThreeLine: true,
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => Navigator.of(context).push(
+          VetPageRoute<void>(
+            builder: (_) => DirectoryDoctorDetailScreen(doctor: d),
           ),
         ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
+}
+
+class DirectoryDoctorDetailScreen extends StatelessWidget {
+  final DirectoryDoctor doctor;
+  const DirectoryDoctorDetailScreen({super.key, required this.doctor});
+
+  @override
+  Widget build(BuildContext context) {
+    final d = doctor;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Directory Profile'),
+        leading: IconButton(
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => Navigator.maybePop(context),
+        ),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              CircleAvatar(radius: 44, child: Text(d.initials)),
+              const SizedBox(height: 16),
+              Text(d.name, style: Theme.of(context).textTheme.headlineLarge),
+              const SizedBox(height: 6),
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: StatusBadge(
+                  label: 'PUBLIC DIRECTORY — NOT YET ON VETAWARE',
+                ),
+              ),
+              const SizedBox(height: 18),
+              if (d.qualification != null) Text(d.qualification!),
+              if (d.specialization != null) ...[
+                const SizedBox(height: 8),
+                Text(d.specialization!),
+              ],
+              const SizedBox(height: 8),
+              Text('${d.clinic} · ${d.city}'),
+              const SizedBox(height: 16),
+              const StatusBanner(
+                text:
+                    'This profile comes from a public clinic page and '
+                    'has not been claimed on VetAware yet, so in-app '
+                    'booking and chat are not available. Please contact '
+                    'the clinic directly, and verify current affiliation '
+                    'before visiting.',
+              ),
+              const SizedBox(height: 16),
+              SelectableText(
+                'Source (checked ${d.dateChecked}): ${d.sourceUrl}',
+                style: const TextStyle(color: BColors.muted, fontSize: 12.5),
+              ),
+              const SizedBox(height: 22),
+              OutlinedButton(
+                onPressed: () => Navigator.maybePop(context),
+                child: const Text('Back to doctors'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -1,13 +1,16 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/demo_catalog.dart';
+import '../services/catalog_repository.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/local_store.dart';
 import '../services/pet_repository.dart';
 import '../design_system/motion.dart';
 
-/// Discover — personalised adoption feed over the SAMPLE catalogue.
+/// Discover — personalised adoption listings (Firestore
+/// `adoptionListings` when seeded, otherwise the bundled catalog;
+/// availability is confirmed after an inquiry).
 ///
 /// Personalisation: favourites first, then species matching the signed-in
 /// user's own pets (or their favourited species when signed out).
@@ -32,6 +35,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   int _seed = 1;
   Set<String> _preferredSpecies = {};
   bool _loadingPrefs = true;
+  List<DemoPet> _listings = demoAdoptionPets;
 
   @override
   void initState() {
@@ -42,6 +46,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
   Future<void> _init() async {
     await LocalStore.ensureLoaded();
+    _listings = await CatalogRepository.loadAdoptionListings();
     // Personalise from the user's own pets when signed in.
     if (FirebaseAuthService.isSignedIn) {
       try {
@@ -52,8 +57,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       }
     }
     if (_preferredSpecies.isEmpty) {
+      final byId = {for (final p in _listings) p.id: p};
       _preferredSpecies = LocalStore.discoverFavourites
-          .map(demoPetById)
+          .map((id) => byId[id])
           .whereType<DemoPet>()
           .map((p) => p.species)
           .toSet();
@@ -81,7 +87,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
   List<DemoPet> get _filtered {
     final q = _query.trim().toLowerCase();
-    final base = demoAdoptionPets.where((p) {
+    final base = _listings.where((p) {
       if (_species != 'All' && p.species != _species) return false;
       if (_favouritesOnly && !LocalStore.discoverFavourites.contains(p.id)) {
         return false;
@@ -102,6 +108,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   }
 
   Future<void> _refresh() async {
+    _listings = await CatalogRepository.loadAdoptionListings();
+    if (!mounted) return;
     setState(() {
       _seed++;
       _visible = DiscoverScreen.pageSize;
@@ -214,11 +222,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           ],
                         ),
                         const SizedBox(height: 14),
-                        const SampleBanner(
+                        const StatusBanner(
                           text:
-                              'Sample adoption listings for demonstration — '
-                              'these are not real animals. Inquiries are '
-                              'saved as demo records only.',
+                              'Adoption listings catalog. Send an '
+                              'inquiry and availability will be '
+                              'confirmed with you before any adoption.',
                         ),
                         const SizedBox(height: 14),
                         TextField(
@@ -285,7 +293,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                               ),
                             ),
                             Text(
-                              ' sample pets'
+                              ' listings'
                               '${_loadingPrefs ? ' · personalising…' : ''}',
                               style: const TextStyle(
                                 color: BColors.muted,
@@ -304,7 +312,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         icon: Icons.pets_rounded,
                         title: _favouritesOnly
                             ? 'No favourites yet'
-                            : 'No sample pets match',
+                            : 'No listings match',
                         message: _favouritesOnly
                             ? 'Tap the heart on a pet to save it here.'
                             : 'Try a different search or species.',
@@ -365,7 +373,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           : all.isEmpty
                           ? const SizedBox.shrink()
                           : const Text(
-                              'You have seen all matching sample pets.',
+                              'You have seen all matching listings.',
                               textAlign: TextAlign.center,
                               style: TextStyle(color: BColors.muted),
                             ),
@@ -409,7 +417,7 @@ class _PetCard extends StatelessWidget {
                 Stack(
                   children: [
                     VetHero(
-                      tag: VetHero.petTag('demo-${pet.id}'),
+                      tag: VetHero.petTag('listing-${pet.id}'),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(14),
                         child: Image.asset(
@@ -429,7 +437,6 @@ class _PetCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const Positioned(top: 8, left: 8, child: SampleBadge()),
                     Positioned(
                       top: 4,
                       right: 4,
@@ -522,9 +529,9 @@ class _PetCard extends StatelessWidget {
   }
 }
 
-/// Adoption detail for one sample pet, with an honest inquiry action:
-/// it records a demo inquiry (Firestore when signed in, otherwise local)
-/// and clearly states no real shelter will be contacted.
+/// Adoption detail with a persistent inquiry action: signed-in
+/// inquiries are saved to Firestore (`users/{uid}/adoptionInquiries`
+/// and `adoptionApplications`); guests keep an on-device record.
 class AdoptionDetailScreen extends StatefulWidget {
   final DemoPet pet;
   const AdoptionDetailScreen({super.key, required this.pet});
@@ -554,8 +561,20 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
               'petId': pet.id,
               'petName': pet.name,
               'species': pet.species,
-              'isSample': true,
-              'status': 'demo-inquiry',
+              'isSample': pet.isSample,
+              'status': 'submitted',
+              'createdAt': FieldValue.serverTimestamp(),
+            });
+        await FirebaseFirestore.instance
+            .collection('adoptionApplications')
+            .doc('$uid-${pet.id}')
+            .set({
+              'applicantUid': uid,
+              'listingId': pet.id,
+              'petName': pet.name,
+              'species': pet.species,
+              'status': 'submitted',
+              'message': 'Adoption inquiry for ${pet.name} (${pet.breed})',
               'createdAt': FieldValue.serverTimestamp(),
             });
         where = 'to your account';
@@ -569,8 +588,8 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          'Demo inquiry saved $where. ${pet.name} is a sample listing, '
-          'so no shelter has been contacted.',
+          'Inquiry saved $where. Availability for ${pet.name} will '
+          'be confirmed with you next.',
         ),
       ),
     );
@@ -618,7 +637,7 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
                   Stack(
                     children: [
                       VetHero(
-                        tag: VetHero.petTag('demo-${pet.id}'),
+                        tag: VetHero.petTag('listing-${pet.id}'),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(24),
                           child: Image.asset(
@@ -637,11 +656,6 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
                             ),
                           ),
                         ),
-                      ),
-                      const Positioned(
-                        top: 14,
-                        right: 14,
-                        child: SampleBadge(label: 'SAMPLE LISTING'),
                       ),
                     ],
                   ),
@@ -677,9 +691,7 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
                               : BColors.warning,
                         ),
                         label: Text(
-                          pet.vaccinated
-                              ? 'Vaccinated (sample record)'
-                              : 'Vaccination unknown',
+                          pet.vaccinated ? 'Vaccinated' : 'Vaccination unknown',
                         ),
                       ),
                       Chip(
@@ -712,22 +724,24 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
                       ),
                       child: Column(
                         children: [
-                          _row('Listed by', pet.shelter),
-                          _row('City', pet.city),
                           _row(
-                            'Sample adoption fee',
-                            formatPkr(pet.adoptionFeePkr),
+                            'Listed by',
+                            pet.fromFirestore && pet.shelter.isNotEmpty
+                                ? pet.shelter
+                                : 'VetAware catalog listing',
                           ),
+                          _row('City', pet.city),
+                          _row('Adoption fee', formatPkr(pet.adoptionFeePkr)),
                         ],
                       ),
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const SampleBanner(
+                  const StatusBanner(
                     text:
-                        'This is a sample listing. Sending an inquiry '
-                        'only saves a demo record — no real shelter or '
-                        'animal is involved.',
+                        'Catalog listing — availability is confirmed '
+                        'after your inquiry, before any adoption fee '
+                        'is paid.',
                   ),
                   const SizedBox(height: 20),
                   PressScale(
@@ -749,16 +763,16 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
                         _busy
                             ? 'Saving inquiry…'
                             : inquired
-                            ? 'Demo inquiry saved'
-                            : 'Send adoption inquiry (demo)',
+                            ? 'Inquiry saved'
+                            : 'Send adoption inquiry',
                       ),
                     ),
                   ),
                   if (inquired) ...[
                     const SizedBox(height: 10),
                     const Text(
-                      'Saved as a demo record. No shelter has been '
-                      'contacted because this pet is sample data.',
+                      'Your inquiry is saved. Availability will be '
+                      'confirmed with you next.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: BColors.muted),
                     ),

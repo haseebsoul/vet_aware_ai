@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../services/app_preferences.dart';
 import '../services/sound_service.dart';
@@ -39,33 +39,35 @@ class SoundSettingsScreen extends StatelessWidget {
             const SizedBox(height: 10),
             ValueListenableBuilder<SoundProfile>(
               valueListenable: AppPreferences.soundProfile,
-              builder: (context, current, _) => Column(
-                children: [
-                  for (final profile in SoundProfile.values)
-                    Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: RadioListTile<SoundProfile>(
-                        value: profile,
-                        groupValue: current,
-                        onChanged: (value) async {
-                          if (value == null) return;
-                          await AppPreferences.setSoundProfile(value);
-                          await SoundService.play(SoundEvent.pop);
-                        },
-                        title: Text(
-                          profile.label,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+              builder: (context, current, _) => RadioGroup<SoundProfile>(
+                groupValue: current,
+                onChanged: (value) async {
+                  if (value == null) return;
+                  await AppPreferences.setSoundProfile(value);
+                  await SoundService.play(SoundEvent.pop);
+                },
+                child: Column(
+                  children: [
+                    for (final profile in SoundProfile.values)
+                      Card(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        child: RadioListTile<SoundProfile>(
+                          value: profile,
+                          title: Text(
+                            profile.label,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          subtitle: Text(profile.description),
+                          secondary: Icon(switch (profile) {
+                            SoundProfile.soft => Icons.volume_down_rounded,
+                            SoundProfile.playful => Icons.music_note_rounded,
+                            SoundProfile.minimal => Icons.remove_circle_outline,
+                            SoundProfile.silent => Icons.volume_off_rounded,
+                          }, color: context.palette.primary),
                         ),
-                        subtitle: Text(profile.description),
-                        secondary: Icon(switch (profile) {
-                          SoundProfile.soft => Icons.volume_down_rounded,
-                          SoundProfile.playful => Icons.music_note_rounded,
-                          SoundProfile.minimal => Icons.remove_circle_outline,
-                          SoundProfile.silent => Icons.volume_off_rounded,
-                        }, color: context.palette.primary),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 14),
@@ -143,7 +145,7 @@ class SoundSettingsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 28),
             Text(
-              'Preview sounds',
+              'Listen to sounds',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 6),

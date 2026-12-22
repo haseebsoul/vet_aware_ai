@@ -93,14 +93,25 @@ class FirebaseAuthService {
     required String displayName,
     required String email,
     required UserRole role,
-  }) {
-    return FirebaseFirestore.instance.collection('users').doc(uid).set({
+  }) async {
+    final db = FirebaseFirestore.instance;
+    await db.collection('users').doc(uid).set({
       'displayName': displayName,
       'email': email,
       'role': role.value,
       'updatedAt': FieldValue.serverTimestamp(),
       'createdAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
+    if (role == UserRole.doctor) {
+      // Public registered-doctor entry so owners can find and book
+      // this doctor; verification stays admin-controlled.
+      final entry = db.collection('doctors').doc(uid);
+      final existing = await entry.get();
+      await entry.set({
+        'name': displayName,
+        if (!existing.exists) 'verified': false,
+      }, SetOptions(merge: true));
+    }
   }
 
   /// Role from `users/{uid}`; defaults to owner for legacy accounts.

@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/demo_catalog.dart';
 import '../services/firebase_auth_service.dart';
@@ -13,7 +13,7 @@ int deliveryFeeFor(int subtotal) =>
     ? 0
     : kDeliveryFeePkr;
 
-/// Cart (persisted in SharedPreferences) over sample products.
+/// Cart (persisted in SharedPreferences) over the store catalog.
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
   @override
@@ -56,7 +56,7 @@ class _CartScreenState extends State<CartScreen> {
           valueListenable: LocalStore.version,
           builder: (context, _, _) {
             final entries = LocalStore.cart.entries
-                .map((e) => (demoProductById(e.key), e.value))
+                .map((e) => (LocalStore.productById(e.key), e.value))
                 .where((e) => e.$1 != null)
                 .map((e) => (e.$1!, e.$2))
                 .toList();
@@ -64,9 +64,7 @@ class _CartScreenState extends State<CartScreen> {
               return EmptyState(
                 icon: Icons.shopping_cart_outlined,
                 title: 'Your cart is empty',
-                message:
-                    'Add sample products from the store to try the '
-                    'sandbox checkout.',
+                message: 'Add products from the store catalog to check out.',
                 actionLabel: 'Back to store',
                 onAction: () => Navigator.maybePop(context),
               );
@@ -79,11 +77,11 @@ class _CartScreenState extends State<CartScreen> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                     children: [
-                      const SampleBanner(
+                      const StatusBanner(
                         text:
-                            'Sample products — checkout is a sandbox. '
-                            'No real payment will be taken and nothing '
-                            'will be delivered.',
+                            'Catalog order — availability and delivery '
+                            'are confirmed after you place the order. '
+                            'Payment is cash on delivery.',
                       ),
                       const SizedBox(height: 16),
                       for (final (p, qty) in entries) ...[
@@ -128,7 +126,7 @@ class _CartScreenState extends State<CartScreen> {
                 _SummaryBar(
                   subtotal: subtotal,
                   delivery: delivery,
-                  buttonLabel: 'Checkout (sandbox)',
+                  buttonLabel: 'Checkout',
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => const CheckoutScreen(),
@@ -193,7 +191,7 @@ class _CartRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${formatPkr(product.pricePkr)} each · sample',
+                  '${formatPkr(product.pricePkr)} each · ${product.category}',
                   style: const TextStyle(color: BColors.muted, fontSize: 12.5),
                 ),
                 const SizedBox(height: 8),
@@ -270,10 +268,7 @@ class _SummaryBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           _line('Subtotal', formatPkr(subtotal)),
-          _line(
-            'Delivery (sample)',
-            delivery == 0 ? 'Free' : formatPkr(delivery),
-          ),
+          _line('Delivery', delivery == 0 ? 'Free' : formatPkr(delivery)),
           const Divider(height: 20),
           _line('Total', formatPkr(subtotal + delivery), bold: true),
           const SizedBox(height: 12),
@@ -318,10 +313,12 @@ class _SummaryBar extends StatelessWidget {
   );
 }
 
-/// Sandbox checkout. Clearly labelled: no real payment is processed.
-/// Signed-in orders save to Firestore `users/{uid}/orders`; guests (or a
-/// failed cloud save) keep the order locally. Either way it appears in
-/// order history.
+/// Checkout: cash on delivery (online payment is not available yet
+/// and is shown as such). Signed-in orders save to Firestore
+/// `users/{uid}/orders`; guests keep the order on-device. The
+/// internal `isSandbox`/`sandbox-placed` fields remain because
+/// firestore.rules only accept client orders in that state — payment
+/// and fulfilment state are server/admin controlled.
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
   @override
@@ -334,13 +331,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _phone = TextEditingController();
   final _address = TextEditingController();
   final _city = TextEditingController();
-  String _payment = 'Sandbox card (test)';
+  String _payment = 'Cash on delivery';
   bool _placing = false;
 
   static const _payments = [
-    'Sandbox card (test)',
-    'Cash on delivery (demo)',
-    'JazzCash / Easypaisa (sandbox)',
+    'Cash on delivery',
+    'Card / JazzCash / Easypaisa (coming soon)',
   ];
 
   @override
@@ -359,17 +355,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final subtotal = LocalStore.cartSubtotalPkr;
     final delivery = deliveryFeeFor(subtotal);
     final now = DateTime.now();
-    final orderId = 'sandbox-${now.millisecondsSinceEpoch.toRadixString(36)}';
+    final orderId = 'order-${now.millisecondsSinceEpoch.toRadixString(36)}';
     final items = LocalStore.cart.entries
         .map((e) {
-          final p = demoProductById(e.key);
+          final p = LocalStore.productById(e.key);
           if (p == null) return null;
           return {
             'productId': p.id,
             'name': p.name,
             'qty': e.value,
             'pricePkr': p.pricePkr,
-            'isSample': true,
+            'isSample': p.isSample,
           };
         })
         .whereType<Map<String, dynamic>>()
@@ -418,11 +414,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           color: BColors.success,
           size: 44,
         ),
-        title: const Text('Sandbox order placed'),
+        title: const Text('Order placed'),
         content: Text(
           'Order $orderId · ${formatPkr(subtotal + delivery)}\n\n'
-          'Saved $savedWhere. This was a sandbox checkout — no real '
-          'payment was taken and nothing will be delivered.',
+          'Saved $savedWhere. Availability and delivery will be '
+          'confirmed with you; please keep cash ready on delivery.',
         ),
         actions: [
           TextButton(
@@ -467,7 +463,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       backgroundColor: BColors.background,
       appBar: AppBar(
         backgroundColor: BColors.background,
-        title: const Text('Checkout (sandbox)'),
+        title: const Text('Checkout'),
         leading: IconButton(
           tooltip: 'Back',
           icon: const Icon(Icons.arrow_back_rounded),
@@ -488,11 +484,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
                   children: [
-                    const SampleBanner(
+                    const StatusBanner(
                       text:
-                          'SANDBOX PAYMENT — for demonstration only. '
-                          'Do not enter real card details; no money moves '
-                          'and no delivery is made.',
+                          'Cash on delivery. Online payment is not '
+                          'available yet — never enter card details '
+                          'in VetAware.',
                     ),
                     const SizedBox(height: 20),
                     const _Heading('Delivery details'),
@@ -532,7 +528,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           : null,
                     ),
                     const SizedBox(height: 24),
-                    const _Heading('Payment (sandbox)'),
+                    const _Heading('Payment'),
                     const SizedBox(height: 8),
                     RadioGroup<String>(
                       groupValue: _payment,
@@ -543,13 +539,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           for (final m in _payments)
                             RadioListTile<String>(
                               value: m,
+                              enabled: m == 'Cash on delivery',
                               activeColor: BColors.burgundy,
                               contentPadding: EdgeInsets.zero,
                               title: Text(m),
                               subtitle: Text(
-                                m.startsWith('Sandbox card')
-                                    ? 'Test mode — no card details needed'
-                                    : 'Demo only — nothing is charged',
+                                m == 'Cash on delivery'
+                                    ? 'Pay when your order arrives'
+                                    : 'Not available yet',
                               ),
                             ),
                         ],
@@ -567,12 +564,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         children: [
                           _totalLine('Subtotal', formatPkr(subtotal)),
                           _totalLine(
-                            'Delivery (sample)',
+                            'Delivery',
                             delivery == 0 ? 'Free' : formatPkr(delivery),
                           ),
                           const Divider(height: 20),
                           _totalLine(
-                            'Total (sandbox)',
+                            'Total',
                             formatPkr(subtotal + delivery),
                             bold: true,
                           ),
@@ -597,8 +594,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       icon: const Icon(Icons.lock_rounded),
                       label: Text(
                         _placing
-                            ? 'Placing sandbox order…'
-                            : 'Place sandbox order · '
+                            ? 'Placing order…'
+                            : 'Place order · '
                                   '${formatPkr(subtotal + delivery)}',
                       ),
                     ),
@@ -642,8 +639,8 @@ class _Heading extends StatelessWidget {
   );
 }
 
-/// Order history: Firestore `users/{uid}/orders` when signed in, merged
-/// with local sandbox orders (deduplicated by id).
+/// Order history: Firestore `users/{uid}/orders` when signed in,
+/// merged with on-device orders (deduplicated by id).
 class OrderHistoryScreen extends StatefulWidget {
   const OrderHistoryScreen({super.key});
   @override
@@ -731,9 +728,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         icon: Icons.receipt_long_rounded,
         title: 'No orders yet',
         message: guest
-            ? 'Sandbox orders you place as a guest will appear here '
+            ? 'Orders you place as a guest will appear here '
                   '(saved on this device).'
-            : 'Sandbox orders you place will appear here.',
+            : 'Orders you place will appear here.',
         actionLabel: 'Back',
         onAction: () => Navigator.maybePop(context),
       );
@@ -742,7 +739,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
       children: [
         if (cloudError != null) ...[
-          SampleBanner(text: cloudError),
+          StatusBanner(text: cloudError),
           const SizedBox(height: 14),
         ],
         for (final o in orders) ...[
@@ -780,7 +777,7 @@ class _OrderCard extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
-              const SampleBadge(label: 'SANDBOX'),
+              const StatusBadge(label: 'AWAITING CONFIRMATION'),
             ],
           ),
           const SizedBox(height: 4),
@@ -790,7 +787,9 @@ class _OrderCard extends StatelessWidget {
                 '${date.day}/${date.month}/${date.year} '
                     '${date.hour.toString().padLeft(2, '0')}:'
                     '${date.minute.toString().padLeft(2, '0')}',
-              '${order['status'] ?? ''}',
+              order['status'] == 'sandbox-placed'
+                  ? 'placed'
+                  : '${order['status'] ?? ''}',
               '${order['paymentMethod'] ?? ''}',
             ].where((s) => s.isNotEmpty).join(' · '),
             style: const TextStyle(color: BColors.muted, fontSize: 12.5),

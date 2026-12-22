@@ -1,13 +1,15 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/demo_catalog.dart';
+import '../services/catalog_repository.dart';
 import '../services/local_store.dart';
 import 'cart_screen.dart';
 import '../design_system/motion.dart';
 
-/// Store over the SAMPLE product catalogue: search, category pills,
-/// species filter, sort, wishlist, add-to-cart. Checkout is sandbox-only
-/// (see cart_screen.dart) and labelled as such.
+/// Store catalog (Firestore `products` when seeded, otherwise the
+/// bundled catalog): search, category pills, species filter, sort,
+/// wishlist, add-to-cart. Availability is confirmed at checkout;
+/// orders persist (see cart_screen.dart).
 class StoreScreen extends StatefulWidget {
   const StoreScreen({super.key});
   @override
@@ -23,11 +25,18 @@ class _StoreScreenState extends State<StoreScreen> {
   String _query = '';
   _Sort _sort = _Sort.featured;
   bool _wishlistOnly = false;
+  List<DemoProduct> _catalog = demoStoreProducts;
 
   @override
   void initState() {
     super.initState();
     LocalStore.ensureLoaded();
+    CatalogRepository.loadProducts().then((v) {
+      for (final product in v) {
+        LocalStore.productOverrides[product.id] = product;
+      }
+      if (mounted) setState(() => _catalog = v);
+    });
   }
 
   @override
@@ -38,7 +47,7 @@ class _StoreScreenState extends State<StoreScreen> {
 
   List<DemoProduct> get _filtered {
     final q = _query.trim().toLowerCase();
-    final list = demoStoreProducts.where((p) {
+    final list = _catalog.where((p) {
       if (_category != 'All' && p.category != _category) return false;
       if (_species != 'All' &&
           p.species != _species &&
@@ -123,11 +132,11 @@ class _StoreScreenState extends State<StoreScreen> {
                     style: TextStyle(color: BColors.muted),
                   ),
                   const SizedBox(height: 14),
-                  const SampleBanner(
+                  const StatusBanner(
                     text:
-                        'Sample catalogue for demonstration — products, '
-                        'prices and stock are demo data, and checkout is '
-                        'a sandbox (no real payment or delivery).',
+                        'Product catalog. Availability and delivery '
+                        'are confirmed when you place your order; '
+                        'payment is cash on delivery.',
                   ),
                   const SizedBox(height: 14),
                   TextField(
@@ -254,7 +263,7 @@ class _StoreScreenState extends State<StoreScreen> {
                         ),
                       ),
                       const Text(
-                        ' sample products',
+                        ' products in catalog',
                         style: TextStyle(
                           color: BColors.muted,
                           fontWeight: FontWeight.w600,
@@ -268,7 +277,7 @@ class _StoreScreenState extends State<StoreScreen> {
                       icon: Icons.storefront_rounded,
                       title: _wishlistOnly
                           ? 'Wishlist is empty'
-                          : 'No sample products match',
+                          : 'No products match',
                       message: _wishlistOnly
                           ? 'Tap the heart on a product to save it here.'
                           : 'Try a different search, category or species.',
@@ -367,7 +376,6 @@ class ProductCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const Positioned(top: 8, left: 8, child: SampleBadge()),
                     Positioned(
                       top: 4,
                       right: 4,
@@ -395,26 +403,28 @@ class ProductCard extends StatelessWidget {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    const Icon(
-                      Icons.star_rounded,
-                      size: 15,
-                      color: BColors.star,
-                    ),
-                    const SizedBox(width: 3),
-                    Flexible(
-                      child: Text(
-                        '${product.rating.toStringAsFixed(1)} '
-                        '(${product.reviews})',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: BColors.muted,
+                    if (product.fromFirestore && product.reviews > 0) ...[
+                      const Icon(
+                        Icons.star_rounded,
+                        size: 15,
+                        color: BColors.star,
+                      ),
+                      const SizedBox(width: 3),
+                      Flexible(
+                        child: Text(
+                          '${product.rating.toStringAsFixed(1)} '
+                          '(${product.reviews})',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: BColors.muted,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 6),
+                      const SizedBox(width: 6),
+                    ],
                     Flexible(
                       child: Text(
                         product.category,
@@ -453,7 +463,8 @@ class ProductCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (product.compareAtPkr != null)
+                          if (product.fromFirestore &&
+                              product.compareAtPkr != null)
                             Text(
                               formatPkr(product.compareAtPkr!),
                               style: const TextStyle(
@@ -473,7 +484,7 @@ class ProductCard extends StatelessWidget {
                       ),
                     ),
                     PressScale(
-                      enabled: product.inStock,
+                      enabled: !product.fromFirestore || product.inStock,
                       child: FilledButton(
                         style: FilledButton.styleFrom(
                           backgroundColor: BColors.burgundy,
@@ -484,14 +495,14 @@ class ProductCard extends StatelessWidget {
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        onPressed: product.inStock
+                        onPressed: (!product.fromFirestore || product.inStock)
                             ? () async {
                                 await LocalStore.addToCart(product.id);
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        'Added to cart (sample): ${product.name}',
+                                        'Added to cart: ${product.name}',
                                       ),
                                       action: SnackBarAction(
                                         label: 'View cart',
@@ -508,7 +519,11 @@ class ProductCard extends StatelessWidget {
                                 }
                               }
                             : null,
-                        child: Text(product.inStock ? 'Add' : 'Sold out'),
+                        child: Text(
+                          (!product.fromFirestore || product.inStock)
+                              ? 'Add'
+                              : 'Sold out',
+                        ),
                       ),
                     ),
                   ],
@@ -601,11 +616,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           ),
                         ),
                       ),
-                      const Positioned(
-                        top: 14,
-                        right: 14,
-                        child: SampleBadge(label: 'SAMPLE PRODUCT'),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 20),
@@ -618,23 +628,24 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.star_rounded,
-                        size: 18,
-                        color: BColors.star,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${p.rating.toStringAsFixed(1)} · ${p.reviews} sample reviews',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: BColors.muted,
+                  if (p.fromFirestore && p.reviews > 0)
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.star_rounded,
+                          size: 18,
+                          color: BColors.star,
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${p.rating.toStringAsFixed(1)} · ${p.reviews} reviews',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: BColors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
                   const SizedBox(height: 14),
                   Wrap(
                     spacing: 8,
@@ -644,16 +655,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       Chip(label: Text('For ${p.species}')),
                       Chip(
                         avatar: Icon(
-                          p.inStock
+                          (!p.fromFirestore || p.inStock)
                               ? Icons.check_circle_rounded
                               : Icons.cancel_rounded,
                           size: 16,
-                          color: p.inStock ? BColors.success : BColors.warning,
+                          color: (!p.fromFirestore || p.inStock)
+                              ? BColors.success
+                              : BColors.warning,
                         ),
                         label: Text(
-                          p.inStock
-                              ? 'In stock (sample: ${p.stock})'
-                              : 'Out of stock (sample)',
+                          !p.fromFirestore
+                              ? 'Availability confirmed at checkout'
+                              : p.inStock
+                              ? 'In stock (${p.stock})'
+                              : 'Out of stock',
                         ),
                       ),
                     ],
@@ -670,7 +685,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           color: BColors.burgundyDark,
                         ),
                       ),
-                      if (p.compareAtPkr != null) ...[
+                      if (p.fromFirestore && p.compareAtPkr != null) ...[
                         const SizedBox(width: 10),
                         Padding(
                           padding: const EdgeInsets.only(bottom: 4),
@@ -714,7 +729,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       ),
                       IconButton.filledTonal(
                         tooltip: 'Increase quantity',
-                        onPressed: p.inStock && _qty < p.stock
+                        onPressed:
+                            (!p.fromFirestore ||
+                                    (p.inStock && _qty < p.stock)) &&
+                                _qty < 99
                             ? () => setState(() => _qty++)
                             : null,
                         icon: const Icon(Icons.add_rounded),
@@ -737,13 +755,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: PressScale(
-                          enabled: p.inStock,
+                          enabled: !p.fromFirestore || p.inStock,
                           child: FilledButton.icon(
                             style: FilledButton.styleFrom(
                               backgroundColor: BColors.burgundy,
                               padding: const EdgeInsets.symmetric(vertical: 15),
                             ),
-                            onPressed: p.inStock
+                            onPressed: (!p.fromFirestore || p.inStock)
                                 ? () async {
                                     await LocalStore.addToCart(p.id, qty: _qty);
                                     if (context.mounted) {
@@ -752,7 +770,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                       ).showSnackBar(
                                         SnackBar(
                                           content: Text(
-                                            'Added $_qty × ${p.name} to cart (sample).',
+                                            'Added $_qty × ${p.name} to cart.',
                                           ),
                                         ),
                                       );
@@ -761,7 +779,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 : null,
                             icon: const Icon(Icons.add_shopping_cart_rounded),
                             label: Text(
-                              p.inStock ? 'Add to cart' : 'Out of stock',
+                              (!p.fromFirestore || p.inStock)
+                                  ? 'Add to cart'
+                                  : 'Out of stock',
                             ),
                           ),
                         ),
@@ -770,7 +790,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton(
-                    onPressed: p.inStock
+                    onPressed: (!p.fromFirestore || p.inStock)
                         ? () async {
                             await LocalStore.addToCart(p.id, qty: _qty);
                             if (context.mounted) {
@@ -782,7 +802,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             }
                           }
                         : null,
-                    child: const Text('Buy now (sandbox checkout)'),
+                    child: const Text('Buy now'),
                   ),
                 ],
               ),

@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vet_aware_ai/screens/slice5_screens.dart';
@@ -296,7 +296,9 @@ void main() {
     expect(find.textContaining('Enter the pet name'), findsWidgets);
   });
 
-  testWidgets('role dashboard preview is labelled sample', (tester) async {
+  testWidgets('role dashboard is a personal planner for non-role accounts', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     Slice5Store.resetForTest();
     await tester.pumpWidget(
@@ -304,7 +306,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.textContaining('PREVIEW'), findsOneWidget);
+    expect(find.textContaining('PERSONAL PLANNER'), findsOneWidget);
     expect(find.text('Nothing here yet'), findsOneWidget);
   });
 }

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -193,12 +193,16 @@ void main() {
     expect(find.textContaining('step 1 of 4'), findsWidgets);
 
     // Red flags: none.
-    await tester.tap(find.widgetWithText(ElevatedButton, 'None of these — continue'));
+    await tester.tap(
+      find.widgetWithText(ElevatedButton, 'None of these — continue'),
+    );
     await tester.pumpAndSettle();
     // Symptoms: vomiting.
     await tester.tap(find.widgetWithText(FilterChip, 'Vomiting'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Continue (1 selected)'));
+    await tester.tap(
+      find.widgetWithText(ElevatedButton, 'Continue (1 selected)'),
+    );
     await tester.pumpAndSettle();
     // Duration + severity.
     await tester.tap(
@@ -212,20 +216,14 @@ void main() {
     expect(find.textContaining('does not diagnose'), findsWidgets);
   });
 
-  testWidgets('call screen is honestly labelled and controls work', (
-    tester,
-  ) async {
+  testWidgets('call screen is honestly unavailable', (tester) async {
     await tester.pumpWidget(
       _wrap(const CallScreen(peerName: 'Dr. B', kind: CallKind.video)),
     );
     await tester.pump();
-    expect(find.textContaining('signaling not configured'), findsOneWidget);
-    await tester.tap(find.text('Mute'));
-    await tester.pump();
-    expect(find.text('You are muted'), findsOneWidget);
-    await tester.tap(find.text('Video off'));
-    await tester.pump();
-    expect(find.textContaining('Audio preview'), findsOneWidget);
+    expect(find.textContaining('not yet available'), findsOneWidget);
+    expect(find.textContaining('No call has been placed'), findsOneWidget);
+    expect(find.text('Back to messages'), findsOneWidget);
   });
 
   group('Report workflow', () {

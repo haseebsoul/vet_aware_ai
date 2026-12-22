@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../design_system/design_system.dart';
-import '../data/doctors.dart';
+import '../data/doctor_directory.dart';
 import 'notifications_screen.dart';
 import '../data/learn_articles.dart';
 import '../models/pet.dart';
@@ -172,21 +172,21 @@ class HomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         SizedBox(
-          height: 308,
+          height: 190,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(
               horizontal: AppTheme.screenPadding,
             ),
-            itemCount: sampleDoctors.length,
+            itemCount: doctorDirectory.length,
             separatorBuilder: (_, _) => const SizedBox(width: 14),
             itemBuilder: (context, i) => AnimatedReveal(
               index: i,
               offsetY: 0,
               offsetX: 24,
               child: SizedBox(
-                width: 204,
-                child: DoctorCard(doctor: sampleDoctors[i]),
+                width: 300,
+                child: DirectoryDoctorCard(doctor: doctorDirectory[i]),
               ),
             ),
           ),

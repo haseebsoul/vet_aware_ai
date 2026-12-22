@@ -1,19 +1,19 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../data/doctors.dart';
+import '../data/registered_doctor.dart';
 import '../models/pet.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/local_store.dart';
 import '../services/pet_repository.dart';
 
-/// Appointment booking flow for a (sample) doctor: pick a date (next
-/// 14 days), a time slot and a pet (saved pets when signed in, otherwise
-/// manual entry), add a reason, then save the request — Firestore
-/// `appointments` when signed in, otherwise on-device. No real clinic
-/// is contacted for sample doctors, and the UI says so.
+/// Appointment booking for a doctor registered on VetAware: pick a
+/// date (next 14 days), a time slot and a pet, add a reason, then save
+/// the request — Firestore `appointments` (addressed to the doctor's
+/// uid) when signed in, otherwise on-device until sign-in. Public
+/// directory profiles cannot be booked; they have no account.
 class BookAppointmentScreen extends StatefulWidget {
-  final Doctor doctor;
+  final RegisteredDoctor doctor;
   const BookAppointmentScreen({super.key, required this.doctor});
   @override
   State<BookAppointmentScreen> createState() => _BookAppointmentScreenState();
@@ -104,7 +104,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
       'doctorId': widget.doctor.id,
       'doctorName': widget.doctor.name,
       'clinic': widget.doctor.clinic,
-      'isSampleDoctor': true,
+      'isSampleDoctor': false,
       'dateIso': dateIso,
       'slot': _slot,
       'petId': _selectedPet?.id,
@@ -138,10 +138,10 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
         ),
         title: const Text('Appointment requested'),
         content: Text(
-          '${widget.doctor.name} (sample profile)\n'
+          '${widget.doctor.name}\n'
           '$dateIso · $_slot · for $_petLabel\n\n'
-          'Saved $where as a demo request — no real clinic has been '
-          'contacted.',
+          'Your request was saved $where. The doctor confirms or '
+          'declines it from their VetAware dashboard.',
         ),
         actions: [
           TextButton(
@@ -200,21 +200,15 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
           children: [
             Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Image.asset(
-                    widget.doctor.imagePath,
-                    width: 64,
-                    height: 64,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Container(
-                      width: 64,
-                      height: 64,
-                      color: BColors.softAccent,
-                      child: const Icon(
-                        Icons.person_rounded,
-                        color: BColors.burgundy,
-                      ),
+                CircleAvatar(
+                  radius: 32,
+                  backgroundColor: BColors.softAccent,
+                  child: Text(
+                    widget.doctor.initials,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: BColors.burgundy,
                     ),
                   ),
                 ),
@@ -236,7 +230,9 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                         style: const TextStyle(color: BColors.muted),
                       ),
                       const SizedBox(height: 4),
-                      const SampleBadge(label: 'SAMPLE DOCTOR'),
+                      StatusBadge(
+                        label: widget.doctor.statusLabel.toUpperCase(),
+                      ),
                     ],
                   ),
                 ),
@@ -352,10 +348,10 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            const SampleBanner(
+            const StatusBanner(
               text:
-                  'Demo booking with a sample doctor. Your request is '
-                  'saved as a record, but no real clinic is contacted.',
+                  'This sends an appointment request to the doctor on '
+                  'VetAware. It is confirmed only when they accept it.',
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
@@ -433,7 +429,6 @@ class AppointmentCard extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
-              if (a['isSampleDoctor'] == true) const SampleBadge(),
             ],
           ),
           const SizedBox(height: 4),
@@ -467,7 +462,7 @@ class AppointmentCard extends StatelessWidget {
 }
 
 /// The signed-in user's appointment requests (Firestore `appointments`
-/// where ownerUid == uid) merged with on-device demo requests.
+/// where ownerUid == uid) merged with the on-device cache.
 class MyAppointmentsScreen extends StatefulWidget {
   const MyAppointmentsScreen({super.key});
   @override
@@ -489,8 +484,23 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
             .collection('appointments')
             .doc('${a['id']}')
             .update({'status': 'cancelled'});
-      } catch (_) {
-        // Local status still updates below.
+      } on FirebaseException catch (e) {
+        // not-found = local-only record (cloud save failed at booking);
+        // cancelling it locally below is correct. Anything else means
+        // the cloud appointment is NOT cancelled — say so instead of
+        // showing false success and diverging local/cloud status.
+        if (e.code != 'not-found') {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Could not cancel — check your connection and retry.',
+                ),
+              ),
+            );
+          }
+          return;
+        }
       }
     }
     await LocalStore.updateLocalAppointmentStatus('${a['id']}', 'cancelled');
@@ -560,8 +570,8 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
         icon: Icons.calendar_month_outlined,
         title: 'No appointments yet',
         message:
-            'Book a (sample) doctor from the directory and your '
-            'request will appear here.',
+            'Book a doctor registered on VetAware and your request '
+            'will appear here.',
         actionLabel: 'Back to doctors',
         onAction: () => Navigator.maybePop(context),
       );
@@ -570,14 +580,16 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
       children: [
         if (note != null) ...[
-          SampleBanner(text: note),
+          StatusBanner(text: note),
           const SizedBox(height: 14),
         ],
         for (final a in appts) ...[
           AppointmentCard(
             appointment: a,
             actions: [
-              if (a['status'] != 'cancelled')
+              // Rules allow owner-cancel only from requested/confirmed;
+              // offering it for completed/cancelled always failed.
+              if (a['status'] == 'requested' || a['status'] == 'confirmed')
                 TextButton(
                   onPressed: () => _cancel(a),
                   child: const Text('Cancel request'),

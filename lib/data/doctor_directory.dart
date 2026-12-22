@@ -11,7 +11,7 @@
 library;
 
 const String kDirectoryDoctorStatus =
-    'Public directory — unclaimed, not a VetAware member';
+    'Public directory profile — not yet on VetAware';
 
 class DirectoryDoctor {
   final String id;
@@ -63,7 +63,8 @@ const List<DirectoryDoctor> doctorDirectory = [
     specialization: 'Small animal medicine and surgery (veterinary practitioner and surgeon)',
     clinic: 'Pets & Vets (F-7 branch)',
     city: 'Islamabad',
-    sourceUrl: 'https://petsandvetshospitalislamabad.com/pet-clinic-in-f-7-islamabad/',
+    sourceUrl:
+        'https://petsandvetshospitalislamabad.com/pet-clinic-in-f-7-islamabad/',
     dateChecked: '2026-12-21',
   ),
   DirectoryDoctor(
@@ -110,7 +111,8 @@ const List<DirectoryDoctor> doctorDirectory = [
     id: 'dir-06',
     name: 'Dr. Farrukh Aslam Khan',
     qualification: 'DVM, MPhil Nutrition',
-    specialization: 'Surgeon (Orthopedic + Soft Tissue); Veterinary Surgeon and Physician',
+    specialization:
+        'Surgeon (Orthopedic + Soft Tissue); Veterinary Surgeon and Physician',
     clinic: 'My Pet Hospital, Jinnah Avenue',
     city: 'Karachi',
     sourceUrl: 'https://www.vetline.pk/vets/farrukh-aslam-khan',
@@ -139,7 +141,8 @@ const List<DirectoryDoctor> doctorDirectory = [
   DirectoryDoctor(
     id: 'dir-09',
     name: 'Dr. Saima Younis Khan',
-    qualification: 'DVM (BZU Multan), M.Phil (Pathology) UVAS; Registration: PVMC',
+    qualification:
+        'DVM (BZU Multan), M.Phil (Pathology) UVAS; Registration: PVMC',
     specialization: 'Small Animal Medicine and Surgery',
     clinic: 'PetXpress (DHA Phase 3)',
     city: 'Lahore',

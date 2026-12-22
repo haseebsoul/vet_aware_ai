@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/demo_catalog.dart';
-import '../data/doctors.dart';
+import '../services/catalog_repository.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/local_store.dart';
 import '../design_system/motion.dart';
@@ -11,9 +11,10 @@ import '../design_system/motion.dart';
 /// Store / Orders.
 ///
 /// Access is gated by the `role` field on `users/{uid}`: only
-/// `role == 'admin'` reads real Firestore collections (enforced again by
-/// firestore.rules). Anyone else sees a locked screen with an optional,
-/// clearly labelled SAMPLE preview built from demo data only.
+/// `role == 'admin'` reads real Firestore collections (enforced again
+/// by firestore.rules). Anyone else sees an honest locked screen.
+/// Admins can seed the bundled catalog into `adoptionListings` /
+/// `products` from the Overview tab.
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
   @override
@@ -23,7 +24,7 @@ class AdminScreen extends StatefulWidget {
 class _AdminScreenState extends State<AdminScreen> {
   bool _checking = true;
   bool _isAdmin = false;
-  bool _samplePreview = false;
+  bool _seeding = false;
   String? _role;
   int _tab = 0;
 
@@ -75,20 +76,10 @@ class _AdminScreenState extends State<AdminScreen> {
       body: SafeArea(
         child: _checking
             ? const SkeletonList(count: 3)
-            : (!_isAdmin && !_samplePreview)
+            : !_isAdmin
             ? _locked()
             : Column(
                 children: [
-                  if (!_isAdmin)
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
-                      child: SampleBanner(
-                        text:
-                            'SAMPLE PREVIEW — demo data only. Real '
-                            'collections require an account with '
-                            'role "admin".',
-                      ),
-                    ),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
@@ -148,16 +139,15 @@ class _AdminScreenState extends State<AdminScreen> {
             style: const TextStyle(color: BColors.muted, height: 1.45),
           ),
           const SizedBox(height: 22),
-          FilledButton.icon(
+          FilledButton(
             style: FilledButton.styleFrom(backgroundColor: BColors.burgundy),
-            onPressed: () => setState(() => _samplePreview = true),
-            icon: const Icon(Icons.visibility_rounded),
-            label: const Text('Preview with sample data'),
+            onPressed: () => Navigator.maybePop(context),
+            child: const Text('Back'),
           ),
           const SizedBox(height: 10),
           OutlinedButton(
-            onPressed: () => Navigator.maybePop(context),
-            child: const Text('Back'),
+            onPressed: () => Navigator.of(context).pushNamed('/doctors'),
+            child: const Text('Browse doctors'),
           ),
         ],
       ),
@@ -165,7 +155,6 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 
   Widget _section(int tab) {
-    if (!_isAdmin) return _sampleSection(tab);
     return switch (tab) {
       0 => _overview(),
       1 => _users(),
@@ -175,8 +164,9 @@ class _AdminScreenState extends State<AdminScreen> {
         emptyTitle: 'No adoption listings',
         emptyMessage:
             'The adoptionListings collection is empty. Discover '
-            'currently shows the labelled sample catalogue '
-            '(${demoAdoptionPets.length} demo pets).',
+            'shows the bundled catalog '
+            '(${demoAdoptionPets.length} listings) until you seed '
+            'it from the Overview tab.',
         titleKeys: const ['name', 'title'],
         subtitleKeys: const ['species', 'city', 'status'],
       ),
@@ -184,9 +174,10 @@ class _AdminScreenState extends State<AdminScreen> {
         collection: 'products',
         emptyTitle: 'No store products in Firestore',
         emptyMessage:
-            'The products collection is empty. The Store currently '
-            'shows the labelled sample catalogue '
-            '(${demoStoreProducts.length} demo products).',
+            'The products collection is empty. The Store shows '
+            'the bundled catalog '
+            '(${demoStoreProducts.length} products) until you seed '
+            'it from the Overview tab.',
         titleKeys: const ['name', 'title'],
         subtitleKeys: const ['category', 'pricePkr', 'stock'],
       ),
@@ -309,8 +300,62 @@ class _AdminScreenState extends State<AdminScreen> {
             ),
           ],
         ),
+        const SizedBox(height: 20),
+        Card(
+          color: BColors.surface,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Seed catalog to Firestore',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Writes the bundled catalog '
+                  '(${demoAdoptionPets.length} adoption listings + '
+                  '${demoStoreProducts.length} products) into the '
+                  'adoptionListings and products collections, so '
+                  'Discover and Store read live Firestore data. '
+                  'Safe to run again; documents are overwritten '
+                  'by id.',
+                  style: const TextStyle(color: BColors.muted, height: 1.4),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: BColors.burgundy,
+                  ),
+                  onPressed: _seeding ? null : _seedCatalog,
+                  icon: const Icon(Icons.cloud_upload_rounded),
+                  label: Text(
+                    _seeding ? 'Seeding…' : 'Seed catalog to Firestore',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
+  }
+
+  Future<void> _seedCatalog() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _seeding = true);
+    try {
+      final written = await CatalogRepository.seedCatalogToFirestore();
+      messenger.showSnackBar(
+        SnackBar(content: Text('Catalog seeded: $written documents written.')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Seeding failed (admin role required): $e')),
+      );
+    }
+    if (mounted) setState(() => _seeding = false);
   }
 
   Widget _users() {
@@ -433,9 +478,10 @@ class _AdminScreenState extends State<AdminScreen> {
                 icon: Icons.medical_services_outlined,
                 title: 'No doctor profiles to verify',
                 message:
-                    'The doctors collection is empty. The directory '
-                    'currently shows labelled sample profiles; real '
-                    'doctors appear here after saving their profile.',
+                    'The doctors collection is empty. Registered '
+                    'doctors appear here after saving their profile; '
+                    'the public directory is shown separately in '
+                    'the Doctors screen.',
               ),
             for (final d in docs) ...[
               Container(
@@ -628,8 +674,8 @@ class _AdminScreenState extends State<AdminScreen> {
             icon: Icons.receipt_long_rounded,
             title: 'No orders yet',
             message:
-                'No users/{uid}/orders documents exist. Sandbox '
-                'orders placed while signed in will appear here.',
+                'No users/{uid}/orders documents exist. Orders '
+                'placed while signed in will appear here.',
           );
         }
         return ListView(
@@ -660,72 +706,6 @@ class _AdminScreenState extends State<AdminScreen> {
           ],
         );
       },
-    );
-  }
-
-  // ---------- Sample preview sections (demo data only) ----------
-
-  Widget _sampleSection(int tab) {
-    Widget tile(String title, String subtitle, {Widget? trailing}) => Card(
-      color: BColors.surface,
-      child: ListTile(
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(subtitle),
-        trailing: trailing ?? const SampleBadge(),
-      ),
-    );
-
-    final children = switch (tab) {
-      0 => [
-        const Text(
-          'Overview (sample)',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 12),
-        tile('Users', 'Sample preview — sign in as admin for real counts'),
-        tile('Doctor profiles', '${sampleDoctors.length} sample doctors'),
-        tile('Adoption listings', '${demoAdoptionPets.length} demo pets'),
-        tile('Store products', '${demoStoreProducts.length} demo products'),
-        tile('Orders', 'Sandbox orders only in preview'),
-      ],
-      1 => [
-        tile('Sample owner', 'role: owner (demo)'),
-        tile('Sample doctor', 'role: doctor (demo)'),
-        tile('Sample admin', 'role: admin (demo)'),
-      ],
-      2 => [
-        for (final d in sampleDoctors)
-          tile(
-            d.name,
-            '${d.specialization} · ${d.clinic} · pending verification '
-            '(sample)',
-          ),
-      ],
-      3 => [
-        for (final p in demoAdoptionPets.take(20))
-          tile(p.name, '${p.species} · ${p.breed} · ${p.city} (sample)'),
-        tile('…and ${demoAdoptionPets.length - 20} more', 'Sample catalogue'),
-      ],
-      4 => [
-        for (final p in demoStoreProducts.take(20))
-          tile(
-            p.name,
-            '${p.category} · ${formatPkr(p.pricePkr)} · stock '
-            '${p.stock} (sample)',
-          ),
-        tile('…and ${demoStoreProducts.length - 20} more', 'Sample catalogue'),
-      ],
-      _ => [
-        tile(
-          'sandbox-sample-order',
-          'Sandbox order (demo) · ${formatPkr(4850)}',
-        ),
-      ],
-    };
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
-      children: children.scrollRevealed(),
     );
   }
 }

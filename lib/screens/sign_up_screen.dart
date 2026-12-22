@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../services/app_preferences.dart';
 import '../services/firebase_auth_service.dart';
@@ -184,9 +184,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 ),
                 decoration: BoxDecoration(
                   color: context.palette.background,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(32),
-                  ),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
                 ),
                 padding: const EdgeInsets.fromLTRB(
                   AppTheme.screenPadding,
@@ -253,7 +251,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         hint: 'At least 8 characters',
                         icon: Icons.lock_outline_rounded,
                         controller: _password,
-                        validator: (v) => Validators.password(v, isSignUp: true),
+                        validator: (v) =>
+                            Validators.password(v, isSignUp: true),
                         isPassword: true,
                         textInputAction: TextInputAction.next,
                         autofillHints: const [AutofillHints.newPassword],
@@ -465,7 +464,9 @@ class _ErrorBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.palette.dangerSoft,
         borderRadius: BorderRadius.circular(AppTheme.radiusPhoto),
-        border: Border.all(color: context.palette.danger.withValues(alpha: 0.35)),
+        border: Border.all(
+          color: context.palette.danger.withValues(alpha: 0.35),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,5 +1,5 @@
 // Integration: role-based shell + Explore entry points are reachable.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vet_aware_ai/screens/discover_screen.dart';
@@ -40,8 +40,9 @@ void main() {
     expect(find.text('Health'), findsWidgets);
   });
 
-  testWidgets('Discover exposes Store/Doctors/Cart entry points',
-      (tester) async {
+  testWidgets('Discover exposes Store/Doctors/Cart entry points', (
+    tester,
+  ) async {
     await tester.pumpWidget(app(const DiscoverScreen()));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Store'), findsOneWidget);
@@ -49,10 +50,16 @@ void main() {
     expect(find.text('Cart'), findsOneWidget);
   });
 
-  testWidgets('Profile Explore section links Store/Doctors/Cart',
-      (tester) async {
-    await tester.pumpWidget(app(const Scaffold(
-        body: ProfileScreen(displayName: 'Haseeb', email: 'h@example.com'))));
+  testWidgets('Profile Explore section links Store/Doctors/Cart', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(
+        const Scaffold(
+          body: ProfileScreen(displayName: 'Haseeb', email: 'h@example.com'),
+        ),
+      ),
+    );
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Explore', skipOffstage: false), findsOneWidget);
     expect(find.text('Store', skipOffstage: false), findsOneWidget);

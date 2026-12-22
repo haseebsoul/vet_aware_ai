@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/pet.dart';
 import '../screens/add_pet_screen.dart';
@@ -78,7 +78,10 @@ Future<bool> confirmDeletePet(
       title: Text(
         'Delete pet?',
         textAlign: TextAlign.center,
-        style: TextStyle(fontWeight: FontWeight.w800, color: context.palette.ink),
+        style: TextStyle(
+          fontWeight: FontWeight.w800,
+          color: context.palette.ink,
+        ),
       ),
       content: Text(
         'Remove ${pet.name} and its saved record from your account? This cannot be undone.',

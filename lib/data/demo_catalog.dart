@@ -1,17 +1,20 @@
-/// Demo / sample catalogue for Discover (adoption) and Store.
+/// Bundled seed catalog for Discover (adoption) and Store.
 ///
-/// Everything in this file is SAMPLE data generated programmatically for
-/// demonstration. It is labelled as sample in the UI (`isSample == true`)
-/// and must never be presented as real animals, real stock, or real prices
-/// available for purchase/adoption.
+/// The app reads the Firestore `adoptionListings` / `products`
+/// collections first (see services/catalog_repository.dart); this
+/// bundled catalog is the seed/fallback shown until an admin seeds
+/// those collections (tool/seed_catalog.json, docs/CATALOG_SEEDING.md).
+/// UI wording therefore says "Catalog" / "Listings" and never claims
+/// live shelter or vendor availability: availability is confirmed
+/// after an inquiry/order. Inquiries and orders persist for real.
 ///
-/// Each of the 50 sample pets has its own distinct bundled photo in
-/// `assets/images/pets/` (`pet_01.jpg` … `pet_50.jpg`, in pet order);
-/// see `docs/ASSET_PROVENANCE.md`. Product images reuse the bundled
-/// assets in `assets/images/`.
+/// Each of the 50 catalog pets has its own distinct bundled photo in
+/// `assets/images/pets/`; each of the 50 catalog products has its own
+/// distinct tile in `assets/images/products/` (derived from the
+/// credited Unsplash photos, see assets/images/CREDITS.md).
 library;
 
-/// One sample pet listed for adoption in Discover.
+/// One adoption listing (bundled seed catalog or Firestore).
 class DemoPet {
   final String id;
   final String name;
@@ -28,8 +31,11 @@ class DemoPet {
   final String story;
   final String imagePath;
 
-  /// Always true — this catalogue is demo data.
-  final bool isSample = true;
+  /// True for the bundled seed catalog; false for Firestore listings.
+  final bool isSample;
+
+  /// True when this listing came from Firestore `adoptionListings`.
+  final bool fromFirestore;
 
   const DemoPet({
     required this.id,
@@ -46,7 +52,50 @@ class DemoPet {
     required this.traits,
     required this.story,
     required this.imagePath,
+    this.isSample = true,
+    this.fromFirestore = false,
   });
+
+  factory DemoPet.fromMap(String id, Map<String, dynamic> d) {
+    int i(String k, int fallback) => (d[k] as num?)?.toInt() ?? fallback;
+    return DemoPet(
+      id: id,
+      name: '${d['name'] ?? d['petName'] ?? 'Pet'}',
+      species: '${d['species'] ?? 'Dog'}',
+      breed: '${d['breed'] ?? ''}',
+      ageMonths: i('ageMonths', 12),
+      gender: '${d['gender'] ?? 'Unknown'}',
+      city: '${d['city'] ?? ''}',
+      shelter: '${d['shelter'] ?? d['listedBy'] ?? ''}',
+      adoptionFeePkr: i('adoptionFeePkr', 0),
+      vaccinated: d['vaccinated'] == true,
+      neutered: d['neutered'] == true,
+      traits: [for (final t in (d['traits'] as List? ?? const [])) '$t'],
+      story: '${d['story'] ?? d['description'] ?? ''}',
+      imagePath: '${d['imagePath'] ?? 'assets/images/pets/pet_01.jpg'}',
+      isSample: false,
+      fromFirestore: true,
+    );
+  }
+
+  /// Firestore document shape for `adoptionListings/{id}` (admin seed).
+  Map<String, dynamic> toFirestoreMap() => {
+    'name': name,
+    'species': species,
+    'breed': breed,
+    'ageMonths': ageMonths,
+    'gender': gender,
+    'city': city,
+    'shelter': shelter,
+    'adoptionFeePkr': adoptionFeePkr,
+    'vaccinated': vaccinated,
+    'neutered': neutered,
+    'traits': traits,
+    'story': story,
+    'imagePath': imagePath,
+    'status': 'available',
+    'catalogSeed': true,
+  };
 
   String get ageLabel {
     if (ageMonths < 12) return '$ageMonths mo';
@@ -68,11 +117,11 @@ class DemoPet {
     'vaccinated': vaccinated,
     'neutered': neutered,
     'traits': traits,
-    'isSample': true,
+    'isSample': isSample,
   };
 }
 
-/// One sample product listed in the Store.
+/// One store product (bundled seed catalog or Firestore).
 class DemoProduct {
   final String id;
   final String name;
@@ -87,8 +136,11 @@ class DemoProduct {
   final String description;
   final String imagePath;
 
-  /// Always true — this catalogue is demo data.
-  final bool isSample = true;
+  /// True for the bundled seed catalog; false for Firestore products.
+  final bool isSample;
+
+  /// True when this product came from Firestore `products`.
+  final bool fromFirestore;
 
   const DemoProduct({
     required this.id,
@@ -102,7 +154,43 @@ class DemoProduct {
     required this.stock,
     required this.description,
     required this.imagePath,
+    this.isSample = true,
+    this.fromFirestore = false,
   });
+
+  factory DemoProduct.fromMap(String id, Map<String, dynamic> d) {
+    int i(String k, int fallback) => (d[k] as num?)?.toInt() ?? fallback;
+    return DemoProduct(
+      id: id,
+      name: '${d['name'] ?? 'Product'}',
+      category: '${d['category'] ?? 'Accessories'}',
+      species: '${d['species'] ?? 'All pets'}',
+      pricePkr: i('pricePkr', 0),
+      compareAtPkr: (d['compareAtPkr'] as num?)?.toInt(),
+      rating: (d['rating'] as num?)?.toDouble() ?? 0,
+      reviews: i('reviews', 0),
+      stock: i('stock', 0),
+      description: '${d['description'] ?? ''}',
+      imagePath: '${d['imagePath'] ?? 'assets/images/products/product_01.jpg'}',
+      isSample: false,
+      fromFirestore: true,
+    );
+  }
+
+  /// Firestore document shape for `products/{id}` (admin seed).
+  Map<String, dynamic> toFirestoreMap() => {
+    'name': name,
+    'category': category,
+    'species': species,
+    'pricePkr': pricePkr,
+    if (compareAtPkr != null) 'compareAtPkr': compareAtPkr,
+    'rating': rating,
+    'reviews': reviews,
+    'stock': stock,
+    'description': description,
+    'imagePath': imagePath,
+    'catalogSeed': true,
+  };
 
   bool get inStock => stock > 0;
 
@@ -112,7 +200,7 @@ class DemoProduct {
     'category': category,
     'species': species,
     'pricePkr': pricePkr,
-    'isSample': true,
+    'isSample': isSample,
   };
 }
 
@@ -223,7 +311,7 @@ const _breedsBySpecies = <String, List<String>>{
   'Reptile': ['Leopard Gecko', 'Red-Eared Slider', 'Bearded Dragon'],
 };
 
-/// Distinct photo per sample pet, in `demo-pet-1` … `demo-pet-50` order.
+/// Distinct photo per catalog pet, in `demo-pet-1` … `demo-pet-50` order.
 /// Species cycle: Dog, Cat, Dog, Cat, Bird, Rabbit, Cat, Dog, Fish,
 /// Reptile (15 dogs, 15 cats, 5 each of bird/rabbit/fish/reptile).
 const _petImages = <String>[
@@ -291,10 +379,10 @@ const _cities = [
 ];
 
 const _shelters = [
-  'Happy Paws Shelter (sample)',
-  'City Animal Rescue (sample)',
-  'Second Chance Pets (sample)',
-  'Kindred Tails Foundation (sample)',
+  'Happy Paws Shelter',
+  'City Animal Rescue',
+  'Second Chance Pets',
+  'Kindred Tails Foundation',
 ];
 
 const _traitPool = [
@@ -312,7 +400,7 @@ const _traitPool = [
   'Independent',
 ];
 
-/// 50 sample adoption pets, generated deterministically.
+/// 50 catalog adoption listings, generated deterministically.
 final List<DemoPet> demoAdoptionPets = List<DemoPet>.generate(50, (i) {
   final speciesCycle = [
     'Dog',
@@ -338,7 +426,7 @@ final List<DemoPet> demoAdoptionPets = List<DemoPet>.generate(50, (i) {
     gender: i.isEven ? 'Female' : 'Male',
     city: _cities[i % _cities.length],
     shelter: _shelters[i % _shelters.length],
-    // Fish/reptiles cheaper; dogs/cats a typical sample adoption fee.
+    // Fish/reptiles cheaper; dogs/cats a typical adoption fee.
     adoptionFeePkr: switch (species) {
       'Fish' => 800 + (i % 5) * 400,
       'Bird' => 3500 + (i % 6) * 900,
@@ -354,9 +442,9 @@ final List<DemoPet> demoAdoptionPets = List<DemoPet>.generate(50, (i) {
       _traitPool[(i + 8) % _traitPool.length],
     ],
     story:
-        'Sample profile: $name is a demo ${species.toLowerCase()} listing '
-        'created to show how adoption discovery works in VetAware AI. '
-        'This is not a real animal available for adoption.',
+        '$name is listed in the VetAware adoption catalog. '
+        'Send an inquiry and the listing partner will confirm '
+        'availability and next steps with you.',
     imagePath: _petImages[i],
   );
 });
@@ -608,7 +696,7 @@ const _productSeeds = <(String, String, String, int, String)>[
     'assets/images/tip_exercise.jpg',
   ),
   (
-    'ID Tag Engraved (sample)',
+    'ID Tag Engraved',
     'Accessories',
     'All pets',
     750,
@@ -673,7 +761,7 @@ const _productSeeds = <(String, String, String, int, String)>[
   ),
 ];
 
-/// 50 sample store products, generated deterministically from curated seeds.
+/// 50 catalog store products, generated deterministically from curated seeds.
 final List<DemoProduct> demoStoreProducts = List<DemoProduct>.generate(50, (i) {
   final seed = _productSeeds[i % _productSeeds.length];
   // First pass uses seeds as-is; prices vary slightly per index so the
@@ -690,10 +778,12 @@ final List<DemoProduct> demoStoreProducts = List<DemoProduct>.generate(50, (i) {
     reviews: 12 + ((i * 37) % 480),
     stock: i % 11 == 7 ? 0 : 3 + ((i * 7) % 40),
     description:
-        'Sample product listing for demonstration. ${seed.$1} — '
-        'demo catalogue entry for ${seed.$3.toLowerCase()} care; '
-        'not real stock and no real order will be shipped.',
-    imagePath: seed.$5,
+        '${seed.$1} — catalog entry for ${seed.$3.toLowerCase()} care. '
+        'Availability is confirmed when your order is placed.',
+    // Distinct tile per product (assets/images/products/), generated
+    // from the credited species photo; see tool/make_product_tiles.py.
+    imagePath:
+        'assets/images/products/product_${(i + 1).toString().padLeft(2, '0')}.jpg',
   );
 });
 

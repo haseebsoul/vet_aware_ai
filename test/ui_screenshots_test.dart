@@ -1,7 +1,8 @@
 // Golden screenshots of the main screens -> docs/ui-review/after/.
 // Regenerate with: flutter test --update-goldens test/ui_screenshots_test.dart
 import 'dart:io';
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,33 +34,78 @@ import 'package:vet_aware_ai/widgets/bottom_nav_bar.dart';
 Future<void> loadFonts() async {
   for (final f in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
     final loader = FontLoader('Manrope')
-      ..addFont(Future.value(ByteData.sublistView(
-          File('assets/fonts/Manrope-$f.ttf').readAsBytesSync())));
+      ..addFont(
+        Future.value(
+          ByteData.sublistView(
+            File('assets/fonts/Manrope-$f.ttf').readAsBytesSync(),
+          ),
+        ),
+      );
     await loader.load();
   }
   final icons = FontLoader('MaterialIcons')
-    ..addFont(Future.value(ByteData.sublistView(File(
-            '${Platform.environment['HOME']}/workspace/.flutter-sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf')
-        .readAsBytesSync())));
+    ..addFont(
+      Future.value(
+        ByteData.sublistView(
+          File(
+            '${Platform.environment['HOME']}/workspace/.flutter-sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+          ).readAsBytesSync(),
+        ),
+      ),
+    );
   await icons.load();
 }
 
 const pets = [
-  Pet(id: '1', name: 'Bella', species: 'Dog', breed: 'Golden Retriever', age: 4, gender: 'Female', weightKg: 28.5, imagePath: 'assets/images/bella_dog.jpg', notes: 'Loves morning walks and gentle play.', isFavourite: true, vaccinationStatus: VaccinationStatus.vaccinated),
-  Pet(id: '2', name: 'Luna', species: 'Cat', breed: 'British Shorthair', age: 3, gender: 'Female', weightKg: 4.6, imagePath: 'assets/images/luna_cat.jpg', notes: 'Calm, curious and happiest near a sunny window.', vaccinationStatus: VaccinationStatus.vaccinated),
-  Pet(id: '3', name: 'Max', species: 'Dog', breed: 'Pug', age: 5, gender: 'Male', weightKg: 9.2, imagePath: 'assets/images/max_dog.jpg', vaccinationStatus: VaccinationStatus.notVaccinated),
+  Pet(
+    id: '1',
+    name: 'Bella',
+    species: 'Dog',
+    breed: 'Golden Retriever',
+    age: 4,
+    gender: 'Female',
+    weightKg: 28.5,
+    imagePath: 'assets/images/bella_dog.jpg',
+    notes: 'Loves morning walks and gentle play.',
+    isFavourite: true,
+    vaccinationStatus: VaccinationStatus.vaccinated,
+  ),
+  Pet(
+    id: '2',
+    name: 'Luna',
+    species: 'Cat',
+    breed: 'British Shorthair',
+    age: 3,
+    gender: 'Female',
+    weightKg: 4.6,
+    imagePath: 'assets/images/luna_cat.jpg',
+    notes: 'Calm, curious and happiest near a sunny window.',
+    vaccinationStatus: VaccinationStatus.vaccinated,
+  ),
+  Pet(
+    id: '3',
+    name: 'Max',
+    species: 'Dog',
+    breed: 'Pug',
+    age: 5,
+    gender: 'Male',
+    weightKg: 9.2,
+    imagePath: 'assets/images/max_dog.jpg',
+    vaccinationStatus: VaccinationStatus.notVaccinated,
+  ),
 ];
 
 Widget app(Widget child, {bool nav = false, int tab = 0}) => MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      home: Scaffold(
-        extendBody: true,
-        body: child,
-        bottomNavigationBar:
-            nav ? BottomNavBar(currentIndex: tab, onTabSelected: (_) {}) : null,
-      ),
-    );
+  debugShowCheckedModeBanner: false,
+  theme: AppTheme.lightTheme,
+  home: Scaffold(
+    extendBody: true,
+    body: child,
+    bottomNavigationBar: nav
+        ? BottomNavBar(currentIndex: tab, onTabSelected: (_) {})
+        : null,
+  ),
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -76,15 +122,18 @@ void main() {
     'login': () => app(const LoginScreen()),
     'signup': () => app(const SignUpScreen()),
     'home': () => app(
-        HomeScreen(petsStream: Stream.value(pets), displayName: 'Haseeb'),
-        nav: true),
+      HomeScreen(petsStream: Stream.value(pets), displayName: 'Haseeb'),
+      nav: true,
+    ),
     'my_pets': () =>
         app(MyPetsScreen(petsStream: Stream.value(pets)), nav: true, tab: 1),
     'discover': () => app(const DiscoverScreen(), nav: true, tab: 2),
-    'health': () => app(const HealthScreen(initialPets: pets), nav: true, tab: 3),
+    'health': () =>
+        app(const HealthScreen(initialPets: pets), nav: true, tab: 3),
     'messages': () => app(const MessagesScreen(), nav: true, tab: 4),
     'profile': () => app(
-        const ProfileScreen(displayName: 'Haseeb', email: 'haseeb@example.com')),
+      const ProfileScreen(displayName: 'Haseeb', email: 'haseeb@example.com'),
+    ),
     'doctors': () => app(const DoctorsScreen()),
     'store': () => app(const StoreScreen()),
     'cart': () => app(const CartScreen()),
@@ -104,8 +153,10 @@ void main() {
       await tester.pumpWidget(e.value());
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pump(const Duration(milliseconds: 300));
-      await expectLater(find.byType(MaterialApp),
-          matchesGoldenFile('../docs/ui-review/after/${e.key}.png'));
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('../docs/ui-review/after/${e.key}.png'),
+      );
     });
   }
 }

@@ -1,0 +1,106 @@
+rules_version = '2';
+
+// VetAware AI — Cloud Storage rules (forward-looking: the client still
+// stores images as base64 in Firestore; these paths are the migration
+// target, see docs/FIREBASE_SCHEMA.md).
+// Private medical + credential files are owner-only (credentials also
+// readable by an admin-claim holder for verification). No public reads.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() { return request.auth != null; }
+    function isSelf(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+    function isAdmin() {
+      return signedIn() && 'admin' in request.auth.token
+        && request.auth.token.admin == true;
+    }
+    function isImage() {
+      return request.resource.contentType.matches('image/(jpeg|png|webp|heic)');
+    }
+    function isDoc() {
+      return request.resource.contentType
+        .matches('(application/pdf|image/(jpeg|png|webp|heic))');
+    }
+    function maxMb(mb) {
+      return request.resource.size < mb * 1024 * 1024;
+    }
+    // If the client stamps owner metadata it must match the path owner.
+    function ownerMetaOk(userId) {
+      return !('ownerUid' in request.resource.metadata)
+        || request.resource.metadata.ownerUid == userId;
+    }
+
+    // Profile photo: owner only.
+    match /users/{userId}/profile/{fileName} {
+      allow read, delete: if isSelf(userId);
+      allow create, update: if isSelf(userId) && isImage() && maxMb(5)
+        && ownerMetaOk(userId);
+    }
+
+    // Pet photos: owner only.
+    match /users/{userId}/pets/{petId}/{fileName} {
+      allow read, delete: if isSelf(userId);
+      allow create, update: if isSelf(userId) && isImage() && maxMb(10)
+        && ownerMetaOk(userId);
+    }
+
+    // Private medical files (reports, lab results, prescriptions):
+    // owner only. A doctor receives access via sharedReports metadata,
+    // never by direct bucket access; serve doctor copies through a
+    // short-lived signed URL minted by a Cloud Function after checking
+    // consent + verified-doctor status.
+    match /users/{userId}/medical/{allPaths=**} {
+      allow read, delete: if isSelf(userId);
+      allow create, update: if isSelf(userId) && isDoc() && maxMb(20)
+        && ownerMetaOk(userId);
+    }
+
+    // Doctor credential uploads: owner + verifying admin only.
+    match /users/{userId}/credentials/{fileName} {
+      allow read: if isSelf(userId) || isAdmin();
+      allow create, update: if isSelf(userId) && isDoc() && maxMb(10)
+        && ownerMetaOk(userId);
+      allow delete: if isSelf(userId) || isAdmin();
+    }
+
+    // Chat attachments: only the two conversation participants
+    // (checked against the Firestore conversation document).
+    match /conversations/{conversationId}/{userId}/{fileName} {
+      function isParticipant() {
+        return signedIn()
+          && request.auth.uid in
+             firestore.get(/databases/(default)/documents/conversations/$(conversationId)).data.participants;
+      }
+      allow read, delete: if isParticipant()
+        && (request.auth.uid == userId || resource.metadata.ownerUid == request.auth.uid);
+      allow create, update: if isParticipant() && isSelf(userId)
+        && (isImage()
+            || request.resource.contentType.matches('audio/(mpeg|mp4|aac|ogg)'))
+        && maxMb(10) && ownerMetaOk(userId);
+    }
+
+    // Public doctor directory photo: signed-in read, owner write.
+    match /public/doctors/{userId}/{fileName} {
+      allow read: if signedIn();
+      allow create, update: if isSelf(userId) && isImage() && maxMb(5)
+        && ownerMetaOk(userId);
+      allow delete: if isSelf(userId) || isAdmin();
+    }
+
+    // Catalogue imagery (adoption listings / products): admin write.
+    match /public/listings/{fileName} {
+      allow read: if signedIn();
+      allow write: if isAdmin() && isImage() && maxMb(10);
+    }
+    match /public/products/{fileName} {
+      allow read: if signedIn();
+      allow write: if isAdmin() && isImage() && maxMb(10);
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

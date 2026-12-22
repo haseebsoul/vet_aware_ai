@@ -1,9 +1,10 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-import '../data/doctors.dart';
+import '../data/registered_doctor.dart';
+import '../services/doctor_repository.dart';
 import '../models/pet.dart';
 import '../services/ai_chat_repository.dart';
 import '../services/ai_provider.dart';
@@ -14,7 +15,7 @@ import '../widgets/app_button.dart';
 import '../widgets/app_snack.dart';
 import 'shared_reports_screen.dart';
 
-/// Generates a care report from an AI conversation: preview, copy,
+/// Generates a care report from an AI conversation: review, copy,
 /// manual-PDF export (bytes generated on device; see report_pdf.dart for
 /// why no pdf/printing dependency), and sharing to a doctor through
 /// Firestore `sharedReports` after explicit consent.
@@ -93,6 +94,13 @@ class _AiReportScreenState extends State<AiReportScreen> {
   String _statusLabel = 'Draft (not saved yet)';
 
   Future<void> _shareWithDoctor() async {
+    List<RegisteredDoctor> registered = const [];
+    try {
+      registered = await DoctorRepository.fetchRegistered();
+    } catch (_) {
+      registered = const [];
+    }
+    if (!mounted) return;
     final doctorName = TextEditingController();
     final doctorUid = TextEditingController();
     var consent = false;
@@ -112,19 +120,35 @@ class _AiReportScreenState extends State<AiReportScreen> {
                   'a veterinarian you trust.',
                 ),
                 const SizedBox(height: 14),
-                DropdownButtonFormField<String>(
-                  decoration: const InputDecoration(
-                    labelText: 'Doctor (sample profiles)',
+                if (registered.isEmpty)
+                  const Text(
+                    'No doctor is registered on VetAware yet. Enter '
+                    'your veterinarian\'s name and VetAware user ID '
+                    'below, or copy the report to share with their '
+                    'clinic directly.',
+                  )
+                else
+                  DropdownButtonFormField<String>(
+                    decoration: const InputDecoration(
+                      labelText: 'Doctor registered on VetAware',
+                    ),
+                    items: [
+                      for (final doctor in registered)
+                        DropdownMenuItem(
+                          value: doctor.id,
+                          child: Text(doctor.name),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      final match = registered
+                          .where((d) => d.id == value)
+                          .firstOrNull;
+                      if (match != null) {
+                        doctorName.text = match.name;
+                        doctorUid.text = match.id;
+                      }
+                    },
                   ),
-                  items: [
-                    for (final doctor in sampleDoctors)
-                      DropdownMenuItem(
-                        value: doctor.name,
-                        child: Text(doctor.name),
-                      ),
-                  ],
-                  onChanged: (value) => doctorName.text = value ?? '',
-                ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: doctorName,

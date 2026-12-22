@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vet_aware_ai/data/demo_catalog.dart';
+import 'package:vet_aware_ai/data/doctor_directory.dart';
 import 'package:vet_aware_ai/screens/cart_screen.dart';
 import 'package:vet_aware_ai/screens/admin_screen.dart';
 import 'package:vet_aware_ai/screens/discover_screen.dart';
@@ -17,7 +18,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  test('demo catalogue has 50 sample pets and 50 sample products', () {
+  test('bundled catalog has 50 listings and 50 products', () {
     expect(demoAdoptionPets.length, 50);
     expect(demoStoreProducts.length, 50);
     expect(demoAdoptionPets.every((p) => p.isSample), isTrue);
@@ -40,6 +41,30 @@ void main() {
       demoStoreProducts.every((p) => p.imagePath.startsWith('assets/images/')),
       isTrue,
     );
+    // Distinct image per product and per adoption listing.
+    expect(demoStoreProducts.map((p) => p.imagePath).toSet().length, 50);
+    expect(demoAdoptionPets.map((p) => p.imagePath).toSet().length, 50);
+    // Seed maps carry the Firestore shape.
+    expect(demoAdoptionPets.first.toFirestoreMap()['status'], 'available');
+    expect(demoStoreProducts.first.toFirestoreMap()['catalogSeed'], isTrue);
+    // No visible demo/sample wording in catalog copy.
+    for (final pet in demoAdoptionPets) {
+      expect(pet.story.toLowerCase(), isNot(contains('sample')));
+      expect(pet.shelter.toLowerCase(), isNot(contains('sample')));
+    }
+    for (final product in demoStoreProducts) {
+      expect(product.description.toLowerCase(), isNot(contains('sample')));
+      expect(product.name.toLowerCase(), isNot(contains('sample')));
+    }
+  });
+
+  test('public doctor directory has 24 sourced unclaimed profiles', () {
+    expect(doctorDirectory.length, 24);
+    expect(doctorDirectory.map((d) => d.id).toSet().length, 24);
+    for (final d in doctorDirectory) {
+      expect(d.sourceUrl, startsWith('https://'));
+      expect(d.status, contains('not yet on VetAware'));
+    }
   });
 
   test('ranking puts favourites and preferred species first', () {
@@ -76,14 +101,13 @@ void main() {
     expect(LocalStore.cartCount, 0);
   });
 
-  testWidgets('discover shows sample pets with pagination control', (
-    tester,
-  ) async {
+  testWidgets('discover shows adoption listings catalog', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: DiscoverScreen()));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Discover'), findsOneWidget);
-    expect(find.textContaining('Sample adoption listings'), findsOneWidget);
-    expect(find.text('SAMPLE'), findsWidgets);
+    expect(find.textContaining('Adoption listings catalog'), findsOneWidget);
+    expect(find.text('SAMPLE'), findsNothing);
+    expect(find.textContaining('sample'), findsNothing);
   });
 
   testWidgets('doctors directory, dashboard, admin and cart render', (
@@ -92,28 +116,35 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: DoctorsScreen()));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Find a vet'), findsOneWidget);
+    expect(find.text('Registered on VetAware'), findsOneWidget);
+    // Guests get an honest empty state for registered doctors.
+    expect(
+      find.textContaining('Sign in to see registered doctors'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Public vet directory (24)'), findsOneWidget);
+    expect(find.text('SAMPLE'), findsNothing);
 
     await tester.pumpWidget(const MaterialApp(home: DoctorDashboardScreen()));
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.textContaining('SAMPLE MODE'), findsOneWidget);
-    expect(find.text('Cases'), findsWidgets);
+    expect(find.text('Doctor account required'), findsOneWidget);
+    expect(find.textContaining('SAMPLE'), findsNothing);
 
     await tester.pumpWidget(const MaterialApp(home: AdminScreen()));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Admin access required'), findsOneWidget);
-    await tester.tap(find.text('Preview with sample data'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('SAMPLE PREVIEW'), findsOneWidget);
+    expect(find.textContaining('Preview with sample data'), findsNothing);
 
     await tester.pumpWidget(const MaterialApp(home: CartScreen()));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Cart'), findsOneWidget);
   });
 
-  testWidgets('store shows sample products', (tester) async {
+  testWidgets('store shows product catalog', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: StoreScreen()));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Pet store'), findsOneWidget);
-    expect(find.textContaining('Sample catalogue'), findsOneWidget);
+    expect(find.textContaining('Product catalog'), findsOneWidget);
+    expect(find.text('SAMPLE'), findsNothing);
   });
 }

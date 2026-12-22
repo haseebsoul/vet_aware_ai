@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -62,7 +62,9 @@ Future<void> s5Save(
   if (context.mounted) {
     s5Snack(
       context,
-      synced
+      Slice5Store.isSample(record)
+          ? '$doneMessage Saved on this device only.'
+          : synced
           ? doneMessage
           : '$doneMessage Saved on this device (offline cache) — it will sync when signed in/online.',
     );
@@ -997,7 +999,7 @@ class _EmergencyQrScreenState extends State<EmergencyQrScreen> {
           TextButton.icon(
             onPressed: () => setState(() {}),
             icon: const Icon(Icons.refresh_rounded, size: 16),
-            label: const Text('Refresh QR preview'),
+            label: const Text('Refresh QR code'),
           ),
         ],
       ),
@@ -1367,6 +1369,8 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       'doctorId': appt['doctorId'],
       'doctorName': appt['doctorName'],
       'isSampleDoctor': appt['isSampleDoctor'] == true,
+      // Legacy on-device reviews stay on-device only.
+      'sample': appt['isSampleDoctor'] == true,
       'stars': stars,
       'comment': comment.text.trim(),
       'reviewerName': FirebaseAuthService.displayName,
@@ -1421,8 +1425,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                     subtitle: Text(
-                      '${a['petName']} · ${a['dateIso']} ${a['slot']}'
-                      '${a['isSampleDoctor'] == true ? ' · sample doctor' : ''}',
+                      '${a['petName']} · ${a['dateIso']} ${a['slot']}',
                     ),
                     trailing: FilledButton(
                       style: FilledButton.styleFrom(
@@ -1462,7 +1465,6 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
                               ),
                             ),
                           ),
-                          if (r['isSampleDoctor'] == true) const SampleBadge(),
                           const SizedBox(width: 6),
                           s5SyncChip(r),
                         ],
@@ -1604,10 +1606,11 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             if (!_isRealRole) ...[
               SampleBanner(
                 text:
-                    'PREVIEW — your account role is "${_accountRole ?? 'owner'}", '
-                    'not "${widget.role}". Items you add are saved on '
-                    'this device/under your account as a preview, never '
-                    'presented as a real ${widget.role}.',
+                    'PERSONAL PLANNER — your account role is '
+                    '"${_accountRole ?? 'owner'}", not "${widget.role}". '
+                    'Items you add are saved to your account as a '
+                    'personal list; they are not published as a '
+                    '${widget.role} workspace.',
               ),
               const SizedBox(height: 14),
             ],
@@ -1658,7 +1661,8 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
                               ),
                             ),
                           ),
-                          if (item['preview'] == true) const SampleBadge(),
+                          if (item['preview'] == true)
+                            const StatusBadge(label: 'PERSONAL'),
                           const SizedBox(width: 6),
                           s5SyncChip(item),
                         ],

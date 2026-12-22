@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 import '../widgets/app_button.dart';
@@ -84,9 +84,7 @@ class WelcomeScreen extends StatelessWidget {
                 width: double.infinity,
                 decoration: BoxDecoration(
                   color: context.palette.background,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(32),
-                  ),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
                 ),
                 padding: const EdgeInsets.fromLTRB(
                   AppTheme.screenPadding,

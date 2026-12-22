@@ -40,9 +40,15 @@ built-in Flutter equivalent) is wired in
   notification center with **dedupe by FCM message ID**.
 - Payload: `notification.title/body`, `data.kind` (a `NotificationKind`
   name, e.g. `doctorReply`), optional `data.route`, `data.eventId`.
-- Device tokens are saved to `users/{uid}.fcmTokens` (arrayUnion) and
-  refreshed on rotation. A server/Cloud Function still needs to send
-  the actual FCM messages using those tokens — no sender is included.
+- Registration uses the FID-based API (`register()` / `onRegistered`,
+  replacing the deprecated `getToken` / `onTokenRefresh`): the Firebase
+  Installation ID is saved to `users/{uid}.fcmInstallationIds`
+  (arrayUnion) as the direct-send target. This needs the platform
+  flags `firebase_messaging_installation_id_enabled` (AndroidManifest)
+  and `FirebaseMessagingInstallationIdEnabled` (iOS/macOS Info.plist),
+  which are set. A server/Cloud Function still needs to send the
+  actual FCM messages to those installation IDs — no sender is
+  included, and end-to-end push remains UNVERIFIED on device.
 - **Web is guarded/skipped**: FCM web needs a VAPID key and a
   `firebase-messaging-sw.js` service worker, which are not configured.
   The in-app center works on web regardless.

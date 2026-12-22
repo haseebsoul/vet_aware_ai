@@ -59,8 +59,17 @@ class PushNotificationService {
       });
       final initial = await messaging.getInitialMessage();
       if (initial != null) await handleRemoteMessage(initial);
-      await _saveToken(await messaging.getToken());
-      messaging.onTokenRefresh.listen(_saveToken);
+      // FID-based registration replaces the deprecated token API
+      // (getToken/onTokenRefresh). Requires the platform flags set in
+      // AndroidManifest.xml / Info.plist; if a build lacks them,
+      // register() throws and push addressing stays unset — the
+      // in-app center above keeps working either way.
+      try {
+        messaging.onRegistered.listen(_saveInstallationId);
+        await messaging.register();
+      } catch (_) {
+        /* registration unavailable on this build/platform */
+      }
     } catch (_) {
       // Push must never block startup (no Firebase in tests, no
       // permission, simulator without APNs, …).
@@ -82,13 +91,15 @@ class PushNotificationService {
     );
   }
 
-  static Future<void> _saveToken(String? token) async {
+  /// Stores this install's Firebase Installation ID (the FCM
+  /// direct-send target under FID registration) on the user doc.
+  static Future<void> _saveInstallationId(String installationId) async {
     final uid = FirebaseAuthService.uid;
-    if (token == null || token.isEmpty || uid == null) return;
+    if (installationId.isEmpty || uid == null) return;
     try {
       await FirebaseFirestore.instance.collection('users').doc(uid).set({
-        'fcmTokens': FieldValue.arrayUnion([token]),
-        'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
+        'fcmInstallationIds': FieldValue.arrayUnion([installationId]),
+        'fcmInstallationUpdatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
     } catch (_) {}
   }

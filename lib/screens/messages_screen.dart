@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../services/firebase_auth_service.dart';
@@ -11,9 +11,9 @@ import 'notifications_screen.dart';
 import '../design_system/motion.dart';
 
 /// Real-time 1-1 messaging inbox (Firestore `conversations`).
-/// Sample doctor profiles have no VetAware account, so they cannot be
-/// messaged — starting a chat needs the other person's real user ID,
-/// which the UI states plainly instead of faking a conversation.
+/// Public directory profiles have no VetAware account yet, so they
+/// cannot be messaged — starting a chat needs the other person's
+/// VetAware user ID.
 class MessagesScreen extends StatefulWidget {
   final MessagingRepository? repository;
   const MessagesScreen({super.key, this.repository});
@@ -39,9 +39,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'Enter the other person\'s VetAware user ID. Sample doctor '
-                'profiles are demos without accounts and cannot receive '
-                'messages.',
+                'Enter the other person\'s VetAware user ID. Public '
+                'directory profiles are not on VetAware yet and '
+                'cannot receive messages.',
               ),
               const SizedBox(height: 8),
               Text(

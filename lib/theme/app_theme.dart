@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../design_system/tokens.dart';
 
@@ -57,15 +57,16 @@ enum AccentTheme {
     this.primary,
     this.deep,
     this.soft,
-    this.border, [
-    this.onPrimary = Colors.white,
-  ]);
+    this.border,
+  );
   final String label;
   final Color primary;
   final Color deep;
   final Color soft;
   final Color border;
-  final Color onPrimary;
+
+  /// Foreground on [primary]; every accent is dark enough for white.
+  final Color onPrimary = Colors.white;
 
   /// Themes shown in the picker (legacy [maroon] excluded).
   static List<AccentTheme> get selectable =>
@@ -375,9 +376,8 @@ class AppTheme {
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? Colors.white
-              : p.muted,
+          (states) =>
+              states.contains(WidgetState.selected) ? Colors.white : p.muted,
         ),
         trackColor: WidgetStateProperty.resolveWith(
           (states) =>

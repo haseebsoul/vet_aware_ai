@@ -1,11 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vet_aware_ai/main.dart';
 
 void main() {
   testWidgets('signed-out user cannot open Home directly', (tester) async {
     await tester.pumpWidget(const VetAwareApp());
-    Navigator.of(tester.element(find.textContaining('Know your companion'))).pushNamed('/home');
+    Navigator.of(tester.element(find.textContaining('Know your companion')))
+        .pushNamed('/home');
     await tester.pumpAndSettle();
     expect(find.text('Sign In'), findsWidgets);
     expect(find.textContaining('Haseeb'), findsNothing);
@@ -15,7 +16,9 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const VetAwareApp());
-    final navigator = Navigator.of(tester.element(find.textContaining('Know your companion')));
+    final navigator = Navigator.of(
+      tester.element(find.textContaining('Know your companion')),
+    );
     navigator.pushNamed('/does-not-exist');
     await tester.pumpAndSettle();
     expect(find.text('That page does not exist.'), findsOneWidget);

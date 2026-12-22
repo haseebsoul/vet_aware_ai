@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -367,7 +367,9 @@ class _AddPetScreenState extends State<AddPetScreen> {
                     style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w600,
-                      color: value == null ? context.palette.muted : context.palette.ink,
+                      color: value == null
+                          ? context.palette.muted
+                          : context.palette.ink,
                     ),
                   ),
                 ),

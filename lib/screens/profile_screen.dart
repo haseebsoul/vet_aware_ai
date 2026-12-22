@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../services/app_preferences.dart';
@@ -315,7 +315,7 @@ class ProfileScreen extends StatelessWidget {
                   ListTile(
                     leading: _SettingsIcon(icon: Icons.storefront_rounded),
                     title: const Text('Store'),
-                    subtitle: const Text('Sample catalogue, sandbox checkout'),
+                    subtitle: const Text('Catalog, cash on delivery'),
                     trailing: Icon(
                       Icons.chevron_right_rounded,
                       color: context.palette.muted,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Local snackbar helper so AI/messaging screens don't depend on
 /// pet_actions (and its transitive screen imports).

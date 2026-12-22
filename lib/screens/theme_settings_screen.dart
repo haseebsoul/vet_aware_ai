@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../design_system/design_system.dart';
 import '../services/app_preferences.dart';
 import '../services/sound_service.dart';
 import '../theme/app_theme.dart';
 
-/// Theme selector with live preview cards. Tapping a card applies and
+/// Theme selector with live theme cards. Tapping a card applies and
 /// persists the theme for the signed-in account on this device.
 class ThemeSettingsScreen extends StatelessWidget {
   const ThemeSettingsScreen({super.key});
@@ -31,7 +31,7 @@ class ThemeSettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'Preview each theme below. Your choice is saved for your '
+                'Try each theme below. Your choice is saved for your '
                 'account on this device.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),

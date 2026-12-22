@@ -1,15 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/demo_catalog.dart';
-import '../data/doctors.dart';
+import '../data/doctor_directory.dart';
 import '../data/learn_articles.dart';
+import '../services/catalog_repository.dart';
 import 'doctors_screen.dart';
 import 'pet_care_awareness_screen.dart';
 import 'store_screen.dart';
 
-/// Global search (SRS FR-061/F059) across the content the signed-in user
-/// may see: sample doctors, sample store products, learning articles and
-/// sample adoption pets. Demo data stays labelled as sample.
+/// Global search (SRS FR-061/F059): public doctor directory, store
+/// catalog, learning articles and adoption listings. Catalog results
+/// come from Firestore when seeded, otherwise the bundled catalog.
 class GlobalSearchScreen extends StatefulWidget {
   const GlobalSearchScreen({super.key});
   @override
@@ -18,6 +19,19 @@ class GlobalSearchScreen extends StatefulWidget {
 
 class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   String _q = '';
+  List<DemoProduct> _catalogProducts = demoStoreProducts;
+  List<DemoPet> _catalogPets = demoAdoptionPets;
+
+  @override
+  void initState() {
+    super.initState();
+    CatalogRepository.loadProducts().then((v) {
+      if (mounted) setState(() => _catalogProducts = v);
+    });
+    CatalogRepository.loadAdoptionListings().then((v) {
+      if (mounted) setState(() => _catalogPets = v);
+    });
+  }
 
   bool _hit(String hay) => hay.toLowerCase().contains(_q.trim().toLowerCase());
 
@@ -25,28 +39,33 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
   Widget build(BuildContext context) {
     final q = _q.trim();
     final doctors = q.isEmpty
-        ? <Doctor>[]
-        : sampleDoctors
-            .where((d) => _hit('${d.name} ${d.specialization} ${d.clinic}'))
-            .toList();
+        ? <DirectoryDoctor>[]
+        : doctorDirectory
+              .where(
+                (d) => _hit(
+                  '${d.name} ${d.specialization ?? ''} ${d.clinic} ${d.city}',
+                ),
+              )
+              .toList();
     final products = q.isEmpty
         ? <DemoProduct>[]
-        : demoStoreProducts
-            .where((p) => _hit('${p.name} ${p.category} ${p.species}'))
-            .take(10)
-            .toList();
+        : _catalogProducts
+              .where((p) => _hit('${p.name} ${p.category} ${p.species}'))
+              .take(10)
+              .toList();
     final articles = q.isEmpty
         ? <LearnArticle>[]
         : learnArticles
-            .where((a) => _hit('${a.title} ${a.category} ${a.summary}'))
-            .toList();
+              .where((a) => _hit('${a.title} ${a.category} ${a.summary}'))
+              .toList();
     final pets = q.isEmpty
         ? <DemoPet>[]
-        : demoAdoptionPets
-            .where((p) => _hit('${p.name} ${p.breed} ${p.species} ${p.city}'))
-            .take(10)
-            .toList();
-    final empty = q.isNotEmpty &&
+        : _catalogPets
+              .where((p) => _hit('${p.name} ${p.breed} ${p.species} ${p.city}'))
+              .take(10)
+              .toList();
+    final empty =
+        q.isNotEmpty &&
         doctors.isEmpty &&
         products.isEmpty &&
         articles.isEmpty &&
@@ -59,9 +78,13 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
-                child: Text(title,
-                    style: const TextStyle(
-                        fontSize: 17, fontWeight: FontWeight.w800)),
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
               ...tiles,
             ],
@@ -89,69 +112,71 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           Expanded(
             child: q.isEmpty
                 ? const Center(
-                    child: Text('Search doctors, the store, learning '
-                        'articles and sample adoption pets.'))
+                    child: Text(
+                      'Search doctors, the store catalog, '
+                      'learning articles and adoption listings.',
+                    ),
+                  )
                 : empty
-                    ? Center(child: Text('No results for "$q".'))
-                    : ListView(
-                        children: [
-                          section('Doctors (sample directory)', [
-                            for (final d in doctors)
-                              ListTile(
-                                leading: const Icon(
-                                    Icons.medical_services_rounded),
-                                title: Text(d.name),
-                                subtitle:
-                                    Text('${d.specialization} · ${d.clinic}'),
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                      builder: (_) =>
-                                          DoctorDetailScreen(doctor: d)),
-                                ),
+                ? Center(child: Text('No results for "$q".'))
+                : ListView(
+                    children: [
+                      section('Doctors (public directory)', [
+                        for (final d in doctors)
+                          ListTile(
+                            leading: const Icon(Icons.medical_services_rounded),
+                            title: Text(d.name),
+                            subtitle: Text(
+                              '${d.specialization ?? d.clinic} · '
+                              '${d.city} · Not yet on VetAware',
+                            ),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    DirectoryDoctorDetailScreen(doctor: d),
                               ),
-                          ]),
-                          section('Store (sample catalogue)', [
-                            for (final p in products)
-                              ListTile(
-                                leading:
-                                    const Icon(Icons.storefront_rounded),
-                                title: Text(p.name),
-                                subtitle: Text(
-                                    '${p.category} · Rs ${p.pricePkr}'),
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                      builder: (_) => ProductDetailScreen(
-                                          product: p)),
-                                ),
+                            ),
+                          ),
+                      ]),
+                      section('Store catalog', [
+                        for (final p in products)
+                          ListTile(
+                            leading: const Icon(Icons.storefront_rounded),
+                            title: Text(p.name),
+                            subtitle: Text('${p.category} · Rs ${p.pricePkr}'),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => ProductDetailScreen(product: p),
                               ),
-                          ]),
-                          section('Learning', [
-                            for (final a in articles)
-                              ListTile(
-                                leading: const Icon(Icons.menu_book_rounded),
-                                title: Text(a.title),
-                                subtitle: Text(a.category),
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                      builder: (_) =>
-                                          ArticleDetailScreen(article: a)),
-                                ),
+                            ),
+                          ),
+                      ]),
+                      section('Learning', [
+                        for (final a in articles)
+                          ListTile(
+                            leading: const Icon(Icons.menu_book_rounded),
+                            title: Text(a.title),
+                            subtitle: Text(a.category),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => ArticleDetailScreen(article: a),
                               ),
-                          ]),
-                          section('Adoption (sample listings)', [
-                            for (final p in pets)
-                              ListTile(
-                                leading: const Icon(Icons.pets_rounded),
-                                title: Text(p.name),
-                                subtitle:
-                                    Text('${p.breed} · ${p.city} · SAMPLE'),
-                                onTap: () =>
-                                    Navigator.of(context).pushNamed('/discover'),
-                              ),
-                          ]),
-                          const SizedBox(height: 32),
-                        ],
-                      ),
+                            ),
+                          ),
+                      ]),
+                      section('Adoption listings', [
+                        for (final p in pets)
+                          ListTile(
+                            leading: const Icon(Icons.pets_rounded),
+                            title: Text(p.name),
+                            subtitle: Text('${p.breed} · ${p.city}'),
+                            onTap: () =>
+                                Navigator.of(context).pushNamed('/discover'),
+                          ),
+                      ]),
+                      const SizedBox(height: 32),
+                    ],
+                  ),
           ),
         ],
       ),

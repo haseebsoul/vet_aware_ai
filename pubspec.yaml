@@ -23,6 +23,7 @@ dependencies:
   record: ^7.2.0
   # Real custom WAV playback (assets/sounds) on web + mobile.
   audioplayers: ^6.8.1
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:
@@ -34,6 +35,7 @@ flutter:
   assets:
     - assets/images/
     - assets/images/pets/
+    - assets/images/products/
     - assets/sounds/
   fonts:
     - family: Manrope

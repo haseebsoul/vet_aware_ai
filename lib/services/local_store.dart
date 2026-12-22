@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/demo_catalog.dart';
@@ -35,10 +35,10 @@ String formatPkr(num amount) {
   return buf.toString();
 }
 
-/// Small "SAMPLE" badge used wherever demo data is shown.
-class SampleBadge extends StatelessWidget {
+/// Small status badge (e.g. "ON THIS DEVICE", "UNCLAIMED").
+class StatusBadge extends StatelessWidget {
   final String label;
-  const SampleBadge({super.key, this.label = 'SAMPLE'});
+  const StatusBadge({super.key, this.label = 'STATUS'});
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -58,10 +58,10 @@ class SampleBadge extends StatelessWidget {
   );
 }
 
-/// Honest banner explaining demo data.
-class SampleBanner extends StatelessWidget {
+/// Honest status banner (availability, on-device records, etc.).
+class StatusBanner extends StatelessWidget {
   final String text;
-  const SampleBanner({super.key, required this.text});
+  const StatusBanner({super.key, required this.text});
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
@@ -79,7 +79,7 @@ class SampleBanner extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SampleBadge(),
+              const StatusBadge(label: 'NOTE'),
               const SizedBox(height: 6),
               Text(
                 text,
@@ -95,6 +95,10 @@ class SampleBanner extends StatelessWidget {
     ),
   );
 }
+
+/// Back-compat aliases; new code uses [StatusBadge] / [StatusBanner].
+typedef SampleBadge = StatusBadge;
+typedef SampleBanner = StatusBanner;
 
 class EmptyState extends StatelessWidget {
   final IconData icon;
@@ -175,8 +179,8 @@ class FilterPill extends StatelessWidget {
   );
 }
 
-/// Persisted local state for Slice B: discover favourites, adoption
-/// inquiries, cart, wishlist and local (guest / sandbox) orders.
+/// Persisted local state: discover favourites, adoption
+/// inquiries, cart, wishlist and local (guest / offline) orders.
 /// Stored in SharedPreferences; signed-in orders also go to Firestore.
 class LocalStore {
   LocalStore._();
@@ -194,10 +198,17 @@ class LocalStore {
   /// productId -> quantity
   static final Map<String, int> cart = {};
 
+  /// Firestore catalog products loaded this session, so cart rows and
+  /// totals use live catalog data when it has been seeded.
+  static final Map<String, DemoProduct> productOverrides = {};
+
+  static DemoProduct? productById(String id) =>
+      productOverrides[id] ?? demoProductById(id);
+
   /// Local order records (newest first), JSON-safe maps.
   static final List<Map<String, dynamic>> localOrders = [];
 
-  /// Local appointment requests (guest / sample-doctor bookings).
+  /// Local appointment requests (guest bookings / offline cache).
   static final List<Map<String, dynamic>> localAppointments = [];
 
   static const _kFav = 'slice_b_discover_favourites';
@@ -230,7 +241,7 @@ class LocalStore {
         final decoded = jsonDecode(rawCart);
         if (decoded is Map) {
           decoded.forEach((k, v) {
-            if (v is num && v > 0 && demoProductById('$k') != null) {
+            if (v is num && v > 0) {
               cart['$k'] = v.toInt();
             }
           });
@@ -310,7 +321,7 @@ class LocalStore {
   static int get cartSubtotalPkr {
     var total = 0;
     cart.forEach((id, qty) {
-      final p = demoProductById(id);
+      final p = productById(id);
       if (p != null) total += p.pricePkr * qty;
     });
     return total;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
@@ -84,7 +84,10 @@ class _AppTextFieldState extends State<AppTextField> {
             ),
             decoration: InputDecoration(
               hintText: widget.hint,
-              hintStyle: TextStyle(color: context.palette.muted, fontSize: 14.5),
+              hintStyle: TextStyle(
+                color: context.palette.muted,
+                fontSize: 14.5,
+              ),
               filled: true,
               fillColor: context.palette.fieldFill,
               counterText: '',

@@ -11,7 +11,11 @@ import 'firebase_auth_service.dart';
 ///
 /// Every record is a JSON-safe map: {id, kind, ownerUid, createdAtIso,
 /// updatedAtIso, synced, ...fields}. Records are always saved on-device
-/// first (offline cache), then mirrored to Firestore when signed in:
+/// first (offline cache), then mirrored to Firestore when signed in.
+/// Sample/demo records (`sample: true`, created in the doctor SAMPLE or
+/// on-device mode) are the exception: they stay on this device only, are
+/// never mirrored to Firestore, and are filtered out of the real
+/// doctor view by [Slice5Store.visibleOfKind].
 ///  - private kinds -> users/{uid}/slice5Records/{id}
 ///  - lostFound     -> lostFoundPosts/{id}        (public board)
 ///  - familyShare   -> petShares/{inviteCode}     (redeemable by code)
@@ -49,6 +53,26 @@ class Slice5Store {
       records.where((r) => r['kind'] == kind).toList()..sort(
         (a, b) => '${b['updatedAtIso']}'.compareTo('${a['updatedAtIso']}'),
       );
+
+  static bool isSample(Slice5Record r) => r['sample'] == true;
+
+  /// Records of [kind] visible in the current doctor mode.
+  ///
+  /// Real mode (`sampleMode: false`): only the signed-in doctor's own
+  /// non-sample records — sample/demo records and records cached by a
+  /// different account on this device never leak into the real view.
+  /// On-device mode: only on-device records, so real patient
+  /// records are never mixed into that view.
+  static List<Slice5Record> visibleOfKind(
+    String kind, {
+    required bool sampleMode,
+  }) {
+    final uid = _uid;
+    return ofKind(kind).where((r) {
+      if (sampleMode) return isSample(r);
+      return !isSample(r) && uid != null && r['ownerUid'] == uid;
+    }).toList();
+  }
 
   static Future<void> ensureLoaded({bool refreshRemote = false}) async {
     if (!_loaded) {
@@ -89,6 +113,8 @@ class Slice5Store {
   }
 
   static DocumentReference<Map<String, dynamic>>? _remoteRef(Slice5Record r) {
+    // On-device records never leave the device.
+    if (isSample(r)) return null;
     final uid = _uid;
     if (uid == null) return null;
     final db = FirebaseFirestore.instance;
@@ -112,7 +138,11 @@ class Slice5Store {
     await ensureLoaded();
     final now = DateTime.now().toUtc().toIso8601String();
     record['id'] ??= newId('${record['kind']}');
-    record['ownerUid'] = _uid ?? record['ownerUid'] ?? 'local';
+    // Sample records get a sentinel owner so they can never be
+    // mistaken for the signed-in account's real records.
+    record['ownerUid'] = isSample(record)
+        ? 'sample-demo'
+        : (_uid ?? record['ownerUid'] ?? 'local');
     record['createdAtIso'] ??= now;
     record['updatedAtIso'] = now;
     final i = records.indexWhere((r) => r['id'] == record['id']);
@@ -165,6 +195,9 @@ class Slice5Store {
       var changed = false;
       for (final snap in snaps) {
         for (final doc in snap.docs) {
+          // Legacy sample records that synced before the sample guard
+          // existed are not imported back into the local cache.
+          if (doc.data()['sample'] == true) continue;
           final remote = {...doc.data(), 'id': doc.data()['id'] ?? doc.id};
           final i = records.indexWhere((r) => r['id'] == remote['id']);
           if (i < 0) {
@@ -206,16 +239,19 @@ class Slice5Store {
     }
   }
 
+  /// Records waiting to sync. On-device records are excluded: they
+  /// are on-device only by design and will never sync.
   static int get unsyncedCount =>
-      records.where((r) => r['synced'] != true).length;
+      records.where((r) => r['synced'] != true && !isSample(r)).length;
 
   /// Best-effort Firestore offline persistence (web needs an explicit
   /// opt-in; mobile/desktop persist by default). Returns a human note.
   static Future<String> enableOfflineCache() async {
     try {
       if (kIsWeb) {
-        FirebaseFirestore.instance.settings =
-            const Settings(persistenceEnabled: true);
+        FirebaseFirestore.instance.settings = const Settings(
+          persistenceEnabled: true,
+        );
       }
       return 'Firestore offline persistence is on: signed-in data is '
           'cached on this device and syncs when you reconnect. '

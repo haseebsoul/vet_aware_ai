@@ -1,24 +1,25 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../data/doctors.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/local_store.dart';
 import 'booking_screen.dart';
+import '../services/doctor_workspace_service.dart';
 import '../services/slice5_store.dart';
+import 'doctor_workspace_tabs.dart';
 import 'slice5_clinical.dart';
 import 'slice5_screens.dart' show ReviewsScreen;
 import '../design_system/motion.dart';
 
-/// Doctor workspace: Dashboard / Cases / Schedule / Messages / Profile.
+/// Doctor workspace: Dashboard / Cases / Schedule / Consults /
+/// Follow-ups / Clinical / Messages / Profile (availability lives in
+/// Profile).
 ///
-/// Real mode: when the signed-in user's `users/{uid}` document has
-/// `role: 'doctor'`, appointments are read from Firestore
+/// Only accounts whose `users/{uid}` document has `role: 'doctor'`
+/// enter the workspace: appointments are read from Firestore
 /// `appointments where doctorId == uid` and status changes are saved
-/// there. Otherwise the screen runs in a clearly labelled SAMPLE mode
-/// using on-device demo requests plus generated sample cases — no real
-/// patient data is shown.
+/// there. Everyone else gets an honest locked screen explaining how
+/// to register as a doctor — there are no generated patients.
 class DoctorDashboardScreen extends StatefulWidget {
   const DoctorDashboardScreen({super.key});
   @override
@@ -29,15 +30,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   int _tab = 0;
   bool _checkingRole = true;
   bool _isDoctor = false;
-  // Demo preview for a real doctor account with no (or few) real cases:
-  // clearly labelled sample patients, never mixed into real data.
-  bool _demoMode = false;
   Map<String, dynamic> _profile = {};
-  Doctor _sampleDoctor = sampleDoctors.first;
-
-  // Sample-mode status overrides + message replies, persisted on-device.
-  final Map<String, String> _sampleStatus = {};
-  final List<Map<String, String>> _sampleMessages = [];
 
   String? get _uid => FirebaseAuthService.uid;
 
@@ -49,14 +42,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
 
   Future<void> _init() async {
     await LocalStore.ensureLoaded();
-    final prefs = await SharedPreferences.getInstance();
-    for (final e
-        in prefs.getStringList('slice_b_sample_case_status') ??
-            const <String>[]) {
-      final parts = e.split('=');
-      if (parts.length == 2) _sampleStatus[parts[0]] = parts[1];
-    }
-    _demoMode = prefs.getBool('slice5_doctor_demo_mode') ?? false;
     final uid = _uid;
     if (uid != null) {
       try {
@@ -73,92 +58,12 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     if (mounted) setState(() => _checkingRole = false);
   }
 
-  Future<void> _persistSampleStatus() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
-      'slice_b_sample_case_status',
-      _sampleStatus.entries.map((e) => '${e.key}=${e.value}').toList(),
-    );
-  }
-
-  /// Generated sample cases for sample mode (labelled in UI).
-  List<Map<String, dynamic>> get _sampleCases {
-    final today = DateTime.now();
-    String iso(int addDays) {
-      final d = DateTime(today.year, today.month, today.day + addDays);
-      return '${d.year}-${d.month.toString().padLeft(2, '0')}-'
-          '${d.day.toString().padLeft(2, '0')}';
-    }
-
-    final generated = <Map<String, dynamic>>[
-      {
-        'id': 'sample-case-1',
-        'doctorId': _sampleDoctor.id,
-        'doctorName': _sampleDoctor.name,
-        'isSampleDoctor': true,
-        'isSample': true,
-        'dateIso': iso(0),
-        'slot': '10:00 AM',
-        'petName': 'Milo',
-        'petSpecies': 'Dog',
-        'reason': 'Annual vaccination (sample case)',
-        'status': 'requested',
-      },
-      {
-        'id': 'sample-case-2',
-        'doctorId': _sampleDoctor.id,
-        'doctorName': _sampleDoctor.name,
-        'isSampleDoctor': true,
-        'isSample': true,
-        'dateIso': iso(0),
-        'slot': '12:00 PM',
-        'petName': 'Luna',
-        'petSpecies': 'Cat',
-        'reason': 'Itchy skin check (sample case)',
-        'status': 'confirmed',
-      },
-      {
-        'id': 'sample-case-3',
-        'doctorId': _sampleDoctor.id,
-        'doctorName': _sampleDoctor.name,
-        'isSampleDoctor': true,
-        'isSample': true,
-        'dateIso': iso(1),
-        'slot': '11:00 AM',
-        'petName': 'Coco',
-        'petSpecies': 'Bird',
-        'reason': 'Beak and feather review (sample case)',
-        'status': 'requested',
-      },
-      {
-        'id': 'sample-case-4',
-        'doctorId': _sampleDoctor.id,
-        'doctorName': _sampleDoctor.name,
-        'isSampleDoctor': true,
-        'isSample': true,
-        'dateIso': iso(2),
-        'slot': '3:00 PM',
-        'petName': 'Bruno',
-        'petSpecies': 'Dog',
-        'reason': 'Weight management plan (sample case)',
-        'status': 'confirmed',
-      },
-    ];
-    // On-device demo requests for this sample doctor come first.
-    final local = LocalStore.localAppointments
-        .where((a) => a['doctorId'] == _sampleDoctor.id)
-        .toList();
-    final all = [...local, ...generated];
-    for (final c in all) {
-      final override = _sampleStatus['${c['id']}'];
-      if (override != null) c['status'] = override;
-    }
-    all.sort((a, b) => '${a['dateIso']}'.compareTo('${b['dateIso']}'));
-    return all;
-  }
-
-  Future<void> _setStatus(Map<String, dynamic> appt, String status) async {
-    if (_isDoctor && _uid != null && !_demoMode && appt['isSample'] != true) {
+  Future<bool> _setStatus(
+    Map<String, dynamic> appt,
+    String status, {
+    bool notify = true,
+  }) async {
+    if (_isDoctor && _uid != null) {
       try {
         await FirebaseFirestore.instance
             .collection('appointments')
@@ -172,17 +77,57 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
             ),
           );
         }
-        return;
+        return false;
       }
     } else {
-      _sampleStatus['${appt['id']}'] = status;
-      await _persistSampleStatus();
-      await LocalStore.updateLocalAppointmentStatus('${appt['id']}', status);
+      return false;
     }
     if (mounted) {
       setState(() {});
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Case marked $status.')));
+      if (notify) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Case marked $status.')));
+      }
+    }
+    return true;
+  }
+
+  /// Completing a case offers a follow-up straight away, so the
+  /// post-visit workflow is never a dead end.
+  Future<void> _completeCase(
+    Map<String, dynamic> appt, {
+    required bool sampleMode,
+  }) async {
+    final done = await _setStatus(appt, 'completed');
+    if (!done || !mounted) return;
+    final wants = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Schedule a follow-up?'),
+        content: Text(
+          'Book a recheck for ${appt['petName']} so it lands in your '
+          'Follow-ups list with a due date.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Not now'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: BColors.burgundy),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Schedule follow-up'),
+          ),
+        ],
+      ),
+    );
+    if (wants == true && mounted) {
+      await showFollowUpDialog(
+        context,
+        sampleMode: sampleMode,
+        doctorUid: _uid,
+        fromCase: appt,
+      );
     }
   }
 
@@ -218,13 +163,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                         (a, b) =>
                             '${a['dateIso']}'.compareTo('${b['dateIso']}'),
                       );
-                  if (_demoMode) {
-                    return ValueListenableBuilder<int>(
-                      valueListenable: LocalStore.version,
-                      builder: (context, _, _) =>
-                          _body(_sampleCases, demo: true),
-                    );
-                  }
                   return _body(
                     cases,
                     note: snap.hasError
@@ -233,76 +171,115 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   );
                 },
               )
-            : ValueListenableBuilder<int>(
-                valueListenable: LocalStore.version,
-                builder: (context, _, _) => _body(_sampleCases),
-              ),
+            : _locked(),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_rounded),
-            label: 'Dashboard',
+      bottomNavigationBar: !_isDoctor || _checkingRole
+          ? null
+          : NavigationBar(
+              // Eight destinations: slightly smaller labels so none wrap.
+              labelTextStyle: WidgetStateProperty.all(
+                const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600),
+              ),
+              selectedIndex: _tab,
+              onDestinationSelected: (i) => setState(() => _tab = i),
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.dashboard_rounded),
+                  label: 'Home',
+                  tooltip: 'Dashboard',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.folder_shared_rounded),
+                  label: 'Cases',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.calendar_month_rounded),
+                  label: 'Dates',
+                  tooltip: 'Schedule',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.medical_services_rounded),
+                  label: 'Visits',
+                  tooltip: 'Consultations',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.event_repeat_rounded),
+                  label: 'Recheck',
+                  tooltip: 'Follow-ups',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.medical_information_rounded),
+                  label: 'Records',
+                  tooltip: 'Clinical records',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.chat_bubble_rounded),
+                  label: 'Chats',
+                  tooltip: 'Messages',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.person_rounded),
+                  label: 'Profile',
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _locked() {
+    final signedIn = FirebaseAuthService.isSignedIn;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 110),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.medical_services_rounded,
+            size: 56,
+            color: BColors.burgundy,
           ),
-          NavigationDestination(
-            icon: Icon(Icons.folder_shared_rounded),
-            label: 'Cases',
+          const SizedBox(height: 16),
+          const Text(
+            'Doctor account required',
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_month_rounded),
-            label: 'Schedule',
+          const SizedBox(height: 10),
+          Text(
+            signedIn
+                ? 'Your account is not registered as a doctor, so '
+                      'there is no patient queue to show. Register '
+                      'with a doctor account (or ask an admin to set '
+                      'your role to "doctor"), complete your profile '
+                      'and upload credentials, and appointment '
+                      'requests from pet owners will appear here.'
+                : 'Sign in with a doctor account to open your '
+                      'workspace. New doctors can register from the '
+                      'sign-up screen by choosing the Doctor role.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: BColors.muted, height: 1.45),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.medical_information_rounded),
-            label: 'Clinical',
+          const SizedBox(height: 22),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: BColors.burgundy),
+            onPressed: () => Navigator.of(context).pushNamed('/doctors'),
+            child: const Text('Browse doctors & directory'),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.chat_bubble_rounded),
-            label: 'Messages',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_rounded),
-            label: 'Profile',
+          const SizedBox(height: 10),
+          OutlinedButton(
+            onPressed: () => Navigator.maybePop(context),
+            child: const Text('Back'),
           ),
         ],
       ),
     );
   }
 
-  Widget _body(
-    List<Map<String, dynamic>> cases, {
-    String? note,
-    bool demo = false,
-  }) {
+  Widget _body(List<Map<String, dynamic>> cases, {String? note}) {
     return Column(
       children: [
-        if (!_isDoctor)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-            child: SampleBanner(
-              text:
-                  'SAMPLE MODE — you are previewing as '
-                  '${_sampleDoctor.name} (sample profile). Sign in with '
-                  'an account whose role is "doctor" to see real '
-                  'appointments assigned to you.',
-            ),
-          ),
-        if (_isDoctor && demo)
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
-            child: SampleBanner(
-              text:
-                  'DEMO MODE — these are sample patients for preview '
-                  'only, not your real appointments. Turn demo mode off '
-                  'to return to your real queue.',
-            ),
-          ),
         if (note != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-            child: SampleBanner(text: note),
+            child: StatusBanner(text: note),
           ),
         Expanded(
           child: FadeSlideSwitcher(
@@ -312,17 +289,27 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                 0 => _dashboardTab(cases),
                 1 => _casesTab(cases),
                 2 => _scheduleTab(cases),
-                3 => DoctorClinicalTab(sampleMode: !_isDoctor || demo),
-                4 => _MessagesTab(
-                  isDoctor: _isDoctor,
-                  sampleMessages: _sampleMessages,
-                  onSampleSend: (text) => setState(
-                    () => _sampleMessages.add({
-                      'from': 'You (sample doctor)',
-                      'text': text,
-                    }),
-                  ),
+                3 => ConsultationsTab(
+                  sampleMode: false,
+                  doctorUid: _uid,
+                  cases: cases,
+                  onOpenCases: () => setState(() => _tab = 1),
+                  onConsultCompleted: (consult) async {
+                    final linked = cases
+                        .where((c) => c['id'] == consult['appointmentId'])
+                        .firstOrNull;
+                    if (linked != null && linked['status'] == 'confirmed') {
+                      await _setStatus(linked, 'completed', notify: false);
+                    }
+                  },
                 ),
+                4 => FollowUpsTab(
+                  sampleMode: false,
+                  doctorUid: _uid,
+                  cases: cases,
+                ),
+                5 => const DoctorClinicalTab(sampleMode: false),
+                6 => const _MessagesTab(),
                 _ => _profileTab(),
               },
             ),
@@ -344,9 +331,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
       children: [
         Text(
-          _isDoctor
-              ? 'Welcome, ${FirebaseAuthService.displayName}'
-              : 'Welcome, ${_sampleDoctor.name}',
+          'Welcome, ${FirebaseAuthService.displayName}',
           style: const TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.w800,
@@ -355,11 +340,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          _demoMode
-              ? 'Demo preview — sample patients only.'
-              : _isDoctor
-              ? 'Your real appointment queue.'
-              : 'Sample queue for demonstration.',
+          'Your appointment queue.',
           style: const TextStyle(color: BColors.muted),
         ),
         const SizedBox(height: 18),
@@ -426,28 +407,52 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
             ),
           ),
         ),
-        if (_isDoctor) ...[
-          const SizedBox(height: 16),
-          Card(
-            color: BColors.surface,
-            child: SwitchListTile(
-              title: const Text('Demo mode — sample patients'),
-              subtitle: Text(
-                cases.isEmpty && !_demoMode
-                    ? 'No real appointments yet. Preview the full '
-                          'workspace with clearly labelled sample patients.'
-                    : 'Preview with sample patients. Sample data is '
-                          'never mixed with your real queue.',
+        const SizedBox(height: 16),
+        Card(
+          color: BColors.surface,
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Icon(
+                  Icons.medical_services_rounded,
+                  color: BColors.burgundy,
+                ),
+                title: const Text('Consultations'),
+                subtitle: const Text(
+                  'Start, run and complete visits from confirmed cases',
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => setState(() => _tab = 3),
               ),
-              value: _demoMode,
-              onChanged: (v) async {
-                setState(() => _demoMode = v);
-                final prefs = await SharedPreferences.getInstance();
-                await prefs.setBool('slice5_doctor_demo_mode', v);
-              },
-            ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(
+                  Icons.event_repeat_rounded,
+                  color: BColors.burgundy,
+                ),
+                title: const Text('Follow-ups'),
+                subtitle: const Text(
+                  'Rechecks grouped by overdue, due today and upcoming',
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => setState(() => _tab = 4),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(
+                  Icons.schedule_rounded,
+                  color: BColors.burgundy,
+                ),
+                title: const Text('Availability'),
+                subtitle: Text(
+                  DoctorAvailability.fromMap(_profile['availability']).summary,
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => setState(() => _tab = 7),
+              ),
+            ],
           ),
-        ],
+        ),
         const SizedBox(height: 16),
         _ReviewsSummary(isDoctor: _isDoctor, uid: _uid),
         const SizedBox(height: 20),
@@ -463,10 +468,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
             message:
                 'When pet owners book with you, requests land here for '
                 'confirmation. Complete your profile and upload your '
-                'credentials so owners can find and trust you — or turn '
-                'on demo mode above to preview with sample patients.',
+                'credentials so owners can find and book you.',
             actionLabel: 'Complete profile & credentials',
-            onAction: () => setState(() => _tab = 5),
+            onAction: () => setState(() => _tab = 7),
           )
         else
           for (final c in cases.take(3)) ...[
@@ -481,6 +485,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
 
   List<Widget> _actionsFor(Map<String, dynamic> c) {
     final status = '${c['status'] ?? 'requested'}';
+    const sampleMode = false;
     return [
       if (status == 'requested') ...[
         TextButton(
@@ -491,11 +496,21 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
           onPressed: () => _setStatus(c, 'cancelled'),
           child: const Text('Decline'),
         ),
-      ] else if (status == 'confirmed')
+      ] else if (status == 'confirmed') ...[
         TextButton(
-          onPressed: () => _setStatus(c, 'completed'),
+          onPressed: () => startConsultationFlow(
+            context,
+            appointment: c,
+            sampleMode: sampleMode,
+            doctorUid: _uid,
+          ),
+          child: const Text('Consult'),
+        ),
+        TextButton(
+          onPressed: () => _completeCase(c, sampleMode: sampleMode),
           child: const Text('Complete'),
         ),
+      ],
     ];
   }
 
@@ -509,7 +524,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
             'You can still document visits in the Clinical tab (SOAP '
             'notes, prescriptions, lab requests).',
         actionLabel: 'Open clinical tools',
-        onAction: () => setState(() => _tab = 3),
+        onAction: () => setState(() => _tab = 5),
       );
     }
     return ListView(
@@ -560,42 +575,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   }
 
   Widget _profileTab() {
-    if (!_isDoctor) {
-      return ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
-        children: [
-          const Text(
-            'Preview as sample doctor',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Choose which sample profile to preview. Real doctor '
-            'accounts see their own profile here.',
-            style: TextStyle(color: BColors.muted),
-          ),
-          const SizedBox(height: 14),
-          const CredentialUploadCard(sampleMode: true),
-          const SizedBox(height: 16),
-          for (final d in sampleDoctors)
-            Card(
-              color: BColors.surface,
-              child: ListTile(
-                leading: CircleAvatar(backgroundImage: AssetImage(d.imagePath)),
-                title: Text(d.name),
-                subtitle: Text('${d.specialization} · ${d.clinic}'),
-                trailing: _sampleDoctor.id == d.id
-                    ? const Icon(
-                        Icons.check_circle_rounded,
-                        color: BColors.burgundy,
-                      )
-                    : null,
-                onTap: () => setState(() => _sampleDoctor = d),
-              ),
-            ),
-        ],
-      );
-    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
       children: [
@@ -605,6 +584,8 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
           onSaved: (p) => setState(() => _profile = p),
           embedded: true,
         ),
+        const SizedBox(height: 20),
+        AvailabilityEditor(uid: _uid!, initial: _profile['availability']),
         const SizedBox(height: 20),
         const CredentialUploadCard(),
       ],
@@ -660,18 +641,10 @@ class _StatCard extends StatelessWidget {
   );
 }
 
-/// Messages: real mode reads Firestore `messages` where the doctor is a
-/// participant and can reply in-thread; sample mode shows labelled demo
-/// threads and replies stay on-device.
+/// Messages: reads Firestore `messages` where the doctor is a
+/// participant and can reply in-thread.
 class _MessagesTab extends StatefulWidget {
-  final bool isDoctor;
-  final List<Map<String, String>> sampleMessages;
-  final ValueChanged<String> onSampleSend;
-  const _MessagesTab({
-    required this.isDoctor,
-    required this.sampleMessages,
-    required this.onSampleSend,
-  });
+  const _MessagesTab();
   @override
   State<_MessagesTab> createState() => _MessagesTabState();
 }
@@ -714,39 +687,6 @@ class _MessagesTabState extends State<_MessagesTab> {
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.isDoctor) {
-      final thread = <Map<String, String>>[
-        {
-          'from': 'Sample pet owner',
-          'text': 'Hello doctor, Milo is due for vaccination this week.',
-        },
-        ...widget.sampleMessages,
-      ];
-      return Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-              children: [
-                const SampleBanner(
-                  text: 'Sample message thread — replies stay on this device.',
-                ),
-                const SizedBox(height: 14),
-                for (final m in thread) _bubble(m['from']!, m['text']!),
-              ],
-            ),
-          ),
-          _composer(
-            onSend: () {
-              final t = _input.text.trim();
-              if (t.isEmpty) return;
-              widget.onSampleSend(t);
-              _input.clear();
-            },
-          ),
-        ],
-      );
-    }
     final uid = FirebaseAuthService.uid!;
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance
@@ -1017,7 +957,7 @@ class _ReviewsSummary extends StatelessWidget {
       valueListenable: Slice5Store.version,
       builder: (context, _, _) {
         final reviews = Slice5Store.ofKind(Slice5Kind.review)
-            .where((r) => !isDoctor || r['doctorId'] == uid)
+            .where((r) => r['doctorId'] == uid && r['sample'] != true)
             .toList();
         final avg = ReviewLogic.average(reviews);
         return Card(

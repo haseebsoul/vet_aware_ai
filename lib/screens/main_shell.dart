@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../services/firebase_auth_service.dart';
 import '../widgets/bottom_nav_bar.dart';
@@ -69,9 +69,7 @@ class _MainShellState extends State<MainShell> {
     // Signed-in users wait for the role read so doctors never flash the
     // owner shell; signed-out/test contexts default to owner tabs.
     if (_role == null && FirebaseAuthService.isSignedIn) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (_role == 'doctor') {
       return const DoctorDashboardScreen();

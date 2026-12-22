@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/learn_articles.dart';
 import '../theme/app_theme.dart';
@@ -67,7 +67,9 @@ class _PetCareAwarenessScreenState extends State<PetCareAwarenessScreen> {
                 // ---- Masthead ----
                 Row(
                   children: [
-                    Expanded(child: Container(height: 2, color: context.palette.ink)),
+                    Expanded(
+                      child: Container(height: 2, color: context.palette.ink),
+                    ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Text(
@@ -80,7 +82,9 @@ class _PetCareAwarenessScreenState extends State<PetCareAwarenessScreen> {
                         ),
                       ),
                     ),
-                    Expanded(child: Container(height: 2, color: context.palette.ink)),
+                    Expanded(
+                      child: Container(height: 2, color: context.palette.ink),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -183,8 +187,7 @@ class _PetCareAwarenessScreenState extends State<PetCareAwarenessScreen> {
                           color: selected ? Colors.white : context.palette.ink,
                           fontWeight: FontWeight.w700,
                         ),
-                        onSelected: (_) =>
-                            setState(() => _category = category),
+                        onSelected: (_) => setState(() => _category = category),
                       );
                     },
                   ),
