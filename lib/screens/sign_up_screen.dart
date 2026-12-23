@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/app_preferences.dart';
 import '../services/firebase_auth_service.dart';
+import '../services/local_store.dart';
 import '../theme/app_theme.dart';
 import '../utils/validators.dart';
 import '../widgets/app_button.dart';
@@ -70,6 +71,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
           role: _role,
         );
         await AppPreferences.loadForUser(FirebaseAuthService.uid ?? 'guest');
+        // New account starts with its own (empty) local namespace.
+        await LocalStore.loadForUser(FirebaseAuthService.uid);
       }
       if (!mounted) return;
       Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);

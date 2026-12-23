@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/demo_catalog.dart';
+import 'firebase_auth_service.dart';
 
 /// Hardcoded ivory/burgundy tokens matching the design system
 /// (#F8F5F0 background / #781F2A burgundy) so Slice B screens stay on-brand
@@ -179,17 +180,61 @@ class FilterPill extends StatelessWidget {
   );
 }
 
-/// Persisted local state: discover favourites, adoption
-/// inquiries, cart, wishlist and local (guest / offline) orders.
-/// Stored in SharedPreferences; signed-in orders also go to Firestore.
+/// Persisted local state: discover favourites, adoption inquiries,
+/// cart, wishlist, local (guest / offline) orders and local
+/// appointments. Stored in SharedPreferences; signed-in orders and
+/// appointments also go to Firestore.
+///
+/// Isolation: every collection is namespaced by Firebase UID
+/// (`<legacyKey>::<uid>`, or `<legacyKey>::guest` when signed out), so one
+/// account can never read another account's on-device cart, orders or
+/// appointments. Switching accounts (or logging out) clears the
+/// in-memory copies immediately; the previous account's records stay
+/// stored under its own UID and reappear when it signs back in.
+///
+/// Migration: records written by older versions under the unscoped
+/// legacy keys are preserved. The first signed-in account to load
+/// claims unowned legacy records (cart, favourites, wishlist,
+/// inquiries, and orders/appointments with no owner or a guest owner)
+/// into its namespace and the legacy copy is removed. Legacy
+/// orders/appointments that carry another account's `ownerUid` are
+/// left in place for that account to claim, never shown to anyone
+/// else. A guest session never claims legacy records.
 class LocalStore {
   LocalStore._();
 
   /// Bump to rebuild listeners after any mutation.
   static final ValueNotifier<int> version = ValueNotifier<int>(0);
 
+  static const _guestScope = 'guest';
+
   static bool _loaded = false;
   static Future<void>? _loading;
+  static String? _loadingScope;
+
+  /// UID (or [_guestScope]) whose namespace is currently in memory.
+  /// Null before the first load and after [clearSessionLocalState].
+  static String? _activeScope;
+
+  /// Incremented on every account switch / session clear so a load or
+  /// persist started for the previous account cannot repopulate or
+  /// overwrite the new account's state.
+  static int _generation = 0;
+
+  /// Test-only override for the signed-in UID, so tests can simulate
+  /// two accounts without Firebase. Null in production, where the UID
+  /// comes from [FirebaseAuthService].
+  @visibleForTesting
+  static String? Function()? debugUidResolver;
+
+  /// UID whose data is currently in memory, or null for guest/none.
+  static String? get activeUid =>
+      (_activeScope == null || _activeScope == _guestScope)
+      ? null
+      : _activeScope;
+
+  @visibleForTesting
+  static String? get debugActiveScope => _activeScope;
 
   static final Set<String> discoverFavourites = {};
   static final Set<String> inquiries = {};
@@ -199,7 +244,9 @@ class LocalStore {
   static final Map<String, int> cart = {};
 
   /// Firestore catalog products loaded this session, so cart rows and
-  /// totals use live catalog data when it has been seeded.
+  /// totals use live catalog data when it has been seeded. Catalog
+  /// data is not per-account, so this is deliberately not namespaced
+  /// or cleared on logout.
   static final Map<String, DemoProduct> productOverrides = {};
 
   static DemoProduct? productById(String id) =>
@@ -211,6 +258,9 @@ class LocalStore {
   /// Local appointment requests (guest bookings / offline cache).
   static final List<Map<String, dynamic>> localAppointments = [];
 
+  // Legacy unscoped keys (pre-isolation). Only read for migration;
+  // never written again except to leave another owner's records in
+  // place for that owner to claim.
   static const _kFav = 'slice_b_discover_favourites';
   static const _kInquiries = 'slice_b_adoption_inquiries';
   static const _kWishlist = 'slice_b_wishlist';
@@ -218,77 +268,317 @@ class LocalStore {
   static const _kOrders = 'slice_b_local_orders';
   static const _kAppointments = 'slice_b_local_appointments';
 
-  static Future<void> ensureLoaded() {
-    if (_loaded) return Future.value();
-    return _loading ??= _load();
+  static String _scopeForUid(String? uid) {
+    final trimmed = uid?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? _guestScope : trimmed;
   }
 
-  static Future<void> _load() async {
+  static String get _resolvedScope => _scopeForUid(
+    debugUidResolver != null ? debugUidResolver!() : FirebaseAuthService.uid,
+  );
+
+  static String _key(String base, String scope) =>
+      '$base::${Uri.encodeComponent(scope)}';
+
+  /// Load the current account's namespace. If the signed-in UID has
+  /// changed since the last load (account switch without an explicit
+  /// [loadForUser]/[clearSessionLocalState]), the previous account's
+  /// in-memory data is dropped synchronously and the new account's
+  /// namespace is loaded instead.
+  static Future<void> ensureLoaded() {
+    final scope = _resolvedScope;
+    if (_loaded && _activeScope == scope) return Future.value();
+    if (_loading != null && _loadingScope == scope) return _loading!;
+    return _startLoad(scope);
+  }
+
+  /// Load [uid]'s namespace (null = guest). Called after sign-in /
+  /// sign-up and at startup once Firebase has restored the session.
+  static Future<void> loadForUser(String? uid) {
+    final scope = _scopeForUid(uid);
+    if (_loaded && _activeScope == scope) return Future.value();
+    if (_loading != null && _loadingScope == scope) return _loading!;
+    return _startLoad(scope);
+  }
+
+  static Future<void> _startLoad(String scope) {
+    final generation = ++_generation;
+    // Drop the previous account's data before any await, so it is
+    // never visible to the next account even while loading.
+    _clearInMemory();
+    _loaded = false;
+    _activeScope = scope;
+    _loadingScope = scope;
+    final future = _load(scope, generation);
+    _loading = future;
+    return future;
+  }
+
+  /// Logout / account deletion: drop every in-memory copy of the
+  /// account's local data. Persisted records stay under that UID's
+  /// namespace and are restored if the same account signs back in.
+  static void clearSessionLocalState() {
+    _generation++;
+    _clearInMemory();
+    _loaded = false;
+    _activeScope = null;
+    _loading = null;
+    _loadingScope = null;
+    version.value++;
+  }
+
+  static void _clearInMemory() {
+    discoverFavourites.clear();
+    inquiries.clear();
+    wishlist.clear();
+    cart.clear();
+    localOrders.clear();
+    localAppointments.clear();
+  }
+
+  static Future<void> _load(String scope, int generation) async {
+    var fav = <String>{};
+    var inq = <String>{};
+    var wish = <String>{};
+    var loadedCart = <String, int>{};
+    var orders = <Map<String, dynamic>>[];
+    var appointments = <Map<String, dynamic>>[];
     try {
       final prefs = await SharedPreferences.getInstance();
-      discoverFavourites
-        ..clear()
-        ..addAll(prefs.getStringList(_kFav) ?? const []);
-      inquiries
-        ..clear()
-        ..addAll(prefs.getStringList(_kInquiries) ?? const []);
-      wishlist
-        ..clear()
-        ..addAll(prefs.getStringList(_kWishlist) ?? const []);
-      cart.clear();
-      final rawCart = prefs.getString(_kCart);
-      if (rawCart != null) {
-        final decoded = jsonDecode(rawCart);
-        if (decoded is Map) {
-          decoded.forEach((k, v) {
-            if (v is num && v > 0) {
-              cart['$k'] = v.toInt();
-            }
-          });
-        }
+      if (generation != _generation) return; // superseded / logged out
+      try {
+        await _relocateForeignRecords(prefs, scope);
+        if (scope != _guestScope) await _migrateLegacy(prefs, scope);
+      } catch (_) {
+        // Migration must never block loading; legacy records stay
+        // untouched and migration is retried on the next load.
       }
-      localOrders.clear();
-      final rawOrders = prefs.getString(_kOrders);
-      if (rawOrders != null) {
-        final decoded = jsonDecode(rawOrders);
-        if (decoded is List) {
-          for (final o in decoded) {
-            if (o is Map) {
-              localOrders.add(Map<String, dynamic>.from(o));
-            }
-          }
-        }
-      }
-      localAppointments.clear();
-      final rawAppts = prefs.getString(_kAppointments);
-      if (rawAppts != null) {
-        final decoded = jsonDecode(rawAppts);
-        if (decoded is List) {
-          for (final a in decoded) {
-            if (a is Map) {
-              localAppointments.add(Map<String, dynamic>.from(a));
-            }
-          }
-        }
-      }
+      if (generation != _generation) return;
+      fav = (prefs.getStringList(_key(_kFav, scope)) ?? const []).toSet();
+      inq = (prefs.getStringList(_key(_kInquiries, scope)) ?? const []).toSet();
+      wish = (prefs.getStringList(_key(_kWishlist, scope)) ?? const []).toSet();
+      loadedCart = _decodeCart(prefs.getString(_key(_kCart, scope)));
+      orders = _visibleRecords(
+        _decodeRecords(prefs.getString(_key(_kOrders, scope))),
+        scope,
+      );
+      appointments = _visibleRecords(
+        _decodeRecords(prefs.getString(_key(_kAppointments, scope))),
+        scope,
+      );
     } catch (_) {
-      // Persistence unavailable (e.g. tests) — in-memory state still works.
+      // Persistence unavailable (e.g. tests) — in-memory state (empty
+      // for this account) still works.
     }
+    if (generation != _generation) return;
+    discoverFavourites
+      ..clear()
+      ..addAll(fav);
+    inquiries
+      ..clear()
+      ..addAll(inq);
+    wishlist
+      ..clear()
+      ..addAll(wish);
+    cart
+      ..clear()
+      ..addAll(loadedCart);
+    localOrders
+      ..clear()
+      ..addAll(orders);
+    localAppointments
+      ..clear()
+      ..addAll(appointments);
     _loaded = true;
     _loading = null;
+    _loadingScope = null;
     version.value++;
+  }
+
+  static Map<String, int> _decodeCart(String? raw) {
+    final result = <String, int>{};
+    if (raw == null) return result;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        decoded.forEach((k, v) {
+          if (v is num && v > 0) result['$k'] = v.toInt();
+        });
+      }
+    } catch (_) {
+      // Corrupt value: treat as empty rather than crashing; the raw
+      // value is left in place until the next persist for this scope.
+    }
+    return result;
+  }
+
+  /// Null when [raw] is absent or undecodable (callers preserving
+  /// records must not delete what they could not parse).
+  static List<Map<String, dynamic>>? _decodeRecords(String? raw) {
+    if (raw == null) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return null;
+      return [
+        for (final entry in decoded)
+          if (entry is Map) Map<String, dynamic>.from(entry),
+      ];
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String? _recordOwner(Map<String, dynamic> record) {
+    final owner = record['ownerUid'] ?? record['uid'];
+    final trimmed = owner?.toString().trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+  }
+
+  /// Records [scope] may see: its own, plus unowned/guest records
+  /// already inside its namespace. Another UID's records are hidden
+  /// here and relocated to that UID by [_relocateForeignRecords].
+  static List<Map<String, dynamic>> _visibleRecords(
+    List<Map<String, dynamic>>? records,
+    String scope,
+  ) {
+    if (records == null) return [];
+    return [
+      for (final record in records)
+        if (_recordOwner(record) == null ||
+            _recordOwner(record) == _guestScope ||
+            _recordOwner(record) == scope)
+          record,
+    ];
+  }
+
+  static List<Map<String, dynamic>> _mergeById(
+    List<Map<String, dynamic>> primary,
+    List<Map<String, dynamic>> extra,
+  ) {
+    final seen = {for (final r in primary) '${r['id']}'};
+    return [
+      ...primary,
+      for (final r in extra)
+        if (!seen.contains('${r['id']}')) r,
+    ];
+  }
+
+  /// Move any other account's records that somehow ended up in this
+  /// namespace (e.g. written before isolation existed) into that
+  /// account's namespace, preserving them instead of showing or
+  /// deleting them.
+  static Future<void> _relocateForeignRecords(
+    SharedPreferences prefs,
+    String scope,
+  ) async {
+    for (final base in [_kOrders, _kAppointments]) {
+      final records = _decodeRecords(prefs.getString(_key(base, scope)));
+      if (records == null) continue;
+      final foreign = <String, List<Map<String, dynamic>>>{};
+      final mine = <Map<String, dynamic>>[];
+      for (final record in records) {
+        final owner = _recordOwner(record);
+        if (owner == null || owner == _guestScope || owner == scope) {
+          mine.add(record);
+        } else {
+          foreign.putIfAbsent(owner, () => []).add(record);
+        }
+      }
+      if (foreign.isEmpty) continue;
+      for (final entry in foreign.entries) {
+        final ownerKey = _key(base, entry.key);
+        final existing = _decodeRecords(prefs.getString(ownerKey)) ?? [];
+        await prefs.setString(
+          ownerKey,
+          jsonEncode(_mergeById(existing, entry.value)),
+        );
+      }
+      await prefs.setString(_key(base, scope), jsonEncode(mine));
+    }
+  }
+
+  /// Claim pre-isolation legacy records into [scope]'s namespace.
+  /// See the class doc for exactly what is claimed and what is left
+  /// for its owner.
+  static Future<void> _migrateLegacy(
+    SharedPreferences prefs,
+    String scope,
+  ) async {
+    // Whole-collection values with no per-record owner: claim only
+    // when this account has no namespaced value yet, so migration
+    // can never overwrite newer data.
+    for (final base in [_kFav, _kInquiries, _kWishlist]) {
+      if (prefs.containsKey(_key(base, scope))) continue;
+      final legacy = prefs.getStringList(base);
+      if (legacy == null) continue;
+      await prefs.setStringList(_key(base, scope), legacy);
+      await prefs.remove(base);
+    }
+    if (!prefs.containsKey(_key(_kCart, scope))) {
+      final legacyCart = prefs.getString(_kCart);
+      if (legacyCart != null) {
+        await prefs.setString(_key(_kCart, scope), legacyCart);
+        await prefs.remove(_kCart);
+      }
+    }
+    // Orders/appointments: claim this account's and unowned/guest
+    // records; leave another account's records under the legacy key
+    // for that account to claim when it signs in.
+    for (final base in [_kOrders, _kAppointments]) {
+      final legacy = _decodeRecords(prefs.getString(base));
+      if (legacy == null || legacy.isEmpty) continue;
+      final mine = <Map<String, dynamic>>[];
+      final theirs = <Map<String, dynamic>>[];
+      for (final record in legacy) {
+        final owner = _recordOwner(record);
+        if (owner == null || owner == _guestScope || owner == scope) {
+          mine.add(record);
+        } else {
+          theirs.add(record);
+        }
+      }
+      if (mine.isEmpty) continue;
+      final namespacedKey = _key(base, scope);
+      final existing = _decodeRecords(prefs.getString(namespacedKey)) ?? [];
+      await prefs.setString(
+        namespacedKey,
+        jsonEncode(_mergeById(existing, mine)),
+      );
+      if (theirs.isEmpty) {
+        await prefs.remove(base);
+      } else {
+        await prefs.setString(base, jsonEncode(theirs));
+      }
+    }
   }
 
   static Future<void> _persist() async {
     version.value++;
+    final scope = _activeScope;
+    // No active account (e.g. just logged out): never write the
+    // cleared in-memory state over anyone's stored records.
+    if (scope == null) return;
+    final generation = _generation;
+    // Snapshot synchronously, before any await, so a later account
+    // switch cannot leak this account's data into its namespace or
+    // vice versa.
+    final fav = discoverFavourites.toList();
+    final inq = inquiries.toList();
+    final wish = wishlist.toList();
+    final cartJson = jsonEncode(cart);
+    final ordersJson = jsonEncode(localOrders);
+    final appointmentsJson = jsonEncode(localAppointments);
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(_kFav, discoverFavourites.toList());
-      await prefs.setStringList(_kInquiries, inquiries.toList());
-      await prefs.setStringList(_kWishlist, wishlist.toList());
-      await prefs.setString(_kCart, jsonEncode(cart));
-      await prefs.setString(_kOrders, jsonEncode(localOrders));
-      await prefs.setString(_kAppointments, jsonEncode(localAppointments));
+      // Superseded by a switch/clear before the write landed; the
+      // newer session owns persistence now.
+      if (generation != _generation) return;
+      await prefs.setStringList(_key(_kFav, scope), fav);
+      await prefs.setStringList(_key(_kInquiries, scope), inq);
+      await prefs.setStringList(_key(_kWishlist, scope), wish);
+      await prefs.setString(_key(_kCart, scope), cartJson);
+      await prefs.setString(_key(_kOrders, scope), ordersJson);
+      await prefs.setString(_key(_kAppointments, scope), appointmentsJson);
     } catch (_) {
       // See _load: in-memory fallback.
     }
@@ -337,17 +627,28 @@ class LocalStore {
     await _persist();
   }
 
-  static Future<void> addToCart(String productId, {int qty = 1}) =>
-      setCartQty(productId, (cart[productId] ?? 0) + qty);
+  static Future<void> addToCart(String productId, {int qty = 1}) async {
+    // Load first: reading the cart before this account's namespace
+    // is loaded would use the previous account's (or empty) cart
+    // and then persist over this account's stored records.
+    await ensureLoaded();
+    await setCartQty(productId, (cart[productId] ?? 0) + qty);
+  }
 
   static Future<void> clearCart() async {
+    await ensureLoaded();
     cart.clear();
     await _persist();
   }
 
   static Future<void> addLocalOrder(Map<String, dynamic> order) async {
     await ensureLoaded();
-    localOrders.insert(0, order);
+    localOrders.insert(0, {
+      ...order,
+      // Stamp the owner so the record stays attributable (and
+      // migratable) even outside its namespace.
+      'ownerUid': _recordOwner(order) ?? activeUid ?? _guestScope,
+    });
     await _persist();
   }
 
@@ -355,7 +656,10 @@ class LocalStore {
     Map<String, dynamic> appointment,
   ) async {
     await ensureLoaded();
-    localAppointments.insert(0, appointment);
+    localAppointments.insert(0, {
+      ...appointment,
+      'ownerUid': _recordOwner(appointment) ?? activeUid ?? _guestScope,
+    });
     await _persist();
   }
 

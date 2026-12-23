@@ -1,48 +1,26 @@
-import 'dart:async';
-import 'dart:convert';
-import 'dart:math';
-
-import 'package:http/http.dart' as http;
+import 'package:cloud_functions/cloud_functions.dart';
 
 import '../models/pet.dart';
+import 'firebase_auth_service.dart';
 
-/// AI provider abstraction for VetAware AI.
+/// Secure AI chat client for VetAware AI.
 ///
-/// Keys are supplied ONLY via `--dart-define` at build/run time, e.g.
-///   flutter run --dart-define=GEMINI_API_KEY=... \
-///               --dart-define=OPENROUTER_API_KEY=... \
-///               --dart-define=HUGGINGFACE_API_KEY=... \
-///               --dart-define=OLLAMA_BASE_URL=http://localhost:11434
-/// Keys are never hardcoded and never persisted. With no key/base URL the
-/// service reports [AiService.isConfigured] == false and the UI falls back
-/// to the clearly-labelled rule-based guided triage.
+/// There is deliberately NO provider key, provider URL or direct provider
+/// HTTP call in the client: nothing here reads `--dart-define` values, so
+/// no key can be baked into a shipped binary. Live AI goes through the
+/// authenticated Firebase callable `aiChat` (see `functions/index.js`),
+/// which holds the provider key in Secret Manager, re-checks auth and
+/// consent server-side, rate-limits per user, and fails honestly with
+/// `unimplemented` when the server secret is not configured.
 ///
-/// Optional defines: AI_PROVIDER_ORDER (comma list, e.g. "gemini,ollama"),
-/// GEMINI_MODEL, OPENROUTER_MODEL, HUGGINGFACE_MODEL, OLLAMA_MODEL.
-///
-/// NOTE: shipping provider keys in a client app exposes them to anyone with
-/// the binary. For production, route calls through your own backend proxy
-/// and keep keys server-side; this layer is the client-side integration.
+/// Until a callable reply actually succeeds, callers must not claim live
+/// AI is available: on [AiUnavailableException] the UI falls back to the
+/// clearly-labelled, rule-based guided triage.
 
-enum AiProviderKind { gemini, openRouter, huggingFace, ollama }
-
-extension AiProviderKindLabel on AiProviderKind {
-  String get label => switch (this) {
-    AiProviderKind.gemini => 'Gemini',
-    AiProviderKind.openRouter => 'OpenRouter',
-    AiProviderKind.huggingFace => 'Hugging Face',
-    AiProviderKind.ollama => 'Ollama (local)',
-  };
-  String get defineName => switch (this) {
-    AiProviderKind.gemini => 'GEMINI_API_KEY',
-    AiProviderKind.openRouter => 'OPENROUTER_API_KEY',
-    AiProviderKind.huggingFace => 'HUGGINGFACE_API_KEY',
-    AiProviderKind.ollama => 'OLLAMA_BASE_URL',
-  };
-}
-
+/// One chat message. Roles are `user` / `assistant` for conversation
+/// history; `system` is only ever produced by [AiContextBuilder].
 class AiMessage {
-  final String role; // 'user' | 'assistant' | 'system'
+  final String role;
   final String text;
   final DateTime createdAt;
   AiMessage({required this.role, required this.text, DateTime? createdAt})
@@ -61,9 +39,11 @@ class AiMessage {
   );
 }
 
+/// A live reply from the server callable. [provider]/[model] are whatever
+/// the server reports (e.g. `gemini`); the client never chooses them.
 class AiResponse {
   final String text;
-  final AiProviderKind provider;
+  final String provider;
   final String model;
   const AiResponse({
     required this.text,
@@ -72,106 +52,72 @@ class AiResponse {
   });
 }
 
-class AiUnconfiguredException implements Exception {
+/// Why a live-AI request did not produce a reply. Messages are curated,
+/// user-safe strings — raw provider/server errors are never surfaced.
+enum AiFailureKind {
+  /// Not signed in; the callable requires Firebase Auth.
+  unauthenticated,
+
+  /// Explicit consent for external AI processing was not given (or the
+  /// server profile opt-out `aiConsent=false` blocked the request).
+  consentRequired,
+
+  /// Input broke the client/server size limits.
+  invalidInput,
+
+  /// Server per-user rate limit reached.
+  rateLimited,
+
+  /// Callable unavailable/unimplemented (not deployed, server secret not
+  /// set, provider unreachable, empty reply, no Firebase app, …).
+  /// Callers fall back to labelled guided triage.
+  unavailable,
+}
+
+class AiException implements Exception {
+  final AiFailureKind kind;
   final String message;
-  const AiUnconfiguredException([
-    this.message =
-        'No AI provider is configured. Pass a key with --dart-define '
-        '(GEMINI_API_KEY, OPENROUTER_API_KEY, HUGGINGFACE_API_KEY) or '
-        'OLLAMA_BASE_URL.',
-  ]);
+  const AiException(this.kind, this.message);
   @override
   String toString() => message;
 }
 
-class AiProviderException implements Exception {
-  final AiProviderKind provider;
-  final String message;
-  final int? statusCode;
-  final bool retryable;
-  const AiProviderException(
-    this.provider,
-    this.message, {
-    this.statusCode,
-    this.retryable = false,
-  });
-  @override
-  String toString() => '${provider.label}: $message';
+/// The callable could not produce a live reply. This is the signal to
+/// fall back to guided triage and label it as such.
+class AiUnavailableException extends AiException {
+  const AiUnavailableException([
+    String message =
+        'Live AI is unavailable right now (the secure AI service could '
+        'not be reached or is not configured on the server).',
+  ]) : super(AiFailureKind.unavailable, message);
 }
 
-class AiProviderConfig {
-  final AiProviderKind kind;
-  final String apiKey;
-  final String baseUrl;
-  final String model;
-  const AiProviderConfig({
-    required this.kind,
-    this.apiKey = '',
-    this.baseUrl = '',
-    required this.model,
-  });
+/// Input limits, mirrored on the server (`functions/index.js` accepts
+/// 1–20 messages, ≤4000 chars each, ≤20000 total). The client is stricter
+/// so oversized input is rejected locally, before any network call.
+class AiLimits {
+  AiLimits._();
 
-  bool get isConfigured => kind == AiProviderKind.ollama
-      ? baseUrl.trim().isNotEmpty
-      : apiKey.trim().isNotEmpty;
+  /// Max characters for a single user-typed message.
+  static const int maxInputChars = 2000;
 
-  /// Reads configuration from --dart-define values only.
-  static List<AiProviderConfig> fromEnvironment() {
-    const order = String.fromEnvironment('AI_PROVIDER_ORDER');
-    final all = <AiProviderKind, AiProviderConfig>{
-      AiProviderKind.gemini: const AiProviderConfig(
-        kind: AiProviderKind.gemini,
-        apiKey: String.fromEnvironment('GEMINI_API_KEY'),
-        model: String.fromEnvironment(
-          'GEMINI_MODEL',
-          defaultValue: 'gemini-2.0-flash',
-        ),
-      ),
-      AiProviderKind.openRouter: const AiProviderConfig(
-        kind: AiProviderKind.openRouter,
-        apiKey: String.fromEnvironment('OPENROUTER_API_KEY'),
-        model: String.fromEnvironment(
-          'OPENROUTER_MODEL',
-          defaultValue: 'openai/gpt-4o-mini',
-        ),
-      ),
-      AiProviderKind.huggingFace: const AiProviderConfig(
-        kind: AiProviderKind.huggingFace,
-        apiKey: String.fromEnvironment('HUGGINGFACE_API_KEY'),
-        model: String.fromEnvironment(
-          'HUGGINGFACE_MODEL',
-          defaultValue: 'meta-llama/Llama-3.1-8B-Instruct',
-        ),
-      ),
-      AiProviderKind.ollama: const AiProviderConfig(
-        kind: AiProviderKind.ollama,
-        baseUrl: String.fromEnvironment('OLLAMA_BASE_URL'),
-        model: String.fromEnvironment('OLLAMA_MODEL', defaultValue: 'llama3.1'),
-      ),
-    };
-    if (order.trim().isEmpty) return all.values.toList();
-    final result = <AiProviderConfig>[];
-    for (final name in order.split(',')) {
-      final kind = AiProviderKind.values.where(
-        (k) => k.name.toLowerCase() == name.trim().toLowerCase(),
-      );
-      if (kind.isNotEmpty) result.add(all[kind.first]!);
-    }
-    // Any provider not named in the order still joins the fallback chain.
-    for (final config in all.values) {
-      if (!result.contains(config)) result.add(config);
-    }
-    return result;
-  }
+  /// Max messages sent per request (history + system), server cap is 20.
+  static const int maxMessages = 13;
+
+  /// Max characters per sent message, server cap is 4000.
+  static const int maxMessageChars = 2000;
+
+  /// Max total characters per request, server cap is 20000.
+  static const int maxTotalChars = 8000;
 }
 
 /// Token-efficient context: compact pet summary + bounded recent history.
 class AiContextBuilder {
   AiContextBuilder._();
 
-  static const int maxHistoryMessages = 12;
+  static const int maxHistoryMessages = AiLimits.maxMessages - 1;
   static const int maxHistoryChars = 6000;
-  static const int maxMessageChars = 1500;
+  static const int maxMessageChars = AiLimits.maxMessageChars;
 
   static const String systemPrompt =
       'You are VetAware AI, a pet-care assistant. You give general '
@@ -198,6 +144,8 @@ class AiContextBuilder {
 
   /// System prompt + pet summary + the most recent history that fits the
   /// character budget (oldest dropped first, each message clipped).
+  /// Stored `system`-role entries are dropped: history can never inject
+  /// its own system prompt.
   static List<AiMessage> build({Pet? pet, required List<AiMessage> history}) {
     final system = [
       systemPrompt,
@@ -207,6 +155,7 @@ class AiContextBuilder {
     var budget = maxHistoryChars;
     for (final message in history.reversed) {
       if (recent.length >= maxHistoryMessages) break;
+      if (message.role != 'user' && message.role != 'assistant') continue;
       final clipped = _clip(message.text.trim(), maxMessageChars);
       if (clipped.isEmpty) continue;
       if (clipped.length > budget && recent.isNotEmpty) break;
@@ -217,268 +166,179 @@ class AiContextBuilder {
   }
 
   static String _clip(String text, int max) =>
-      text.length <= max ? text : '${text.substring(0, max)}…';
+      text.length <= max ? text : '${text.substring(0, max - 1)}…';
 }
 
-/// One provider backend. Implementations throw [AiProviderException].
-abstract class AiProvider {
-  AiProviderConfig get config;
-  bool get isConfigured => config.isConfigured;
-  Future<AiResponse> complete(List<AiMessage> messages);
+/// Transport seam for tests: sends the callable payload and returns the
+/// callable result data as a map. The production implementation is
+/// [_firebaseAiChat]; tests inject a fake so no Firebase/network is used.
+typedef AiCallable = Future<Map<String, dynamic>> Function(
+  Map<String, dynamic> payload,
+);
+
+Future<Map<String, dynamic>> _firebaseAiChat(
+  Map<String, dynamic> payload,
+) async {
+  // Lazily resolved so constructing AiService (e.g. in widget tests or on
+  // screens that only show a status label) never touches Firebase.
+  final callable = FirebaseFunctions.instance.httpsCallable(
+    'aiChat',
+    options: HttpsCallableOptions(timeout: const Duration(seconds: 60)),
+  );
+  final result = await callable.call<Map<String, dynamic>>(payload);
+  return result.data;
 }
 
-typedef AiHttpPost = Future<http.Response> Function(
-  Uri url, {
-  Map<String, String>? headers,
-  Object? body,
-});
-
-class _HttpAiProvider implements AiProvider {
-  @override
-  final AiProviderConfig config;
-  final AiHttpPost _post;
-  final Duration timeout = const Duration(seconds: 45);
-
-  _HttpAiProvider(this.config, {AiHttpPost? post}) : _post = post ?? http.post;
-
-  @override
-  bool get isConfigured => config.isConfigured;
-
-  @override
-  Future<AiResponse> complete(List<AiMessage> messages) async {
-    if (!isConfigured) throw const AiUnconfiguredException();
-    try {
-      return switch (config.kind) {
-        AiProviderKind.gemini => await _gemini(messages),
-        AiProviderKind.openRouter => await _openAiCompatible(
-          Uri.parse('https://openrouter.ai/api/v1/chat/completions'),
-          messages,
-        ),
-        AiProviderKind.huggingFace => await _openAiCompatible(
-          Uri.parse('https://router.huggingface.co/v1/chat/completions'),
-          messages,
-        ),
-        AiProviderKind.ollama => await _ollama(messages),
-      };
-    } on AiProviderException {
-      rethrow;
-    } on TimeoutException {
-      throw AiProviderException(
-        config.kind,
-        'Request timed out.',
-        retryable: true,
-      );
-    } catch (e) {
-      throw AiProviderException(
-        config.kind,
-        'Network error. Check your connection.',
-        retryable: true,
-      );
-    }
-  }
-
-  Future<http.Response> _send(
-    Uri url,
-    Map<String, String> headers,
-    Object body,
-  ) => _post(url, headers: headers, body: jsonEncode(body)).timeout(timeout);
-
-  void _checkStatus(http.Response response) {
-    if (response.statusCode >= 200 && response.statusCode < 300) return;
-    final retryable = response.statusCode == 429 || response.statusCode >= 500;
-    throw AiProviderException(
-      config.kind,
-      response.statusCode == 429
-          ? 'Rate limited by provider.'
-          : 'Provider returned HTTP ${response.statusCode}.',
-      statusCode: response.statusCode,
-      retryable: retryable,
-    );
-  }
-
-  Future<AiResponse> _gemini(List<AiMessage> messages) async {
-    final system = messages.where((m) => m.role == 'system').toList();
-    final turns = messages.where((m) => m.role != 'system').toList();
-    final response = await _send(
-      Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/'
-        '${config.model}:generateContent',
-      ),
-      {'Content-Type': 'application/json', 'x-goog-api-key': config.apiKey},
-      {
-        if (system.isNotEmpty)
-          'systemInstruction': {
-            'parts': [
-              {'text': system.map((m) => m.text).join('\n')},
-            ],
-          },
-        'contents': [
-          for (final m in turns)
-            {
-              'role': m.role == 'assistant' ? 'model' : 'user',
-              'parts': [
-                {'text': m.text},
-              ],
-            },
-        ],
-        'generationConfig': {'maxOutputTokens': 800, 'temperature': 0.4},
-      },
-    );
-    _checkStatus(response);
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final candidates = data['candidates'] as List? ?? const [];
-    final parts =
-        ((candidates.firstOrNull as Map?)?['content'] as Map?)?['parts']
-            as List? ??
-        const [];
-    final text = parts
-        .map((p) => (p as Map)['text']?.toString() ?? '')
-        .join()
-        .trim();
-    if (text.isEmpty) {
-      throw AiProviderException(config.kind, 'Empty response from provider.');
-    }
-    return AiResponse(text: text, provider: config.kind, model: config.model);
-  }
-
-  Future<AiResponse> _openAiCompatible(
-    Uri url,
-    List<AiMessage> messages,
-  ) async {
-    final response = await _send(
-      url,
-      {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ${config.apiKey}',
-      },
-      {
-        'model': config.model,
-        'messages': [
-          for (final m in messages) {'role': m.role, 'content': m.text},
-        ],
-        'max_tokens': 800,
-        'temperature': 0.4,
-      },
-    );
-    _checkStatus(response);
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final choices = data['choices'] as List? ?? const [];
-    final text =
-        (((choices.firstOrNull as Map?)?['message'] as Map?)?['content']
-                    ?.toString() ??
-                '')
-            .trim();
-    if (text.isEmpty) {
-      throw AiProviderException(config.kind, 'Empty response from provider.');
-    }
-    return AiResponse(text: text, provider: config.kind, model: config.model);
-  }
-
-  Future<AiResponse> _ollama(List<AiMessage> messages) async {
-    final base = config.baseUrl.replaceAll(RegExp(r'/+$'), '');
-    final response = await _send(
-      Uri.parse('$base/api/chat'),
-      {'Content-Type': 'application/json'},
-      {
-        'model': config.model,
-        'stream': false,
-        'messages': [
-          for (final m in messages) {'role': m.role, 'content': m.text},
-        ],
-        'options': {'num_predict': 800, 'temperature': 0.4},
-      },
-    );
-    _checkStatus(response);
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final text = ((data['message'] as Map?)?['content']?.toString() ?? '')
-        .trim();
-    if (text.isEmpty) {
-      throw AiProviderException(config.kind, 'Empty response from provider.');
-    }
-    return AiResponse(text: text, provider: config.kind, model: config.model);
-  }
-}
-
-/// Facade: fallback chain across configured providers, per-provider
-/// exponential backoff on retryable failures (429/5xx/timeout), and a
-/// minimum interval between requests to stay under provider rate limits.
+/// Live-AI facade over the `aiChat` callable.
+///
+/// Gates, in order, before any network call: signed-in user, explicit
+/// consent, input limits. The server re-checks all three; the client
+/// checks exist so the UI can explain itself and never send data the
+/// user did not agree to share. There are no client retries — the server
+/// rate-limits, and the UI offers guided triage instead of hammering it.
 class AiService {
-  final List<AiProvider> providers;
-  final Duration minInterval;
-  final int maxRetriesPerProvider;
-  final Future<void> Function(Duration) _sleep;
-  final Random _random;
-  DateTime? _lastRequestAt;
+  final AiCallable _callable;
+  final bool Function() _isSignedIn;
 
-  AiService({
-    List<AiProvider>? providers,
-    this.minInterval = const Duration(milliseconds: 800),
-    this.maxRetriesPerProvider = 2,
-    Future<void> Function(Duration)? sleep,
-    Random? random,
-  }) : providers =
-           providers ??
-           AiProviderConfig.fromEnvironment()
-               .map((c) => _HttpAiProvider(c))
-               .toList(),
-       _sleep = sleep ?? Future.delayed,
-       _random = random ?? Random();
+  AiService({AiCallable? callable, bool Function()? isSignedIn})
+    : _callable = callable ?? _firebaseAiChat,
+      _isSignedIn = isSignedIn ?? (() => FirebaseAuthService.isSignedIn);
 
-  /// Test/custom wiring with an injectable HTTP poster.
-  factory AiService.withHttpPost(
-    AiHttpPost post, {
-    List<AiProviderConfig>? configs,
-  }) {
-    return AiService(
-      providers: (configs ?? AiProviderConfig.fromEnvironment())
-          .map((c) => _HttpAiProvider(c, post: post))
-          .toList(),
+  bool get isSignedIn => _isSignedIn();
+
+  /// Honest pre-flight label: availability is only known once a call
+  /// succeeds, so this never claims live AI is up.
+  String get statusLabel => isSignedIn
+      ? 'Live AI runs on our secure server when available — otherwise '
+            'guided triage (rule-based).'
+      : 'Sign in for live AI (secure server) — guided triage '
+            '(rule-based) works without an account.';
+
+  /// Sends [history] (ending with the new user message) to `aiChat`.
+  ///
+  /// Throws [AiException] with kind unauthenticated / consentRequired /
+  /// invalidInput / rateLimited, or [AiUnavailableException] when the
+  /// callable is unavailable or unimplemented.
+  Future<AiResponse> reply({
+    Pet? pet,
+    required List<AiMessage> history,
+    required bool consentGiven,
+  }) async {
+    if (!isSignedIn) {
+      throw const AiException(
+        AiFailureKind.unauthenticated,
+        'Sign in to use live AI — it runs through your account so usage '
+        'can be rate-limited and audited.',
+      );
+    }
+    if (!consentGiven) {
+      throw const AiException(
+        AiFailureKind.consentRequired,
+        'Consent is required before your message is sent for AI '
+        'processing.',
+      );
+    }
+    final userMessages = history.where((m) => m.role == 'user').toList();
+    if (userMessages.isEmpty || userMessages.last.text.trim().isEmpty) {
+      throw const AiException(
+        AiFailureKind.invalidInput,
+        'Type a message first.',
+      );
+    }
+    if (userMessages.last.text.trim().length > AiLimits.maxInputChars) {
+      throw const AiException(
+        AiFailureKind.invalidInput,
+        'That message is too long for AI chat '
+        '(limit ${AiLimits.maxInputChars} characters). '
+        'Please shorten it.',
+      );
+    }
+
+    final messages = AiContextBuilder.build(pet: pet, history: history);
+    final payload = <String, dynamic>{
+      'consent': true,
+      'messages': [
+        for (final m in messages) {'role': m.role, 'content': m.text},
+      ],
+    };
+    _validatePayload(payload);
+
+    final Map<String, dynamic> data;
+    try {
+      data = await _callable(payload);
+    } on FirebaseFunctionsException catch (e) {
+      throw _mapFunctionsException(e);
+    } on AiException {
+      rethrow;
+    } catch (_) {
+      // No Firebase app, network failure, malformed result, … — all mean
+      // "no live reply"; details stay out of the UI.
+      throw const AiUnavailableException();
+    }
+
+    final text = data['text']?.toString().trim() ?? '';
+    if (text.isEmpty) throw const AiUnavailableException();
+    return AiResponse(
+      text: text,
+      provider: data['provider']?.toString() ?? 'server',
+      model: data['model']?.toString() ?? '',
     );
   }
 
-  List<AiProvider> get configuredProviders =>
-      providers.where((p) => p.isConfigured).toList();
-
-  bool get isConfigured => configuredProviders.isNotEmpty;
-
-  String get statusLabel => isConfigured
-      ? 'AI provider: ${configuredProviders.map((p) => p.config.kind.label).join(' → ')}'
-      : 'AI provider not configured';
-
-  Future<AiResponse> reply({Pet? pet, required List<AiMessage> history}) async {
-    final chain = configuredProviders;
-    if (chain.isEmpty) throw const AiUnconfiguredException();
-    final messages = AiContextBuilder.build(pet: pet, history: history);
-    AiProviderException? lastError;
-    for (final provider in chain) {
-      for (var attempt = 0; attempt <= maxRetriesPerProvider; attempt++) {
-        await _respectRateLimit();
-        try {
-          _lastRequestAt = DateTime.now();
-          return await provider.complete(messages);
-        } on AiProviderException catch (e) {
-          lastError = e;
-          if (!e.retryable || attempt == maxRetriesPerProvider) break;
-          // Exponential backoff with jitter: ~1s, ~2s, ~4s…
-          final backoff = Duration(
-            milliseconds: (1000 * (1 << attempt)) + _random.nextInt(400),
-          );
-          await _sleep(backoff);
-        }
-      }
-      // Provider exhausted/failed — fall through to the next in the chain.
-    }
-    throw lastError ??
-        const AiProviderException(
-          AiProviderKind.gemini,
-          'All configured AI providers failed.',
+  /// Defence in depth: never send a payload the server would reject.
+  static void _validatePayload(Map<String, dynamic> payload) {
+    final messages = payload['messages'] as List;
+    var total = 0;
+    for (final m in messages) {
+      final content = (m as Map)['content'] as String;
+      total += content.length;
+      if (content.length > AiLimits.maxMessageChars &&
+          (m)['role'] != 'system') {
+        throw const AiException(
+          AiFailureKind.invalidInput,
+          'That message is too long for AI chat. Please shorten it.',
         );
+      }
+    }
+    if (messages.isEmpty ||
+        messages.length > AiLimits.maxMessages ||
+        total > AiLimits.maxTotalChars) {
+      throw const AiException(
+        AiFailureKind.invalidInput,
+        'This conversation is too long to send. Start a new conversation '
+        'or use guided triage.',
+      );
+    }
   }
 
-  Future<void> _respectRateLimit() async {
-    final last = _lastRequestAt;
-    if (last == null) return;
-    final elapsed = DateTime.now().difference(last);
-    if (elapsed < minInterval) await _sleep(minInterval - elapsed);
+  static AiException _mapFunctionsException(FirebaseFunctionsException e) {
+    final details = e.details;
+    final detailCode = details is Map ? details['code']?.toString() : null;
+    return switch (e.code) {
+      'unauthenticated' => const AiException(
+        AiFailureKind.unauthenticated,
+        'Sign in to use live AI — it runs through your account so usage '
+        'can be rate-limited and audited.',
+      ),
+      'failed-precondition' when detailCode == 'consent-required' =>
+        const AiException(
+          AiFailureKind.consentRequired,
+          'AI processing is not consented to (or is turned off in your '
+          'profile), so nothing was sent.',
+        ),
+      'invalid-argument' => const AiException(
+        AiFailureKind.invalidInput,
+        'That message could not be sent (it may be too long). '
+        'Please shorten it and try again.',
+      ),
+      'resource-exhausted' => const AiException(
+        AiFailureKind.rateLimited,
+        'Live AI rate limit reached. Please wait a bit, or use guided '
+        'triage meanwhile.',
+      ),
+      // 'unimplemented' (server secret unset / function not deployed),
+      // 'not-found', 'unavailable', 'internal', 'deadline-exceeded', …
+      _ => const AiUnavailableException(),
+    };
   }
 }

@@ -220,10 +220,7 @@ class HealthScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  service.isConfigured
-                      ? service.statusLabel
-                      : 'Guided triage (AI provider not configured) — '
-                            'structured questions with rule-based guidance.',
+                  service.statusLabel,
                   style: const TextStyle(
                     color: Color(0xE6FFFFFF),
                     fontSize: 13.5,

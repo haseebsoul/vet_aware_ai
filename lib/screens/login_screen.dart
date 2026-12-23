@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/app_preferences.dart';
 import '../services/firebase_auth_service.dart';
+import '../services/local_store.dart';
 import '../theme/app_theme.dart';
 import '../utils/validators.dart';
 import '../widgets/app_button.dart';
@@ -67,6 +68,9 @@ class _LoginScreenState extends State<LoginScreen> {
           password: _password.text,
         );
         await AppPreferences.loadForUser(FirebaseAuthService.uid ?? 'guest');
+        // Swap in this account's on-device cart/orders/appointments;
+        // the previous account's stay under its own UID namespace.
+        await LocalStore.loadForUser(FirebaseAuthService.uid);
       }
       await AppPreferences.setRememberedEmail(_rememberMe ? _email.text : null);
       if (!mounted) return;

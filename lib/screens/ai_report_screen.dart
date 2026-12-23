@@ -38,7 +38,7 @@ class AiReportScreen extends StatefulWidget {
       ..writeln('Generated: ${DateTime.now().toLocal()}')
       ..writeln(
         conversation.guidedTriage
-            ? 'Source: guided triage (AI provider not configured) — '
+            ? 'Source: guided triage (rule-based fallback, no AI model) — '
                   'rule-based guidance, not a diagnosis.'
             : 'Source: VetAware AI assistant conversation.',
       );
@@ -249,7 +249,7 @@ class _AiReportScreenState extends State<AiReportScreen> {
               const SizedBox(height: 6),
               Text(
                 widget.conversation.guidedTriage
-                    ? 'From guided triage (AI provider not configured).'
+                    ? 'From guided triage (rule-based fallback, no AI model).'
                     : 'From your VetAware AI conversation.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),

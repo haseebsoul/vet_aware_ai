@@ -241,9 +241,13 @@ service cloud.firestore {
     }
 
     // ---------- appointments ----------
-    // Owner + addressed doctor only (sample doctorIds are not uids, so
-    // no account can read sample bookings). Status-only transitions:
-    // owner cancels; doctor confirms/completes/cancels.
+    // Owner + addressed doctor only. Create is bookable-doctor only:
+    // doctors/{doctorId} must exist with verified==true (admin-set),
+    // users/{doctorId}.role must be 'doctor' (canonical role store;
+    // doctors docs carry no role), the caller is the owner, and a
+    // doctor cannot book themselves. Updates are status-only for
+    // owner/doctor and may never reassign doctorId/ownerUid or rewrite
+    // the protected booking fields — including for admins.
     match /appointments/{appointmentId} {
       function isOwner() {
         return signedIn() && resource.data.ownerUid == uid();
@@ -251,11 +255,39 @@ service cloud.firestore {
       function isDoctor() {
         return signedIn() && resource.data.doctorId == uid();
       }
+      function isBookableDoctor(doctorId) {
+        return doctorId != uid()
+          && exists(/databases/$(database)/documents/doctors/$(doctorId))
+          && get(/databases/$(database)/documents/doctors/$(doctorId))
+               .data.get('verified', false) == true
+          && exists(/databases/$(database)/documents/users/$(doctorId))
+          && get(/databases/$(database)/documents/users/$(doctorId))
+               .data.get('role', '') == 'doctor';
+      }
+      function protectedUnchanged() {
+        let before = resource.data;
+        let after = request.resource.data;
+        return after.get('doctorId', '') == before.get('doctorId', '')
+          && after.get('ownerUid', '') == before.get('ownerUid', '')
+          && after.get('dateIso', '') == before.get('dateIso', '')
+          && after.get('slot', '') == before.get('slot', '')
+          && after.get('petId', null) == before.get('petId', null)
+          && after.get('petName', '') == before.get('petName', '')
+          && after.get('petSpecies', '') == before.get('petSpecies', '')
+          && after.get('reason', '') == before.get('reason', '')
+          && after.get('doctorName', '') == before.get('doctorName', '')
+          && after.get('clinic', '') == before.get('clinic', '')
+          && after.get('isSampleDoctor', false)
+               == before.get('isSampleDoctor', false)
+          && after.get('createdAtIso', '') == before.get('createdAtIso', '')
+          && after.get('createdAt', null) == before.get('createdAt', null);
+      }
       allow read: if isOwner() || isDoctor() || isAdmin();
       allow create: if signedIn()
         && request.resource.data.ownerUid == uid()
         && str(request.resource.data.doctorId, 128)
         && request.resource.data.doctorId.size() > 0
+        && isBookableDoctor(request.resource.data.doctorId)
         && request.resource.data.dateIso is string
         && request.resource.data.dateIso.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
         && str(request.resource.data.slot, 40)
@@ -266,7 +298,8 @@ service cloud.firestore {
         && optStr(request.resource.data, 'petName', 120)
         && optStr(request.resource.data, 'petSpecies', 30)
         && optStr(request.resource.data, 'reason', 1000);
-      allow update: if isAdmin()
+      allow update: if protectedUnchanged()
+        && (isAdmin()
         || (request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['status', 'updatedAt'])
             && ((isOwner()
@@ -278,7 +311,7 @@ service cloud.firestore {
                              in ['confirmed', 'cancelled'])
                       || (resource.data.status == 'confirmed'
                         && request.resource.data.status
-                             in ['completed', 'cancelled'])))));
+                             in ['completed', 'cancelled']))))));
       allow delete: if isOwner() || isAdmin();
     }
 

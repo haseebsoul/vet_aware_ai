@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/pet.dart';
 import '../services/ai_chat_repository.dart';
 import '../services/ai_provider.dart';
+import '../services/app_preferences.dart';
 import '../services/health_check_service.dart';
 import '../services/notification_service.dart';
 import '../services/pet_repository.dart';
@@ -14,14 +15,17 @@ import '../widgets/app_snack.dart';
 import 'ai_report_screen.dart';
 import '../design_system/motion.dart';
 
-/// ChatGPT-style AI care chat.
+/// AI care chat.
 ///
-/// When an AI provider is configured (see ai_provider.dart, keys via
-/// --dart-define) messages go to the provider fallback chain. When no
-/// provider is configured the screen is explicitly labelled
-/// "guided triage (AI provider not configured)" and runs structured,
-/// rule-based questions through [HealthCheckService] — it never pretends
-/// a model answered.
+/// Live replies come only from the authenticated Firebase callable
+/// `aiChat` (see ai_provider.dart): no provider key exists in the client,
+/// sending requires sign-in plus explicit consent, and input is length
+/// limited. Live AI is never claimed up-front — until a callable reply
+/// actually succeeds the screen says so, and when the callable is
+/// unavailable/unimplemented it falls back to structured, rule-based
+/// guided triage through [HealthCheckService], explicitly labelled
+/// "Guided triage fallback — live AI unavailable". It never pretends a
+/// model answered.
 ///
 /// History persists to Firestore `users/{uid}/aiConversations` with a
 /// local fallback; conversations can be scoped per pet.
@@ -31,12 +35,16 @@ class AiChatScreen extends StatefulWidget {
   final AiChatRepository? repository;
   final List<Pet>? initialPets;
 
+  /// Test seam / pre-known consent; null loads the stored per-user value.
+  final bool? initialAiConsent;
+
   const AiChatScreen({
     super.key,
     this.initialPet,
     this.service,
     this.repository,
     this.initialPets,
+    this.initialAiConsent,
   });
 
   @override
@@ -58,16 +66,38 @@ class _AiChatScreenState extends State<AiChatScreen> {
   bool _sending = false;
   bool _showHistory = false;
 
-  // Guided-triage state (only used when no provider is configured, or
-  // when the user explicitly starts triage after a provider error).
+  // Live-AI state. Availability is unknown until a call succeeds:
+  // _liveAiConfirmed flips only on a real callable reply, and
+  // _aiUnavailable latches after an unavailable/unimplemented failure so
+  // we stop retrying and label the guided-triage fallback honestly
+  // (the user can explicitly retry live AI).
+  bool _consent = false;
+  bool _liveAiConfirmed = false;
+  bool _aiUnavailable = false;
+  String? _lastProviderLabel;
+
+  // Guided-triage state (fallback when live AI is unavailable, signed
+  // out or not consented to, or when the user starts triage explicitly).
   int _triageStep =
       -1; // -1 idle, 0 red flags, 1 symptoms, 2 duration, 3 severity
   final Set<String> _triageRedFlags = {};
   final Set<String> _triageSymptoms = {};
   String? _triageDuration;
 
-  bool get _configured => _service.isConfigured;
   bool get _inTriage => _triageStep >= 0;
+
+  String get _modeLabel {
+    if (_aiUnavailable) {
+      return 'Guided triage fallback — live AI unavailable '
+          '(rule-based, not a diagnosis).';
+    }
+    if (_liveAiConfirmed) {
+      return 'Live AI via secure server'
+          '${_lastProviderLabel != null ? ' ($_lastProviderLabel)' : ''} — '
+          'general guidance only, not a diagnosis.';
+    }
+    return _service.statusLabel;
+  }
 
   @override
   void initState() {
@@ -86,6 +116,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
   }
 
   Future<void> _load() async {
+    _consent = widget.initialAiConsent ?? await AppPreferences.aiConsent();
     final conversations = await _repository.loadAll();
     if (widget.initialPets == null) {
       try {
@@ -119,18 +150,18 @@ class _AiChatScreenState extends State<AiChatScreen> {
       petId: pet?.id,
       petName: pet?.name,
       updatedAt: now,
-      guidedTriage: !_configured,
+      guidedTriage: _aiUnavailable,
       messages: [
         AiMessage(
           role: 'assistant',
-          text: _configured
-              ? 'Hi, I\'m VetAware AI${pet != null ? ' — let\'s talk about ${pet.name}' : ''}. '
-                    'Ask me about symptoms, feeding, behaviour or preventive care. '
-                    'I give general guidance only and never replace a veterinarian.'
-              : 'Guided triage (AI provider not configured). I\'ll ask structured '
-                    'questions and use VetAware\'s rule-based health check to '
-                    'suggest next steps. This is not a diagnosis. '
-                    'Tap "Start guided triage" below, or describe what you noticed.',
+          text:
+              'Hi, I\'m VetAware AI${pet != null ? ' — let\'s talk about ${pet.name}' : ''}. '
+              'Ask me about symptoms, feeding, behaviour or preventive care. '
+              'Live AI runs on our secure server when available (sign-in '
+              'and your consent required); otherwise I\'ll clearly switch '
+              'to guided triage — structured, rule-based questions. '
+              'Either way this is general guidance only, never a diagnosis, '
+              'and never a replacement for a veterinarian.',
         ),
       ],
     );
@@ -157,7 +188,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
     });
   }
 
-  void _appendMessage(String role, String text) {
+  void _appendMessage(String role, String text, {bool guidedTriage = false}) {
     final active = _active;
     if (active == null) return;
     final updated = active.copyWith(
@@ -166,7 +197,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         AiMessage(role: role, text: text),
       ],
       updatedAt: DateTime.now(),
-      guidedTriage: active.guidedTriage || !_configured,
+      guidedTriage: active.guidedTriage || guidedTriage || _inTriage,
     );
     setState(() => _active = updated);
     unawaited(_persist(updated));
@@ -188,21 +219,79 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Future<void> _send() async {
     final text = _input.text.trim();
     if (text.isEmpty || _sending || _active == null) return;
-    _input.clear();
-    _appendMessage('user', text);
-
-    if (!_configured) {
-      _replyUnconfigured(text);
+    if (text.length > AiLimits.maxInputChars) {
+      showAppSnack(
+        context,
+        'Message too long — AI chat limit is '
+        '${AiLimits.maxInputChars} characters.',
+      );
       return;
     }
+
+    // Emergencies escalate immediately, on-device: never wait on a
+    // network call, sign-in or consent for red-flag signs.
+    if (_isEmergency(text)) {
+      _input.clear();
+      _appendMessage('user', text);
+      _replyEmergency();
+      return;
+    }
+
+    // Live AI needs an account (server rate-limit/audit) and explicit
+    // consent before anything leaves the device. Without either, the
+    // message stays local and guided triage is offered instead.
+    if (_aiUnavailable || !_service.isSignedIn) {
+      _input.clear();
+      _appendMessage('user', text);
+      _replyFallback(
+        _aiUnavailable
+            ? 'Guided triage fallback — live AI unavailable: I can\'t '
+                  'answer free-text questions right now, but I can run '
+                  'structured, rule-based triage. Tap "Start guided '
+                  'triage", or "Retry live AI" to try the server again.'
+            : 'Guided triage (sign-in required for live AI): live AI '
+                  'runs through your account on our secure server. Sign '
+                  'in to use it, or tap "Start guided triage" for '
+                  'structured, rule-based questions now.',
+      );
+      return;
+    }
+    if (!_consent) {
+      final agreed = await _askConsent();
+      if (!mounted || agreed == null) return; // dismissed: keep the text
+      if (!agreed) {
+        _input.clear();
+        _appendMessage('user', text);
+        _replyFallback(
+          'Guided triage (AI consent not given): nothing was sent for '
+          'AI processing. Tap "Start guided triage" for structured, '
+          'rule-based questions, or send again and consent to use '
+          'live AI.',
+        );
+        return;
+      }
+      setState(() => _consent = true);
+      unawaited(AppPreferences.setAiConsent(true));
+    }
+
+    _input.clear();
+    _appendMessage('user', text);
     setState(() => _sending = true);
     _scrollToBottom();
     try {
       final response = await _service.reply(
         pet: _activePet,
         history: _active!.messages,
+        consentGiven: _consent,
       );
       if (!mounted) return;
+      setState(() {
+        _liveAiConfirmed = true;
+        _aiUnavailable = false;
+        _lastProviderLabel = response.model.isEmpty
+            ? response.provider
+            : '${response.provider} · ${response.model}';
+      });
       _appendMessage('assistant', response.text);
       unawaited(
         NotificationService.instance.notify(
@@ -213,14 +302,39 @@ class _AiChatScreenState extends State<AiChatScreen> {
               : response.text,
         ),
       );
-    } on AiUnconfiguredException {
-      if (mounted) _replyUnconfigured(text);
-    } catch (e) {
+    } on AiUnavailableException {
+      // Callable not deployed / server secret unset / unreachable:
+      // latch the fallback and label it — never fake a model reply.
       if (!mounted) return;
-      _appendMessage(
-        'assistant',
-        'I couldn\'t reach the AI provider ($e). You can retry, or use '
-            'guided triage (rule-based) instead — tap "Start guided triage".',
+      setState(() {
+        _aiUnavailable = true;
+        _liveAiConfirmed = false;
+      });
+      _replyFallback(
+        'Guided triage fallback — live AI unavailable: the secure AI '
+        'service could not be reached or is not configured on the '
+        'server, so no AI model answered. Tap "Start guided triage" '
+        'for structured, rule-based questions, or "Retry live AI" '
+        'later.',
+      );
+    } on AiException catch (e) {
+      if (!mounted) return;
+      if (e.kind == AiFailureKind.consentRequired) {
+        // Server-side opt-out wins over the local consent flag.
+        setState(() => _consent = false);
+        unawaited(AppPreferences.setAiConsent(false));
+      }
+      _replyFallback(
+        '${e.message} You can use guided triage (rule-based) '
+        'instead — tap "Start guided triage".',
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _aiUnavailable = true);
+      _replyFallback(
+        'Guided triage fallback — live AI unavailable: something went '
+        'wrong reaching the secure AI service, so no AI model '
+        'answered. Tap "Start guided triage" instead.',
       );
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -228,9 +342,40 @@ class _AiChatScreenState extends State<AiChatScreen> {
     }
   }
 
-  /// Honest unconfigured behaviour: emergency keywords escalate at once,
-  /// everything else is routed into the structured triage questions.
-  void _replyUnconfigured(String text) {
+  /// Explicit consent before any message leaves the device for AI
+  /// processing. Returns true (consent), false (use guided triage) or
+  /// null (dismissed — nothing sent, typed text kept).
+  Future<bool?> _askConsent() {
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Use live AI?'),
+        content: const Text(
+          'Your message, recent chat history and a short summary of '
+          'your pet (name, species, breed, age, weight, vaccination '
+          'status and notes) will be sent to VetAware\'s secure server '
+          'and processed by an external AI provider to generate a '
+          'reply. Replies are general guidance only — not a diagnosis '
+          'and not a substitute for a veterinarian.\n\n'
+          'If you prefer, nothing is sent and you can use guided '
+          'triage instead: structured, rule-based questions that run '
+          'in the app.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Use guided triage'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('I consent'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  bool _isEmergency(String text) {
     final lower = text.toLowerCase();
     const emergencyPhrases = [
       'difficulty breathing',
@@ -246,22 +391,23 @@ class _AiChatScreenState extends State<AiChatScreen> {
       'can\'t urinate',
       'unresponsive',
     ];
-    if (emergencyPhrases.any(lower.contains)) {
-      _appendMessage(
-        'assistant',
-        '⚠ This sounds like an emergency. Contact an emergency veterinary '
-            'clinic immediately or go there now. Keep your pet warm, calm '
-            'and still. Do not give human medication or induce vomiting '
-            'unless a vet tells you to.\n\n${HealthCheckService.disclaimer}',
-      );
-      return;
-    }
+    return emergencyPhrases.any(lower.contains);
+  }
+
+  void _replyEmergency() {
     _appendMessage(
       'assistant',
-      'Guided triage (AI provider not configured): I can\'t answer free-text '
-          'questions without a provider, but I can run structured triage. '
-          'Tap "Start guided triage" and answer the questions.',
+      '⚠ This sounds like an emergency. Contact an emergency veterinary '
+          'clinic immediately or go there now. Keep your pet warm, calm '
+          'and still. Do not give human medication or induce vomiting '
+          'unless a vet tells you to.\n\n${HealthCheckService.disclaimer}',
+      guidedTriage: true,
     );
+  }
+
+  /// Labelled rule-based fallback reply (no model answered).
+  void _replyFallback(String text) {
+    _appendMessage('assistant', text, guidedTriage: true);
   }
 
   // ---------------------------------------------------------- triage flow
@@ -274,7 +420,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
     });
     _appendMessage(
       'assistant',
-      'Guided triage (AI provider not configured) — step 1 of 4: '
+      'Guided triage (rule-based, no AI model) — step 1 of 4: '
           'does ${_activePet?.name ?? 'your pet'} have any emergency signs? '
           'Select all that apply, or "None of these".',
     );
@@ -317,9 +463,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
     );
     _appendMessage(
       'assistant',
-      '${result.urgency.label}\n${result.headline}\n\n'
+      'Guided triage result (rule-based)\n'
+          '${result.urgency.label}\n${result.headline}\n\n'
           '${result.guidance.map((g) => '• $g').join('\n')}\n\n'
           '${HealthCheckService.disclaimer}',
+      guidedTriage: true,
     );
   }
 
@@ -443,11 +591,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              _configured
-                  ? _service.statusLabel
-                  : 'Mode: guided triage (AI provider not configured) — structured, '
-                        'rule-based questions until a provider key is supplied '
-                        'via --dart-define.',
+              _modeLabel,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
@@ -586,15 +730,12 @@ class _AiChatScreenState extends State<AiChatScreen> {
       children: [
         Container(
           width: double.infinity,
-          color: _configured ? context.accentSoft : AppTheme.warningSoft,
+          color: _aiUnavailable ? AppTheme.warningSoft : context.accentSoft,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
           child: Text(
-            _configured
-                ? _service.statusLabel
-                : 'Mode: guided triage (AI provider not configured) — rule-based, '
-                      'not a diagnosis.',
+            _modeLabel,
             style: TextStyle(
-              color: _configured ? context.accentDeep : AppTheme.warning,
+              color: _aiUnavailable ? AppTheme.warning : context.accentDeep,
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
             ),
@@ -622,14 +763,23 @@ class _AiChatScreenState extends State<AiChatScreen> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: ActionChip(
-                avatar: const Icon(Icons.fact_check_rounded, size: 17),
-                label: Text(
-                  _configured
-                      ? 'Start guided triage'
-                      : 'Start guided triage (rule-based)',
-                ),
-                onPressed: _sending ? null : _startTriage,
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  ActionChip(
+                    avatar: const Icon(Icons.fact_check_rounded, size: 17),
+                    label: const Text('Start guided triage (rule-based)'),
+                    onPressed: _sending ? null : _startTriage,
+                  ),
+                  if (_aiUnavailable)
+                    ActionChip(
+                      avatar: const Icon(Icons.refresh_rounded, size: 17),
+                      label: const Text('Retry live AI'),
+                      onPressed: _sending
+                          ? null
+                          : () => setState(() => _aiUnavailable = false),
+                    ),
+                ],
               ),
             ),
           ),
@@ -645,12 +795,13 @@ class _AiChatScreenState extends State<AiChatScreen> {
                     controller: _input,
                     minLines: 1,
                     maxLines: 4,
+                    maxLength: AiLimits.maxInputChars,
                     textInputAction: TextInputAction.send,
                     onSubmitted: (_) => _send(),
                     decoration: InputDecoration(
-                      hintText: _configured
-                          ? 'Message VetAware AI…'
-                          : 'Describe what you noticed…',
+                      hintText: _aiUnavailable
+                          ? 'Describe what you noticed…'
+                          : 'Message VetAware AI…',
                     ),
                   ),
                 ),

@@ -20,6 +20,7 @@ class AppPreferences {
   static const _soundVolumePrefix = 'vetaware_sound_volume_';
   static const _hapticsPrefix = 'vetaware_haptics_';
   static const _rememberEmailKey = 'vetaware_remembered_email';
+  static const _aiConsentPrefix = 'vetaware_ai_consent_';
 
   static String _lastSearchQuery = '';
   static String get lastSearchQuery => _lastSearchQuery;
@@ -171,6 +172,25 @@ class AppPreferences {
     _lastSearchQuery = '';
     try {
       await _prefs.remove('$_searchPrefix$userId');
+    } catch (_) {}
+  }
+
+  /// Explicit consent for external AI processing (the `aiChat` callable),
+  /// keyed per uid so one account's consent never covers another. The
+  /// server re-checks consent (and the profile `aiConsent` opt-out) on
+  /// every request; this only remembers that the user agreed in the UI.
+  static Future<bool> aiConsent({String? userId}) async {
+    try {
+      return await _prefs.getBool('$_aiConsentPrefix${userId ?? _uid}') ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> setAiConsent(bool value, {String? userId}) async {
+    try {
+      await _prefs.setBool('$_aiConsentPrefix${userId ?? _uid}', value);
     } catch (_) {}
   }
 

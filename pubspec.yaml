@@ -13,12 +13,13 @@ dependencies:
   firebase_core: ^5.2.0
   firebase_auth: ^7.1.0
   cloud_firestore: ^7.2.0
+  # Live AI via the authenticated `aiChat` callable only — the provider
+  # key stays in Secret Manager, never in the client.
+  cloud_functions: ^7.2.0
   # Push notifications (FCM/APNs) — no built-in Flutter equivalent.
   firebase_messaging: ^17.2.0
   shared_preferences: ^2.5.6
   image: ^4.13.1
-  # Direct dep for AI provider HTTP calls (was transitive only).
-  http: ^1.4.0
   qr_flutter: ^4.1.0
   record: ^7.2.0
   # Real custom WAV playback (assets/sounds) on web + mobile.

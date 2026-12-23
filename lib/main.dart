@@ -26,6 +26,7 @@ import 'screens/slice5_clinical.dart';
 import 'screens/slice5_screens.dart';
 import 'services/app_preferences.dart';
 import 'services/firebase_auth_service.dart';
+import 'services/local_store.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_button.dart';
 
@@ -35,6 +36,9 @@ Future<void> main() async {
   // Wait for Firebase to restore a previous sign-in before first route.
   await FirebaseAuthService.authStateChanges.first;
   await AppPreferences.initialize();
+  // Load only the restored session's on-device cart/orders/
+  // appointments (guest namespace when signed out).
+  await LocalStore.loadForUser(FirebaseAuthService.uid);
   await PushNotificationService.initialize();
   runApp(const VetAwareApp());
 }

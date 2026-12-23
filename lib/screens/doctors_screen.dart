@@ -12,9 +12,11 @@ import 'booking_screen.dart';
 /// Doctors & vets.
 ///
 /// Two honest sections:
-/// 1. Registered on VetAware — real accounts from Firestore
-///    `doctors/{uid}`; only these doctors can be booked in-app.
-///    Honest empty state when none have registered yet.
+/// 1. Registered on VetAware — real, admin-verified accounts from
+///    Firestore `doctors/{uid}` (DoctorRepository filters out
+///    unverified registrations); only verified doctors can be booked
+///    in-app, matching the Firestore appointment-create rule.
+///    Honest empty state when none are verified yet.
 /// 2. Public directory — 24 sourced, unclaimed profiles transcribed
 ///    from public clinic pages (docs/DOCTOR_DIRECTORY_SOURCES.md).
 ///    They are not VetAware members, so there is no booking/chat
@@ -120,8 +122,9 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'Doctors with a VetAware account. Booking requests go '
-                'straight to them.',
+                'Verified doctors with a VetAware account. Booking '
+                'requests go straight to them; doctors still pending '
+                'verification cannot be booked.',
                 style: TextStyle(color: BColors.muted),
               ),
               const SizedBox(height: 12),
@@ -144,13 +147,13 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
                     return EmptyState(
                       icon: Icons.medical_services_outlined,
                       title: FirebaseAuthService.isSignedIn
-                          ? 'No registered doctors yet'
+                          ? 'No verified doctors yet'
                           : 'Sign in to see registered doctors',
                       message: FirebaseAuthService.isSignedIn
-                          ? 'No doctor has registered on VetAware yet, so '
-                                'in-app booking is not available. You can '
-                                'still browse the public directory below '
-                                'and contact a clinic directly.'
+                          ? 'No verified doctor is available on VetAware '
+                                'yet, so in-app booking is not available. '
+                                'You can still browse the public directory '
+                                'below and contact a clinic directly.'
                           : 'Registered doctors and in-app booking are '
                                 'available after sign-in. The public '
                                 'directory below is open to everyone.',
@@ -398,17 +401,30 @@ class DoctorDetailScreen extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 22),
-              PressScale(
-                child: FilledButton.icon(
-                  onPressed: () => Navigator.of(context).push(
-                    VetPageRoute<void>(
-                      builder: (_) => BookAppointmentScreen(doctor: doctor),
+              // Booking is verified-only (and never self-booking),
+              // mirroring the Firestore appointment-create rule. The
+              // repository already filters unverified doctors out of
+              // the list; this guards a directly-opened profile too.
+              if (doctor.verified && doctor.id != FirebaseAuthService.uid)
+                PressScale(
+                  child: FilledButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      VetPageRoute<void>(
+                        builder: (_) => BookAppointmentScreen(doctor: doctor),
+                      ),
                     ),
+                    icon: const Icon(Icons.calendar_month_rounded),
+                    label: const Text('Request Appointment'),
                   ),
-                  icon: const Icon(Icons.calendar_month_rounded),
-                  label: const Text('Request Appointment'),
+                )
+              else
+                StatusBanner(
+                  text: doctor.id == FirebaseAuthService.uid
+                      ? 'This is your own doctor profile, so you cannot '
+                            'book an appointment with yourself.'
+                      : 'This doctor is still pending verification, so '
+                            'in-app booking is not available yet.',
                 ),
-              ),
               const SizedBox(height: 12),
               PressScale(
                 child: OutlinedButton(

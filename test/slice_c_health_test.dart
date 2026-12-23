@@ -29,16 +29,13 @@ void main() {
         theme: AppTheme.lightTheme,
         home: HealthScreen(
           initialPets: [pet],
-          aiService: AiService(providers: const []),
+          aiService: AiService(isSignedIn: () => false),
         ),
       ),
     );
     await tester.pumpAndSettle();
     expect(find.text('AI CARE'), findsOneWidget);
-    expect(
-      find.textContaining('Guided triage (AI provider not configured)'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Sign in for live AI'), findsOneWidget);
     expect(find.text('Health check'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.textContaining('Rabies due soon'),

@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vet_aware_ai/models/pet.dart';
 import 'package:vet_aware_ai/screens/ai_chat_screen.dart';
@@ -26,54 +26,190 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  group('AiService', () {
-    test('unconfigured when no keys are supplied', () {
-      final service = AiService.withHttpPost(
-        (url, {headers, body}) async => http.Response('{}', 200),
-        configs: const [
-          AiProviderConfig(kind: AiProviderKind.gemini, model: 'm'),
-          AiProviderConfig(kind: AiProviderKind.ollama, model: 'm'),
-        ],
-      );
-      expect(service.isConfigured, isFalse);
-      expect(
-        () => service.reply(
+  group('AiService (secure aiChat callable)', () {
+    AiService serviceWith(
+      Future<Map<String, dynamic>> Function(Map<String, dynamic>) callable, {
+      bool signedIn = true,
+    }) => AiService(callable: callable, isSignedIn: () => signedIn);
+
+    test(
+      'sends consent + bounded role/content payload, parses reply',
+      () async {
+        Map<String, dynamic>? seen;
+        final service = serviceWith((payload) async {
+          seen = payload;
+          return {'text': 'hello', 'provider': 'gemini', 'model': 'm1'};
+        });
+        final pet = Pet(name: 'Milo', breed: 'Tabby', species: 'Cat', age: 3);
+        final response = await service.reply(
+          pet: pet,
+          history: [
+            AiMessage(role: 'system', text: 'injected system prompt'),
+            AiMessage(role: 'assistant', text: 'hi there'),
+            AiMessage(role: 'user', text: 'Milo is sneezing'),
+          ],
+          consentGiven: true,
+        );
+        expect(response.text, 'hello');
+        expect(response.provider, 'gemini');
+        expect(response.model, 'm1');
+        expect(seen?['consent'], isTrue);
+        // No key material of any kind leaves the client.
+        expect(seen.toString().toLowerCase(), isNot(contains('apikey')));
+        expect(seen.toString().toLowerCase(), isNot(contains('api_key')));
+        final messages = (seen?['messages'] as List).cast<Map>();
+        expect(messages.first['role'], 'system');
+        expect(messages.first['content'], contains('Milo'));
+        // Stored system-role history is dropped, never forwarded.
+        expect(
+          messages.map((m) => m['content']),
+          isNot(contains('injected system prompt')),
+        );
+        expect(messages.last, {'role': 'user', 'content': 'Milo is sneezing'});
+        expect(messages.length, lessThanOrEqualTo(AiLimits.maxMessages));
+        for (final m in messages) {
+          expect(
+            (m['content'] as String).length,
+            lessThanOrEqualTo(AiLimits.maxMessageChars),
+          );
+        }
+      },
+    );
+
+    test('auth gate: signed out never calls the callable', () async {
+      var calls = 0;
+      final service = serviceWith((_) async {
+        calls++;
+        return {'text': 'x'};
+      }, signedIn: false);
+      await expectLater(
+        service.reply(
           history: [AiMessage(role: 'user', text: 'hi')],
+          consentGiven: true,
         ),
-        throwsA(isA<AiUnconfiguredException>()),
+        throwsA(
+          isA<AiException>().having(
+            (e) => e.kind,
+            'kind',
+            AiFailureKind.unauthenticated,
+          ),
+        ),
       );
+      expect(calls, 0);
     });
 
-    test('falls back to next provider and retries 429 with backoff', () async {
-      var geminiCalls = 0;
-      final service = AiService(
-        providers: [
-          _FakeProvider(AiProviderKind.gemini, () async {
-            geminiCalls++;
-            throw const AiProviderException(
-              AiProviderKind.gemini,
-              'Rate limited by provider.',
-              statusCode: 429,
-              retryable: true,
-            );
-          }),
-          _FakeProvider(
-            AiProviderKind.openRouter,
-            () async => const AiResponse(
-              text: 'fallback answer',
-              provider: AiProviderKind.openRouter,
-              model: 'm',
+    test('consent gate: no consent never calls the callable', () async {
+      var calls = 0;
+      final service = serviceWith((_) async {
+        calls++;
+        return {'text': 'x'};
+      });
+      await expectLater(
+        service.reply(
+          history: [AiMessage(role: 'user', text: 'hi')],
+          consentGiven: false,
+        ),
+        throwsA(
+          isA<AiException>().having(
+            (e) => e.kind,
+            'kind',
+            AiFailureKind.consentRequired,
+          ),
+        ),
+      );
+      expect(calls, 0);
+    });
+
+    test('input limits: empty and oversized input never call', () async {
+      var calls = 0;
+      final service = serviceWith((_) async {
+        calls++;
+        return {'text': 'x'};
+      });
+      for (final history in [
+        <AiMessage>[],
+        [AiMessage(role: 'user', text: '   ')],
+        [AiMessage(role: 'user', text: 'x' * (AiLimits.maxInputChars + 1))],
+      ]) {
+        await expectLater(
+          service.reply(history: history, consentGiven: true),
+          throwsA(
+            isA<AiException>().having(
+              (e) => e.kind,
+              'kind',
+              AiFailureKind.invalidInput,
             ),
           ),
-        ],
-        minInterval: Duration.zero,
-        sleep: (_) async {},
-      );
-      final response = await service.reply(
-        history: [AiMessage(role: 'user', text: 'hi')],
-      );
-      expect(response.text, 'fallback answer');
-      expect(geminiCalls, 3); // initial + 2 retries, then fallback
+        );
+      }
+      expect(calls, 0);
+    });
+
+    test('unimplemented/unavailable callable maps to AiUnavailable', () async {
+      for (final code in ['unimplemented', 'not-found', 'unavailable']) {
+        final service = serviceWith(
+          (_) async => throw FirebaseFunctionsException(
+            message: 'server detail that must not leak',
+            code: code,
+            details: const {'code': 'unconfigured'},
+          ),
+        );
+        await expectLater(
+          service.reply(
+            history: [AiMessage(role: 'user', text: 'hi')],
+            consentGiven: true,
+          ),
+          throwsA(
+            isA<AiUnavailableException>().having(
+              (e) => e.message,
+              'message',
+              isNot(contains('server detail')),
+            ),
+          ),
+        );
+      }
+      // Empty reply and arbitrary transport failure are also unavailable.
+      for (final callable in <AiCallable>[
+        (_) async => {'text': '  '},
+        (_) async => throw StateError('no firebase app'),
+      ]) {
+        await expectLater(
+          serviceWith(callable).reply(
+            history: [AiMessage(role: 'user', text: 'hi')],
+            consentGiven: true,
+          ),
+          throwsA(isA<AiUnavailableException>()),
+        );
+      }
+    });
+
+    test('server consent/rate-limit errors map to their kinds', () async {
+      final cases = <(String, Object?, AiFailureKind)>[
+        (
+          'failed-precondition',
+          const {'code': 'consent-required'},
+          AiFailureKind.consentRequired,
+        ),
+        ('resource-exhausted', null, AiFailureKind.rateLimited),
+        ('unauthenticated', null, AiFailureKind.unauthenticated),
+        ('invalid-argument', null, AiFailureKind.invalidInput),
+      ];
+      for (final (code, details, kind) in cases) {
+        final service = serviceWith(
+          (_) async => throw FirebaseFunctionsException(
+            message: 'x',
+            code: code,
+            details: details,
+          ),
+        );
+        await expectLater(
+          service.reply(
+            history: [AiMessage(role: 'user', text: 'hi')],
+            consentGiven: true,
+          ),
+          throwsA(isA<AiException>().having((e) => e.kind, 'kind', kind)),
+        );
+      }
     });
 
     test('context is token-bounded and includes compact pet summary', () {
@@ -85,48 +221,9 @@ void main() {
       final built = AiContextBuilder.build(pet: pet, history: history);
       expect(built.first.role, 'system');
       expect(built.first.text, contains('Milo'));
-      expect(built.length, lessThanOrEqualTo(13));
+      expect(built.length, lessThanOrEqualTo(AiLimits.maxMessages));
       final totalChars = built.fold<int>(0, (sum, m) => sum + m.text.length);
-      expect(totalChars, lessThan(9000));
-    });
-
-    test('gemini request uses header key, never a hardcoded one', () async {
-      Uri? seenUrl;
-      Map<String, String>? seenHeaders;
-      final service = AiService.withHttpPost(
-        (url, {headers, body}) async {
-          seenUrl = url;
-          seenHeaders = headers;
-          return http.Response(
-            jsonEncode({
-              'candidates': [
-                {
-                  'content': {
-                    'parts': [
-                      {'text': 'hello'},
-                    ],
-                  },
-                },
-              ],
-            }),
-            200,
-          );
-        },
-        configs: const [
-          AiProviderConfig(
-            kind: AiProviderKind.gemini,
-            apiKey: 'test-key',
-            model: 'gemini-test',
-          ),
-        ],
-      );
-      final response = await service.reply(
-        history: [AiMessage(role: 'user', text: 'hi')],
-      );
-      expect(response.text, 'hello');
-      expect(seenUrl.toString(), contains('gemini-test:generateContent'));
-      expect(seenUrl.toString(), isNot(contains('test-key')));
-      expect(seenHeaders?['x-goog-api-key'], 'test-key');
+      expect(totalChars, lessThanOrEqualTo(AiLimits.maxTotalChars));
     });
   });
 
@@ -168,23 +265,50 @@ void main() {
     });
   });
 
-  testWidgets('unconfigured AI chat is labelled guided triage and '
+  testWidgets('unavailable callable falls back to labelled guided triage and '
       'completes rule-based triage', (tester) async {
     final pet = Pet(id: 'p1', name: 'Milo', breed: 'Tabby', age: 3);
+    var calls = 0;
     await tester.pumpWidget(
       _wrap(
         AiChatScreen(
           initialPet: pet,
           initialPets: [pet],
-          service: AiService(providers: const []),
+          initialAiConsent: true,
+          service: AiService(
+            isSignedIn: () => true,
+            callable: (_) async {
+              calls++;
+              throw FirebaseFunctionsException(
+                message: 'AI provider not configured on the server',
+                code: 'unimplemented',
+                details: const {'code': 'unconfigured'},
+              );
+            },
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
+    // Live AI is not claimed before a reply actually succeeds.
+    expect(find.textContaining('Live AI via secure server'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'Milo vomited once');
+    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pumpAndSettle();
+    expect(calls, 1);
     expect(
-      find.textContaining('guided triage (AI provider not configured)'),
+      find.textContaining('Guided triage fallback — live AI unavailable'),
       findsWidgets,
     );
+    expect(find.textContaining('no AI model answered'), findsWidgets);
+    expect(find.text('Retry live AI'), findsOneWidget);
+
+    // A second message does not hammer the unavailable callable.
+    await tester.enterText(find.byType(TextField), 'still worried');
+    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pumpAndSettle();
+    expect(calls, 1);
 
     await tester.tap(
       find.widgetWithText(ActionChip, 'Start guided triage (rule-based)'),
@@ -212,8 +336,88 @@ void main() {
     await tester.tap(find.widgetWithText(FilterChip, 'Mild'));
     await tester.pumpAndSettle();
 
+    expect(
+      find.textContaining('Guided triage result (rule-based)'),
+      findsWidgets,
+    );
     expect(find.textContaining('Monitor Milo'), findsWidgets);
     expect(find.textContaining('does not diagnose'), findsWidgets);
+  });
+
+  testWidgets('consent dialog gates the callable; declining sends nothing', (
+    tester,
+  ) async {
+    final pet = Pet(id: 'p1', name: 'Milo', breed: 'Tabby', age: 3);
+    var calls = 0;
+    await tester.pumpWidget(
+      _wrap(
+        AiChatScreen(
+          initialPet: pet,
+          initialPets: [pet],
+          initialAiConsent: false,
+          service: AiService(
+            isSignedIn: () => true,
+            callable: (_) async {
+              calls++;
+              return {'text': 'live reply', 'provider': 'gemini', 'model': 'm'};
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Milo is sneezing');
+    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Use live AI?'), findsOneWidget);
+    expect(calls, 0);
+
+    await tester.tap(find.text('Use guided triage'));
+    await tester.pumpAndSettle();
+    expect(calls, 0);
+    expect(find.textContaining('AI consent not given'), findsWidgets);
+
+    // Sending again and consenting reaches the callable exactly once.
+    await tester.enterText(find.byType(TextField), 'Milo is sneezing');
+    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('I consent'));
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+    expect(find.textContaining('live reply'), findsWidgets);
+    expect(
+      find.textContaining('Live AI via secure server (gemini · m)'),
+      findsWidgets,
+    );
+  });
+
+  testWidgets('signed out: no callable, labelled guided triage instead', (
+    tester,
+  ) async {
+    final pet = Pet(id: 'p1', name: 'Milo', breed: 'Tabby', age: 3);
+    var calls = 0;
+    await tester.pumpWidget(
+      _wrap(
+        AiChatScreen(
+          initialPet: pet,
+          initialPets: [pet],
+          initialAiConsent: true,
+          service: AiService(
+            isSignedIn: () => false,
+            callable: (_) async {
+              calls++;
+              return {'text': 'x'};
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Milo is sneezing');
+    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pumpAndSettle();
+    expect(calls, 0);
+    expect(find.textContaining('sign-in required for live AI'), findsWidgets);
   });
 
   testWidgets('call screen is honestly unavailable', (tester) async {
@@ -350,18 +554,4 @@ void main() {
       await service.setQuietHours(const QuietHours(enabled: false));
     });
   });
-}
-
-class _FakeProvider implements AiProvider {
-  @override
-  final AiProviderConfig config;
-  final Future<AiResponse> Function() _respond;
-  _FakeProvider(AiProviderKind kind, this._respond)
-    : config = AiProviderConfig(kind: kind, apiKey: 'k', model: 'm');
-
-  @override
-  bool get isConfigured => true;
-
-  @override
-  Future<AiResponse> complete(List<AiMessage> messages) => _respond();
 }

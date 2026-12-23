@@ -8,6 +8,7 @@ import '../services/app_preferences.dart';
 import '../services/sound_service.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/health_check_service.dart';
+import '../services/local_store.dart';
 import '../services/pet_repository.dart';
 import '../theme/app_theme.dart';
 import '../widgets/pet_actions.dart';
@@ -52,6 +53,10 @@ class ProfileScreen extends StatelessWidget {
         await FirebaseAuthService.signOut();
       }
       AppPreferences.clearSessionLocalState();
+      // Drop this account's cart/orders/appointments from memory so
+      // the next account on this device cannot see them. The stored
+      // records stay under this UID's namespace.
+      LocalStore.clearSessionLocalState();
       if (context.mounted) {
         Navigator.of(context)
             .pushNamedAndRemoveUntil('/landing', (route) => false);
@@ -181,6 +186,7 @@ class ProfileScreen extends StatelessWidget {
       }
       await FirebaseAuthService.currentUser?.delete();
       AppPreferences.clearSessionLocalState();
+      LocalStore.clearSessionLocalState();
       if (context.mounted) {
         Navigator.of(context)
             .pushNamedAndRemoveUntil('/landing', (route) => false);
