@@ -260,6 +260,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       final agreed = await _askConsent();
       if (!mounted || agreed == null) return; // dismissed: keep the text
       if (!agreed) {
+        await AppPreferences.setAiConsent(false);
         _input.clear();
         _appendMessage('user', text);
         _replyFallback(
@@ -271,7 +272,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         return;
       }
       setState(() => _consent = true);
-      unawaited(AppPreferences.setAiConsent(true));
+      await AppPreferences.setAiConsent(true);
     }
 
     _input.clear();
@@ -322,7 +323,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       if (e.kind == AiFailureKind.consentRequired) {
         // Server-side opt-out wins over the local consent flag.
         setState(() => _consent = false);
-        unawaited(AppPreferences.setAiConsent(false));
+        await AppPreferences.setAiConsent(false);
       }
       _replyFallback(
         '${e.message} You can use guided triage (rule-based) '
