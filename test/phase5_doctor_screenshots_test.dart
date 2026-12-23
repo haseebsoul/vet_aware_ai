@@ -23,6 +23,14 @@ import 'package:vet_aware_ai/services/app_preferences.dart';
 import 'package:vet_aware_ai/services/local_store.dart';
 import 'package:vet_aware_ai/theme/app_theme.dart';
 
+String _materialIconsPath() {
+  final root = Platform.environment['FLUTTER_ROOT'];
+  if (root != null && root.isNotEmpty) {
+    return '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf';
+  }
+  return '${Platform.environment['HOME']}/workspace/.flutter-sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf';
+}
+
 Future<void> loadFonts() async {
   for (final f in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
     final loader = FontLoader('Manrope')
@@ -39,9 +47,7 @@ Future<void> loadFonts() async {
     ..addFont(
       Future.value(
         ByteData.sublistView(
-          File(
-            '${Platform.environment['HOME']}/workspace/.flutter-sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-          ).readAsBytesSync(),
+          File(_materialIconsPath()).readAsBytesSync(),
         ),
       ),
     );
