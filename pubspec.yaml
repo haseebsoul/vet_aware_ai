@@ -25,6 +25,7 @@ dependencies:
   # Real custom WAV playback (assets/sounds) on web + mobile.
   audioplayers: ^6.8.1
   material_ui: ^1.14.0
+  http: ^1.5.0
 
 dev_dependencies:
   flutter_test:
