@@ -123,8 +123,8 @@ async function hasAiConsent(uid, idToken, env) {
   const response = await fetch(url, {
     headers: {Authorization: "Bearer " + idToken},
   });
-  // Match the Firebase callable: only an explicit stored opt-out blocks a
-  // request; per-request consent is checked separately in validateBody().
+  // Require a persisted opt-in as well as the per-request consent flag;
+  // a missing profile or missing field is not consent.
   if (response.status === 404) return false;
   if (!response.ok) {
     throw new ServiceError(503, "profile-unavailable", "Could not verify AI consent.");
