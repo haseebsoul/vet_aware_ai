@@ -1704,7 +1704,9 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
                   message: 'Check your connection and workspace permissions.',
                 );
               }
-              if (!snapshot.hasData) return const SkeletonList(count: 3);
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
               final docs = snapshot.data!.docs;
               final records = docs.map((d) => d.data()).toList();
               final stats = RoleLogic.stats(records);
