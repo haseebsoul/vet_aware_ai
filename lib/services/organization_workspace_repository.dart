@@ -57,12 +57,11 @@ class OrganizationWorkspaceRepository {
     }, SetOptions(merge: true));
   }
 
-  Stream<QuerySnapshot<Map<String, dynamic>>> watchRecords(String role) {
+  Future<void> ensureWorkspace(String role) => _requireRole(role);
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchRecords() {
     final uid = _requireUid();
-    return _records(uid)
-        .where('role', isEqualTo: role)
-        .orderBy('createdAt', descending: true)
-        .snapshots();
+    return _records(uid).orderBy('createdAt', descending: true).snapshots();
   }
 
   Future<String> createRecord({
