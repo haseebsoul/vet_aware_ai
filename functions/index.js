@@ -553,6 +553,13 @@ exports.verifyDoctor = onCall(async (request) => {
       "doctorUid (string) and verified (boolean) are required.");
   }
   const user = await admin.auth().getUser(doctorUid); // fail before writes
+  const userProfile = await db.collection("users").doc(doctorUid).get();
+  const doctorProfile = await db.collection("doctors").doc(doctorUid).get();
+  if (!userProfile.exists || userProfile.data().role !== "doctor" ||
+      !doctorProfile.exists) {
+    throw new HttpsError("failed-precondition",
+      "Only a registered doctor account with a saved profile can be verified.");
+  }
   const batch = db.batch();
   batch.set(db.collection("doctors").doc(doctorUid), {
     verified,
@@ -598,13 +605,40 @@ exports.updateUserRole = onCall(async (request) => {
       "Admins cannot change their own role (lockout protection).");
   }
   const user = await admin.auth().getUser(uid); // fail before writes
-  await db.collection("users").doc(uid)
-    .set({role}, {merge: true});
-  await admin.auth().setCustomUserClaims(uid, {
+  const userRef = db.collection("users").doc(uid);
+  const doctorRef = db.collection("doctors").doc(uid);
+  const doctorProfile = await doctorRef.get();
+  const batch = db.batch();
+  batch.set(userRef, {
+    role,
+    ...(role === "doctor" ? {} : {
+      verified: false,
+      credentialStatus: "notApplicable",
+    }),
+  }, {merge: true});
+  // A role change away from doctor must revoke both the Firestore
+  // fallback and the Auth claim; either one alone would leave access.
+  if (role !== "doctor" && doctorProfile.exists) {
+    batch.set(doctorRef, {
+      verified: false,
+      verifiedAt: null,
+      verifiedBy: null,
+    }, {merge: true});
+  }
+  await batch.commit();
+
+  const nextClaims = {
     ...(user.customClaims || {}),
     role,
     admin: role === "admin",
-  });
+  };
+  if (role !== "doctor") {
+    delete nextClaims.doctorVerified;
+  } else {
+    nextClaims.doctorVerified =
+      doctorProfile.exists && doctorProfile.data().verified === true;
+  }
+  await admin.auth().setCustomUserClaims(uid, nextClaims);
   await audit(`role_${uid}_${Date.now()}`, "user.roleChanged",
     adminUid, uid, {role});
   return {uid, role, note: "User must sign in again (or force-refresh " +
