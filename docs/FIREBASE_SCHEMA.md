@@ -48,7 +48,7 @@ Subcollections (all owner-isolated unless noted):
 | `adoptionInquiries/{petId}` | `petId, petName, species, isSample, status (demo-inquiry\|submitted\|withdrawn), createdAt` | owner CRUD | account life |
 | `aiConversations/{id}` | `title, petId, petName, guidedTriage, messages[] (≤100), updatedAt` (ISO) | owner CRUD | account life; user-deletable |
 | `supportTickets/{id}` | `message, status='open', createdAt`; admin may add reply/status | owner create/read/delete; admin read/update; CG admin read | 1 year after closure (manual/job) |
-| `notifications/{id}` | `kind, title, body, read, dedupeKey, senderUid, createdAt`, server adds `pushClaimed, expireAt` | recipient read/delete, update `read` only; constrained sender create (see rules note) | **TTL 90 days** via `expireAt` |
+| `notifications/{id}` | `kind, title, body, read, dedupeKey, senderUid, createdAt`, server adds `pushClaimed, expireAt` | recipient read/delete; client may create only in own inbox; cross-user creation is trusted-backend-only (not deployed on Spark) | **TTL 90 days** via `expireAt` |
 | `slice5Records/{id}` | `{id, kind, ownerUid, createdAtIso, updatedAtIso, synced, …}`; kinds: medication, redeemedShare, emergencyProfile, soapNote, prescription, labRequest, credential, roleItem; `imageBase64 ≤770k` | owner CRUD | account life |
 | `payments/{id}` | server-written only (future gateway) | owner/admin read; **client write denied** | financial retention per provider/law |
 
