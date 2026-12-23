@@ -225,30 +225,33 @@ class _StoreScreenState extends State<StoreScreen> {
                         showCheckmark: false,
                         onSelected: (v) => setState(() => _wishlistOnly = v),
                       ),
-                      const Spacer(),
-                      DropdownButton<_Sort>(
-                        value: _sort,
-                        underline: const SizedBox.shrink(),
-                        items: const [
-                          DropdownMenuItem(
-                            value: _Sort.featured,
-                            child: Text('Featured'),
-                          ),
-                          DropdownMenuItem(
-                            value: _Sort.priceLow,
-                            child: Text('Price: low to high'),
-                          ),
-                          DropdownMenuItem(
-                            value: _Sort.priceHigh,
-                            child: Text('Price: high to low'),
-                          ),
-                          DropdownMenuItem(
-                            value: _Sort.rating,
-                            child: Text('Top rated'),
-                          ),
-                        ],
-                        onChanged: (v) =>
-                            setState(() => _sort = v ?? _Sort.featured),
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: DropdownButton<_Sort>(
+                          isExpanded: true,
+                          value: _sort,
+                          underline: const SizedBox.shrink(),
+                          items: const [
+                            DropdownMenuItem(
+                              value: _Sort.featured,
+                              child: Text('Featured'),
+                            ),
+                            DropdownMenuItem(
+                              value: _Sort.priceLow,
+                              child: Text('Price: low to high'),
+                            ),
+                            DropdownMenuItem(
+                              value: _Sort.priceHigh,
+                              child: Text('Price: high to low'),
+                            ),
+                            DropdownMenuItem(
+                              value: _Sort.rating,
+                              child: Text('Top rated'),
+                            ),
+                          ],
+                          onChanged: (v) =>
+                              setState(() => _sort = v ?? _Sort.featured),
+                        ),
                       ),
                     ],
                   ),

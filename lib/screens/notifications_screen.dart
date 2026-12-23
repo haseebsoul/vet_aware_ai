@@ -179,6 +179,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 stream: _service.watchNotifications(),
                 builder: (context, snapshot) {
                   final notifications = snapshot.data ?? const [];
+                  if (snapshot.connectionState == ConnectionState.waiting &&
+                      !snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
                   if (notifications.isEmpty) {
                     return const Center(
                       child: Padding(

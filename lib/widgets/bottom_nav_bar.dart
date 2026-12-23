@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../design_system/design_system.dart';
 import '../services/sound_service.dart';
-import '../theme/app_theme.dart';
 
 /// Floating translucent pill navigation (reference style): frosted glass,
 /// rounded-full, floats over content, active tab is a burgundy pill. Pure callback widget — never pushes routes itself.
@@ -68,7 +67,10 @@ class BottomNavBar extends StatelessWidget {
                             onTabSelected(i);
                           },
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 220),
+                            duration: VetMotion.duration(
+                              context,
+                              VetMotion.fast,
+                            ),
                             constraints: const BoxConstraints(minHeight: 54),
                             padding: const EdgeInsets.symmetric(vertical: 7),
                             decoration: BoxDecoration(

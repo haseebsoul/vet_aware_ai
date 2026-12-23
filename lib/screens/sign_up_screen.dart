@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../design_system/motion.dart';
 import '../services/app_preferences.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/local_store.dart';
@@ -397,7 +398,7 @@ class _AuthToggle extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppTheme.radiusPill),
           onTap: onTap,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
+            duration: VetMotion.duration(context, VetMotion.fast),
             constraints: const BoxConstraints(minHeight: 46),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
@@ -521,7 +522,7 @@ class _RoleCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         onTap: enabled ? onTap : null,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: VetMotion.duration(context, VetMotion.fast),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(
             color: selected ? p.primarySoft : p.fieldFill,

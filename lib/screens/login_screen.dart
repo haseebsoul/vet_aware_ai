@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../design_system/motion.dart';
 import '../services/app_preferences.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/local_store.dart';
@@ -287,18 +288,21 @@ class _LoginScreenState extends State<LoginScreen> {
                                     () => _rememberMe = value ?? false,
                                   ),
                           ),
-                          GestureDetector(
-                            onTap: _loading
-                                ? null
-                                : () => setState(
-                                    () => _rememberMe = !_rememberMe,
-                                  ),
-                            child: const Text(
-                              'Remember me',
-                              style: TextStyle(fontWeight: FontWeight.w600),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: _loading
+                                  ? null
+                                  : () => setState(
+                                      () => _rememberMe = !_rememberMe,
+                                    ),
+                              child: const Text(
+                                'Remember me',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
                             ),
                           ),
-                          const Spacer(),
                           TextButton(
                             onPressed: _loading ? null : _forgotPassword,
                             style: TextButton.styleFrom(
@@ -410,7 +414,7 @@ class _AuthToggle extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppTheme.radiusPill),
           onTap: onTap,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
+            duration: VetMotion.duration(context, VetMotion.fast),
             constraints: const BoxConstraints(minHeight: 46),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),

@@ -553,5 +553,37 @@ void main() {
       expect(sounds, isEmpty);
       await service.setQuietHours(const QuietHours(enabled: false));
     });
+
+    test(
+      'markRead/markAllRead update local center; watch emits local',
+      () async {
+        final service = NotificationService.instance;
+        await service.ensureLoaded();
+        final stamp = DateTime.now().microsecondsSinceEpoch;
+        await service.notify(
+          kind: NotificationKind.system,
+          title: 'Read me $stamp',
+          body: 'x',
+          dedupeKey: 'read_$stamp',
+          playSound: false,
+        );
+        final mine = service.localNotifications.value.firstWhere(
+          (n) => n.title == 'Read me $stamp',
+        );
+        expect(mine.read, isFalse);
+        await service.markRead(mine);
+        expect(
+          service.localNotifications.value
+              .firstWhere((n) => n.id == mine.id)
+              .read,
+          isTrue,
+        );
+        // Signed out in tests: watch falls back to the local list.
+        final watched = await service.watchNotifications().first;
+        expect(watched.any((n) => n.id == mine.id), isTrue);
+        await service.markAllRead(service.localNotifications.value);
+        expect(service.localUnread, 0);
+      },
+    );
   });
 }

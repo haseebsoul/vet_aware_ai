@@ -395,7 +395,18 @@ class NotificationService {
               .map((d) => AppNotification.fromMap(d.id, d.data()))
               .toList(),
         )
-        .handleError((Object _) => localNotifications.value);
+        // On a Firestore error fall back to the local list. (A plain
+        // handleError callback return value is NOT emitted by a Stream,
+        // which left the center showing a false empty state.)
+        .transform(
+          StreamTransformer<
+            List<AppNotification>,
+            List<AppNotification>
+          >.fromHandlers(
+            handleError: (error, stackTrace, sink) =>
+                sink.add(localNotifications.value),
+          ),
+        );
   }
 
   /// Marks a single notification read (local copy + Firestore mirror).
@@ -409,12 +420,18 @@ class NotificationService {
     final uid = FirebaseAuthService.currentUser?.uid;
     if (firestore == null || uid == null) return;
     try {
+      // set+merge, not update: a local-only notification has no
+      // Firestore doc yet and update() would fail silently.
       await firestore
           .collection('users')
           .doc(uid)
           .collection('notifications')
           .doc(notification.id)
-          .update({'read': true});
+          .set({
+            ...notification.toMap(),
+            'createdAt': Timestamp.fromDate(notification.createdAt),
+            'read': true,
+          }, SetOptions(merge: true));
     } catch (_) {}
   }
 
@@ -429,13 +446,19 @@ class NotificationService {
     try {
       final batch = firestore.batch();
       for (final notification in notifications.where((n) => !n.read)) {
-        batch.update(
+        // set+merge per doc: one missing doc must not fail the batch.
+        batch.set(
           firestore
               .collection('users')
               .doc(uid)
               .collection('notifications')
               .doc(notification.id),
-          {'read': true},
+          {
+            ...notification.toMap(),
+            'createdAt': Timestamp.fromDate(notification.createdAt),
+            'read': true,
+          },
+          SetOptions(merge: true),
         );
       }
       await batch.commit();

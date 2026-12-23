@@ -26,6 +26,7 @@ class HomeScreen extends StatelessWidget {
   final Stream<List<Pet>>? petsStream;
   final String? displayName;
   final PetSaver? saver;
+
   /// Injectable clock for deterministic tests/goldens.
   final DateTime? now;
   const HomeScreen({
@@ -529,8 +530,11 @@ class _PetRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Card: 176 wide, photo 176/0.78 ≈ 226 tall, plus name/breed/meta.
+    // The text block scales with the user's text size, so the rail
+    // height must too (312 at 1.0x, ~331 at 1.3x) or the card overflows.
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
     return SizedBox(
-      height: 312,
+      height: 250 + 62 * textScale,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AppTheme.screenPadding),
