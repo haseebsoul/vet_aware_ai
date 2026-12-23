@@ -559,6 +559,12 @@ class _AdminScreenState extends State<AdminScreen> {
                     rethrow;
                   }
                 }
+                if (!claimsUpdated && role == 'admin' && v != 'admin') {
+                  throw StateError(
+                    'Admin demotion requires the secure callable or a trusted '
+                    'Admin SDK script so the existing admin custom claim is revoked.',
+                  );
+                }
                 if (!claimsUpdated) {
                   await FirebaseFirestore.instance
                       .collection('users')
@@ -576,10 +582,13 @@ class _AdminScreenState extends State<AdminScreen> {
                     ),
                   );
                 }
-              } catch (_) {
+              } catch (error) {
                 if (mounted) {
+                  final message = error is StateError
+                      ? error.message.toString()
+                      : 'Role could not be updated. Check admin permissions and connection.';
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Role could not be updated.')),
+                    SnackBar(content: Text(message)),
                   );
                 }
               }
@@ -673,6 +682,15 @@ class _AdminScreenState extends State<AdminScreen> {
                               rethrow;
                             }
                           }
+                          if (!claimsUpdated &&
+                              d.data()['verified'] == true &&
+                              !v) {
+                            throw StateError(
+                              'Revoking a verified doctor requires the secure '
+                              'callable or a trusted Admin SDK script so the '
+                              'doctorVerified custom claim is also revoked.',
+                            );
+                          }
                           if (!claimsUpdated) {
                             final db = FirebaseFirestore.instance;
                             final batch = db.batch();
@@ -699,13 +717,12 @@ class _AdminScreenState extends State<AdminScreen> {
                             );
                             await batch.commit();
                           }
-                        } catch (_) {
+                        } catch (error) {
+                          final message = error is StateError
+                              ? error.message.toString()
+                              : 'Verification could not be updated. Check admin permissions and connection.';
                           messenger.showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Verification could not be updated.',
-                              ),
-                            ),
+                            SnackBar(content: Text(message)),
                           );
                         }
                       },
