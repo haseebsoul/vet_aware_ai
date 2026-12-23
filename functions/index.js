@@ -588,9 +588,10 @@ exports.verifyDoctor = onCall(async (request) => {
 exports.updateUserRole = onCall(async (request) => {
   const adminUid = requireAdmin(request);
   const {uid, role} = request.data || {};
-  if (!isRealUid(uid) || !["owner", "doctor", "admin"].includes(role)) {
+  if (!isRealUid(uid) ||
+      !["owner", "doctor", "admin", "clinic", "shelter", "vendor"].includes(role)) {
     throw new HttpsError("invalid-argument",
-      "uid and role (owner|doctor|admin) are required.");
+      "uid and role (owner|doctor|admin|clinic|shelter|vendor) are required.");
   }
   if (uid === adminUid) {
     throw new HttpsError("failed-precondition",
