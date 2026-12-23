@@ -13,10 +13,12 @@ tool/ci/firebase_options.dart. It never overwrites a real asset, so
 once the binaries are pushed this step is a no-op. Golden/image tests
 still require the real binaries; nothing here weakens them.
 """
+import math
 import os
 import shutil
-import subprocess
+import struct
 import sys
+import wave
 
 DIRS = [
     "assets/images",
@@ -32,6 +34,50 @@ FONTS = [
     "Manrope-Bold.ttf",
     "Manrope-ExtraBold.ttf",
 ]
+
+# Original short tones used only to make a clean CI checkout testable while
+# the real WAV files are absent from Git. Existing real files are untouched.
+SOUNDS = [
+    "tap.wav",
+    "pop.wav",
+    "success.wav",
+    "error.wav",
+    "chime.wav",
+    "message.wav",
+    "doctor_reply.wav",
+    "ai_response.wav",
+    "report_sent.wav",
+    "report_received.wav",
+    "appointment.wav",
+    "appointment_request.wav",
+    "appointment_confirmed.wav",
+    "product_added.wav",
+    "order.wav",
+    "payment.wav",
+    "security.wav",
+]
+
+
+def ensure_placeholder_sound(path, index):
+    if os.path.exists(path):
+        return
+    sample_rate = 16000
+    duration = 0.22
+    frequency = 330 + (index * 47)
+    frame_count = int(sample_rate * duration)
+    with wave.open(path, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(sample_rate)
+        frames = bytearray()
+        for frame in range(frame_count):
+            fade = min(1.0, frame / 160, (frame_count - frame) / 160)
+            sample = int(
+                5200 * fade * math.sin(2 * math.pi * frequency * frame / sample_rate)
+            )
+            frames.extend(struct.pack("<h", sample))
+        wav.writeframes(frames)
+
 
 
 def flutter_root():
@@ -74,6 +120,11 @@ def main():
         for f in missing:
             shutil.copyfile(src, os.path.join("assets/fonts", f))
             print(f"CI placeholder font for assets/fonts/{f} (real binary pending push)")
+    for index, name in enumerate(SOUNDS):
+        path = os.path.join("assets/sounds", name)
+        if not os.path.exists(path):
+            ensure_placeholder_sound(path, index)
+            print(f"CI placeholder tone for {path} (real WAV pending push)")
     return 0
 
 
