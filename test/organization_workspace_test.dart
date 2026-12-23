@@ -57,5 +57,26 @@ void main() {
       final block = rules.substring(ordersStart, ordersEnd);
       expect(block, contains('allow update: if false;'));
     });
+
+    test('clients can create notifications only in their own inbox', () {
+      final start = rules.indexOf('match /users/{userId}/notifications/{notificationId}');
+      expect(start, isNonNegative);
+      final end = rules.indexOf('match /users/{userId}/slice5Records/{recordId}', start);
+      expect(end, greaterThan(start));
+      final block = rules.substring(start, end);
+      expect(block, contains('allow create: if isSelf(userId)'));
+      expect(block, isNot(contains('allow create: if signedIn()')));
+    });
+
+    test('doctor verification is Firestore-authoritative and revocable', () {
+      final start = rules.indexOf('function isVerifiedDoctor()');
+      expect(start, isNonNegative);
+      final end = rules.indexOf('function str(', start);
+      expect(end, greaterThan(start));
+      final block = rules.substring(start, end);
+      expect(block, contains('/doctors/$(uid())'));
+      expect(block, contains(".data.get('verified', false) == true"));
+      expect(block, isNot(contains('doctorVerified')));
+    });
   });
 }
