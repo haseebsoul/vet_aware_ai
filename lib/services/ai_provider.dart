@@ -208,7 +208,58 @@ Future<Map<String, dynamic>> _configuredAiChat(
     );
   }
 
-  final base = workerUrl.replaceFirst(RegExp(r'/+
+  final base = workerUrl.replaceFirst(RegExp(r'/+$'), '');
+  final response = await http
+      .post(
+        Uri.parse('$base/v1/chat'),
+        headers: {
+          'Authorization': 'Bearer $idToken',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(payload),
+      )
+      .timeout(const Duration(seconds: 60));
+
+  if (response.statusCode == 200) {
+    final decoded = jsonDecode(response.body);
+    if (decoded is Map<String, dynamic>) return decoded;
+    throw const AiUnavailableException();
+  }
+
+  dynamic decoded;
+  try {
+    decoded = jsonDecode(response.body);
+  } catch (_) {
+    decoded = null;
+  }
+  final error = decoded is Map ? decoded['error'] : null;
+  final code = error is Map ? error['code']?.toString() : null;
+  if (response.statusCode == 401 || code == 'unauthenticated') {
+    throw const AiException(
+      AiFailureKind.unauthenticated,
+      'Sign in to use live AI.',
+    );
+  }
+  if (response.statusCode == 403 || code == 'consent-required') {
+    throw const AiException(
+      AiFailureKind.consentRequired,
+      'AI processing is not consented to, so nothing was sent.',
+    );
+  }
+  if (response.statusCode == 400 || code == 'invalid-argument') {
+    throw const AiException(
+      AiFailureKind.invalidInput,
+      'That conversation is too long or contains invalid messages.',
+    );
+  }
+  if (response.statusCode == 429 || code == 'resource-exhausted') {
+    throw const AiException(
+      AiFailureKind.rateLimited,
+      'The free AI request limit has been reached. Try again later.',
+    );
+  }
+  throw const AiUnavailableException();
+}
 
 /// Live-AI facade over the `aiChat` callable.
 ///
