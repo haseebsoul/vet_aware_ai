@@ -18,8 +18,8 @@ the client still stores sample/demo data, that is called out honestly.
 |---|---|---|---|
 | `users/{uid}.role` | `owner` \| `doctor` \| `admin` \| `clinic` \| `shelter` \| `vendor` | signup (owner/doctor only); privileged roles assigned by an admin | UI routing; Firestore rules; custom claims where available |
 | Custom claim `admin:true` | bool | `updateUserRole` callable / console | rules `isAdmin()`, admin callables, storage credentials |
-| Custom claim `role` | owner/doctor/admin | `updateUserRole` | future rules |
-| Custom claim `doctorVerified:true` | bool | `verifyDoctor` callable | rules `isVerifiedDoctor()` (sharedReports) |
+| Custom claim `role` | owner/doctor/admin/clinic/shelter/vendor | `updateUserRole` callable | UI/server role context where available |
+| Custom claim `doctorVerified` | bool, informational only | `verifyDoctor` callable | not used for authorization; Firestore `doctors/{uid}.verified` is authoritative and revocable on Spark |
 | `doctors/{uid}.verified` | bool | admin only (`verifyDoctor`) | directory UI, rules fallback |
 | `users/{uid}.credentialStatus` | `none` \| `pendingVerification` \| `verified` \| `rejected` | user may only set `pendingVerification`; admin sets the rest | doctor UI |
 
@@ -123,7 +123,7 @@ TTL on `notifications/auditLogs/_rateLimits.expireAt`.
 | `onOrderCreated` | trigger `users/{uid}/orders/{id}` | recompute subtotal/delivery (Rs 250, free ≥ Rs 5,000 — mirrors cart) / total; cross-check `products.pricePkr` when present; writes `serverValidation`, flips invalid orders to `validation-failed`; notify + audit |
 | `onAdoptionApplicationCreated` | trigger `adoptionApplications/{id}` | notify applicant + listing owner, audit |
 | `onAdoptionInquiryCreated` | trigger `users/{uid}/adoptionInquiries/{id}` | same for the current client schema |
-| `verifyDoctor` | callable, **admin claim** | sets `doctors.verified/verifiedAt/By`, `users.credentialStatus`, `doctorVerified` claim; notify + audit |
+| `verifyDoctor` | callable, **admin claim** | sets `doctors.verified/verifiedAt/By`, `users.credentialStatus`, informational `doctorVerified` claim; Firestore doctor record controls authorization; notify + audit |
 | `updateUserRole` | callable, **admin claim** | sets `users.role` + `role`/`admin` claims; self-change blocked |
 | `deleteUserAccount` | callable, **admin claim** | audit first; cascade-delete user tree, appointments, reports, conversations, legacy messages, shares, posts, reviews, applications, doctor doc, Storage prefix, then Auth user |
 
