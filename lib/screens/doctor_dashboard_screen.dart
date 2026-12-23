@@ -16,6 +16,7 @@ import '../widgets/bottom_nav_bar.dart';
 import '../widgets/doctor_photo_editor.dart';
 import '../widgets/logout_button.dart';
 import '../widgets/statistics_panel.dart';
+import '../widgets/vetaware_brand_mark.dart';
 
 /// Doctor workspace, Instagram-style 5-item pill nav:
 /// Home / Dates / Visits / Chats / Profile (availability lives in
@@ -580,6 +581,16 @@ class DoctorHomeComposition extends StatelessWidget {
                     icon: Icons.arrow_back_rounded,
                     tooltip: 'Back',
                     onTap: () => Navigator.maybePop(context),
+                  ),
+                  const SizedBox(width: 10),
+                  const Flexible(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: VetAwareLogoLockup(size: 40),
+                      ),
+                    ),
                   ),
                   const Spacer(),
                   const LogoutCircleButton(),

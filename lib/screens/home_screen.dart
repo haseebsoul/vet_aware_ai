@@ -13,6 +13,7 @@ import '../widgets/logout_button.dart';
 import '../widgets/pet_actions.dart';
 import '../widgets/pet_image.dart';
 import '../widgets/statistics_panel.dart';
+import '../widgets/vetaware_brand_mark.dart';
 import '../widgets/image_gallery.dart';
 import 'doctors_screen.dart';
 import 'notifications_screen.dart';
@@ -139,10 +140,14 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           Row(
             children: [
-              CircleActionButton(
-                icon: Icons.menu_rounded,
-                tooltip: 'Discover',
-                onTap: () => widget.onSelectTab?.call(2),
+              const Flexible(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: VetAwareLogoLockup(size: 40),
+                  ),
+                ),
               ),
               const Spacer(),
               const LogoutCircleButton(),
