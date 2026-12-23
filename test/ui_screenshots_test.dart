@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -46,7 +47,7 @@ Future<void> expectGoldenIfPresent(
   if (!File(path).existsSync()) {
     // The source snapshot has no committed golden binaries. Keep the
     // widget-render smoke assertion, but report visual comparison as absent.
-    print('GOLDEN UNVERIFIED — missing file: $path');
+    debugPrint('GOLDEN UNVERIFIED — missing file: $path');
     expect(find.byType(MaterialApp), findsOneWidget);
     return;
   }
