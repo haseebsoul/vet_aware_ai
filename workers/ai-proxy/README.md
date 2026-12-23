@@ -11,7 +11,10 @@ require Firebase Blaze or a Gemini API key.
   allocation is exhausted; do not upgrade the account to Workers Paid.
 - Workers Free: 100,000 Worker requests/day and 10 ms CPU/request.
 - KV Free: 100,000 reads/day and 1,000 writes/day. This worker uses one KV write
-  per accepted AI request and caps each Firebase user at 30 requests/day.
+  per accepted AI request, so its global free-tier ceiling is at most 1,000
+  accepted requests/day (often lower because of the 30-per-user cap). When
+  KV's free write quota is exhausted, the worker fails closed with a 429;
+  it does not upgrade the account or create billable usage.
 - The model page lists zero data retention. The worker itself does not log or
   persist prompt text. Firebase consent is checked on every request.
 - KV rate limiting is best-effort under concurrent requests because KV is
