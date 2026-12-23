@@ -11,11 +11,11 @@ import 'sound_service.dart';
 
 /// In-app notification center + sound triggers.
 ///
-/// There is no push-notification backend in this build, so notifications
-/// are in-app: recorded locally (per uid) and, when signed in, mirrored
-/// to Firestore `users/{uid}/notifications` so events addressed to
-/// another user (new message, shared report, report status change)
-/// reach their center. Sounds go through [SoundService] and respect:
+/// There is no deployed push-notification backend in this build.
+/// Notifications are recorded locally and, when signed in, mirrored only
+/// to that same user's Firestore inbox. Cross-user notification creation
+/// is trusted-backend-only and remains unavailable until server triggers
+/// are deployed. Sounds go through [SoundService] and respect:
 /// the global notifications toggle, per-chat mute, quiet hours, and
 /// dedupe by event/message ID (a message ID only ever sounds once,
 /// across rebuilds, re-entry and app restarts).
