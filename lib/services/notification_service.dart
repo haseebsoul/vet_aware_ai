@@ -398,6 +398,26 @@ class NotificationService {
         .handleError((Object _) => localNotifications.value);
   }
 
+  /// Marks a single notification read (local copy + Firestore mirror).
+  Future<void> markRead(AppNotification notification) async {
+    if (notification.read) return;
+    localNotifications.value = localNotifications.value
+        .map((n) => n.id == notification.id ? n.copyWith(read: true) : n)
+        .toList();
+    unawaited(_persistLocal());
+    final firestore = _firestore;
+    final uid = FirebaseAuthService.currentUser?.uid;
+    if (firestore == null || uid == null) return;
+    try {
+      await firestore
+          .collection('users')
+          .doc(uid)
+          .collection('notifications')
+          .doc(notification.id)
+          .update({'read': true});
+    } catch (_) {}
+  }
+
   Future<void> markAllRead(List<AppNotification> notifications) async {
     localNotifications.value = localNotifications.value
         .map((n) => n.copyWith(read: true))

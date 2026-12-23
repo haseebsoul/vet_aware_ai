@@ -236,6 +236,29 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             final notification = notifications[i];
                             return Card(
                               child: ListTile(
+                                // Tap marks this one read and opens the
+                                // relevant section (notifications carry
+                                // no target id, so no deep link).
+                                onTap: () async {
+                                  await _service.markRead(notification);
+                                  if (!context.mounted) return;
+                                  final route = switch (notification.kind) {
+                                    NotificationKind.message ||
+                                    NotificationKind.doctorReply => '/messages',
+                                    NotificationKind.appointment => '/doctors',
+                                    NotificationKind.order ||
+                                    NotificationKind.payment => '/store',
+                                    NotificationKind.aiReply ||
+                                    NotificationKind.reportShared ||
+                                    NotificationKind.reportStatus ||
+                                    NotificationKind.reportSent ||
+                                    NotificationKind.reportReceived =>
+                                      '/health',
+                                    NotificationKind.security ||
+                                    NotificationKind.system => '/profile',
+                                  };
+                                  await Navigator.of(context).pushNamed(route);
+                                },
                                 leading: CircleAvatar(
                                   backgroundColor: notification.read
                                       ? AppTheme.chipFill

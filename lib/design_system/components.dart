@@ -236,7 +236,9 @@ class VetSectionHeading extends StatelessWidget {
             ],
           ),
         ),
-        if (actionLabel != null)
+        // Only render the action when it actually does something;
+        // a label without a handler would be a dead button.
+        if (actionLabel != null && onAction != null)
           TextButton(onPressed: onAction, child: Text(actionLabel!)),
       ],
     );
