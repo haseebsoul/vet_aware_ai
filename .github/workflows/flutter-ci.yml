@@ -58,6 +58,20 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Export Flutter SDK root (Ubuntu)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          echo "FLUTTER_ROOT=$(dirname "$(dirname "$(readlink -f "$(command -v flutter)")")")" >> "$GITHUB_ENV"
+
+      - name: Export Flutter SDK root (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $flutter = (Get-Command flutter).Source
+          $root = Split-Path -Parent (Split-Path -Parent $flutter)
+          "FLUTTER_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Append
+
       - name: Record Flutter and Dart versions
         run: |
           flutter --version
