@@ -188,5 +188,6 @@ void main() {
       // Huge vertical bars start above the fold too.
       expect(find.text('Day'), findsWidgets);
       await expectGoldenIfPresent(tester, '../docs/ui-review/statistics-home/${e.key}.png');
+      });
   }
 }
