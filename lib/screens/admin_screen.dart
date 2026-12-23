@@ -682,15 +682,6 @@ class _AdminScreenState extends State<AdminScreen> {
                               rethrow;
                             }
                           }
-                          if (!claimsUpdated &&
-                              d.data()['verified'] == true &&
-                              !v) {
-                            throw StateError(
-                              'Revoking a verified doctor requires the secure '
-                              'callable or a trusted Admin SDK script so the '
-                              'doctorVerified custom claim is also revoked.',
-                            );
-                          }
                           if (!claimsUpdated) {
                             final db = FirebaseFirestore.instance;
                             final batch = db.batch();
