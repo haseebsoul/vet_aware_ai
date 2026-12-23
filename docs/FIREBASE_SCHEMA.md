@@ -16,7 +16,7 @@ the client still stores sample/demo data, that is called out honestly.
 
 | Mechanism | Values | Set by | Trusted by |
 |---|---|---|---|
-| `users/{uid}.role` | `owner` \| `doctor` \| `admin` | signup (owner/doctor only); admin via `updateUserRole` | UI routing; rules admin fallback (migration) |
+| `users/{uid}.role` | `owner` \| `doctor` \| `admin` \| `clinic` \| `shelter` \| `vendor` | signup (owner/doctor only); privileged roles assigned by an admin | UI routing; Firestore rules; custom claims where available |
 | Custom claim `admin:true` | bool | `updateUserRole` callable / console | rules `isAdmin()`, admin callables, storage credentials |
 | Custom claim `role` | owner/doctor/admin | `updateUserRole` | future rules |
 | Custom claim `doctorVerified:true` | bool | `verifyDoctor` callable | rules `isVerifiedDoctor()` (sharedReports) |
@@ -68,6 +68,7 @@ Subcollections (all owner-isolated unless noted):
 | `adoptionListings/{id}` | admin-managed catalogue (`petName/name, species, status, ownerUid/shelterUid, createdAt, …`) — client currently shows labelled samples | signed-in read; admin write | while listed |
 | `products/{id}` | admin-managed (`name, category, pricePkr, …`) — client currently sample catalogue | signed-in read; admin write | while listed |
 | `adoptionApplications/{id}` | `applicantUid, listingId, listingOwnerUid, petName, message, status (submitted\|underReview\|approved\|rejected\|withdrawn), createdAt, updatedAt` | applicant + listing owner + admin; status-only transitions | 1 year after decision |
+| `organizationWorkspaces/{uid}` | `ownerUid, role (clinic\|shelter\|vendor), createdAt, updatedAt`; subcollection `records/{id}`: `ownerUid, role, category, title, detail, status, createdAt, updatedAt` | only the matching role account may manage its own workspace; admin may inspect | account life; owner/admin delete policy |
 | `payments/{id}` | server-written (`ownerUid, orderId, amountPkr, status, gatewayRef, …`) | owner/admin read; **client write denied** | financial retention |
 | `auditLogs/{id}` | `action, actorUid, targetUid, metadata{}, createdAt, expireAt` — metadata only, never content | admin read; **client write denied** | **TTL 2 years** via `expireAt` |
 | `_rateLimits/{id}` | `uid, minuteStart/Count, dayStart/Count, expireAt` | **no client access** | **TTL ~2 days** via `expireAt` |
