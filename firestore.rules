@@ -139,7 +139,12 @@ service cloud.firestore {
       }
       allow get, list: if isSelf(userId) || isAdmin();
       allow create: if isSelf(userId) && validSandboxOrder();
-      allow update, delete: if isAdmin();
+      // Sandbox orders are immutable to clients after placement. Only
+      // trusted Admin SDK triggers may attach serverValidation or change
+      // validation status; admins may delete a test/order record but
+      // cannot mark it paid or fulfilled from the client.
+      allow update: if false;
+      allow delete: if isAdmin();
     }
     match /{path=**}/orders/{orderId} {
       allow read: if isAdmin();
