@@ -1,12 +1,15 @@
 {
   "name": "vetaware-functions",
   "description": "VetAware AI Cloud Functions (v2): AI proxy, triggers, admin callables",
-  "engines": { "node": "20" },
+  "engines": {
+    "node": "20"
+  },
   "main": "index.js",
   "scripts": {
     "check": "node --check index.js",
     "serve": "firebase emulators:start --only functions",
-    "deploy": "firebase deploy --only functions"
+    "deploy": "firebase deploy --only functions",
+    "grant-admin-claim": "node scripts/grant_admin_claim.js"
   },
   "dependencies": {
     "firebase-admin": "^12.0.0",
