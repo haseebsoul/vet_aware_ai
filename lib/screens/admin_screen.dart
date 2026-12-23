@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/demo_catalog.dart';
@@ -544,13 +545,35 @@ class _AdminScreenState extends State<AdminScreen> {
                 : (v) async {
               if (v == null || v == role) return;
               try {
-                await FirebaseFirestore.instance
-                    .collection('users')
-                    .doc(uid)
-                    .set({'role': v}, SetOptions(merge: true));
+                var claimsUpdated = false;
+                try {
+                  await FirebaseFunctions.instance
+                      .httpsCallable('updateUserRole')
+                      .call({'uid': uid, 'role': v});
+                  claimsUpdated = true;
+                } on FirebaseFunctionsException catch (error) {
+                  // Spark deployments do not have callable Functions.
+                  // Only a missing/unavailable backend may use the legacy
+                  // Firestore role path; permission errors must never fall back.
+                  if (error.code != 'not-found' && error.code != 'unavailable') {
+                    rethrow;
+                  }
+                }
+                if (!claimsUpdated) {
+                  await FirebaseFirestore.instance
+                      .collection('users')
+                      .doc(uid)
+                      .set({'role': v}, SetOptions(merge: true));
+                }
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Role updated to $v.')),
+                    SnackBar(
+                      content: Text(
+                        claimsUpdated
+                            ? 'Role and custom claims updated to $v.'
+                            : 'Role updated to $v in Firestore. Custom claims were not changed because callable Functions are unavailable.',
+                      ),
+                    ),
                   );
                 }
               } catch (_) {
@@ -638,30 +661,44 @@ class _AdminScreenState extends State<AdminScreen> {
                       onChanged: (v) async {
                         final messenger = ScaffoldMessenger.of(context);
                         try {
-                          final db = FirebaseFirestore.instance;
-                          final batch = db.batch();
-                          final verifiedAt = v
-                              ? FieldValue.serverTimestamp()
-                              : null;
-                          batch.set(
-                            d.reference,
-                            {
-                              'verified': v,
-                              'verifiedAt': verifiedAt,
-                              'verifiedBy': v ? FirebaseAuthService.uid : null,
-                            },
-                            SetOptions(merge: true),
-                          );
-                          batch.set(
-                            db.collection('users').doc(d.id),
-                            {
-                              'verified': v,
-                              'credentialStatus': v ? 'verified' : 'rejected',
-                              'verifiedAt': verifiedAt,
-                            },
-                            SetOptions(merge: true),
-                          );
-                          await batch.commit();
+                          var claimsUpdated = false;
+                          try {
+                            await FirebaseFunctions.instance
+                                .httpsCallable('verifyDoctor')
+                                .call({'doctorUid': d.id, 'verified': v});
+                            claimsUpdated = true;
+                          } on FirebaseFunctionsException catch (error) {
+                            if (error.code != 'not-found' &&
+                                error.code != 'unavailable') {
+                              rethrow;
+                            }
+                          }
+                          if (!claimsUpdated) {
+                            final db = FirebaseFirestore.instance;
+                            final batch = db.batch();
+                            final verifiedAt = v
+                                ? FieldValue.serverTimestamp()
+                                : null;
+                            batch.set(
+                              d.reference,
+                              {
+                                'verified': v,
+                                'verifiedAt': verifiedAt,
+                                'verifiedBy': v ? FirebaseAuthService.uid : null,
+                              },
+                              SetOptions(merge: true),
+                            );
+                            batch.set(
+                              db.collection('users').doc(d.id),
+                              {
+                                'verified': v,
+                                'credentialStatus': v ? 'verified' : 'rejected',
+                                'verifiedAt': verifiedAt,
+                              },
+                              SetOptions(merge: true),
+                            );
+                            await batch.commit();
+                          }
                         } catch (_) {
                           messenger.showSnackBar(
                             const SnackBar(
