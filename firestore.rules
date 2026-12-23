@@ -27,13 +27,14 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/users/$(uid()))
                .data.get('role', '') == 'admin');
     }
+    // Firestore is the sole source of truth for doctor verification.
+    // The doctors/{uid}.verified field is admin-only writable, so this
+    // remains revocable on Spark even when custom-claim callables are absent.
     function isVerifiedDoctor() {
       return signedIn()
-        && (('doctorVerified' in request.auth.token
-              && request.auth.token.doctorVerified == true)
-          || (exists(/databases/$(database)/documents/doctors/$(uid()))
-            && get(/databases/$(database)/documents/doctors/$(uid()))
-                 .data.get('verified', false) == true));
+        && exists(/databases/$(database)/documents/doctors/$(uid()))
+        && get(/databases/$(database)/documents/doctors/$(uid()))
+             .data.get('verified', false) == true;
     }
     function str(v, maxLen) { return v is string && v.size() <= maxLen; }
     function optStr(d, key, maxLen) {
