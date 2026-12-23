@@ -143,6 +143,7 @@ void main() {
       });
       await tester.pump(const Duration(milliseconds: 300));
       await expectGoldenIfPresent(tester, '../docs/ui-review/phase5/${e.key}.png');
+      });
   }
 
   // Clinical tabs beyond SOAP, captured after tapping each tab.
@@ -166,5 +167,6 @@ void main() {
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 300));
       await expectGoldenIfPresent(tester, '../docs/ui-review/phase5/$name.png');
+      });
   }
 }
