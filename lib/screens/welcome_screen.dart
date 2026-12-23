@@ -234,7 +234,7 @@ class _BrandPill extends StatelessWidget {
               VetAwareBrandMark(size: 34),
               SizedBox(width: 10),
               Text(
-                'VetAware AI',
+                'VetAware',
                 style: TextStyle(
                   color: Color(0xFF282828),
                   fontSize: 16,

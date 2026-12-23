@@ -155,7 +155,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         AiMessage(
           role: 'assistant',
           text:
-              'Hi, I\'m VetAware AI${pet != null ? ' — let\'s talk about ${pet.name}' : ''}. '
+              'Hi, I\'m VetAware${pet != null ? ' — let\'s talk about ${pet.name}' : ''}. '
               'Ask me about symptoms, feeding, behaviour or preventive care. '
               'Live AI runs on our secure server when available (sign-in '
               'and your consent required); otherwise I\'ll clearly switch '
@@ -296,7 +296,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       unawaited(
         NotificationService.instance.notify(
           kind: NotificationKind.aiReply,
-          title: 'VetAware AI replied',
+          title: 'VetAware replied',
           body: response.text.length > 90
               ? '${response.text.substring(0, 90)}…'
               : response.text,
@@ -801,7 +801,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                     decoration: InputDecoration(
                       hintText: _aiUnavailable
                           ? 'Describe what you noticed…'
-                          : 'Message VetAware AI…',
+                          : 'Message VetAware…',
                     ),
                   ),
                 ),
@@ -982,7 +982,7 @@ class _TypingDotsState extends State<_TypingDots>
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'VetAware AI is typing',
+      label: 'VetAware is typing',
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) => Row(

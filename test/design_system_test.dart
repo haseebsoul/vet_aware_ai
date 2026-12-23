@@ -100,11 +100,11 @@ void main() {
     );
     expect(find.text('Frequently asked'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.textContaining('© 2026 VetAware AI'),
+      find.textContaining('© 2026 VetAware'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.textContaining('© 2026 VetAware AI'), findsOneWidget);
+    expect(find.textContaining('© 2026 VetAware'), findsOneWidget);
   });
 
   test('each notification kind has a distinct generated sound', () {

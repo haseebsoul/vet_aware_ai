@@ -220,7 +220,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       const Center(child: VetAwareBrandMark(size: 58)),
                       const SizedBox(height: 10),
                       Text(
-                        'VetAware AI',
+                        'VetAware',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(fontWeight: FontWeight.w800),

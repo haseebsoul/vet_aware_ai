@@ -19,7 +19,7 @@ class LearnArticle {
   });
 
   static const String sourceNote =
-      'General pet-care information compiled for VetAware AI from publicly '
+      'General pet-care information compiled for VetAware from publicly '
       'available veterinary guidance (e.g. WSAVA / RSPCA care advice). '
       'Reviewed 21 Dec 2026. It does not replace advice from your veterinarian.';
 }
@@ -57,7 +57,7 @@ const List<LearnArticle> learnArticles = [
     readMinutes: 5,
     body: [
       'Vaccines protect pets against serious infectious diseases. Core vaccines differ by species and region, so your veterinarian will recommend a schedule for your pet.',
-      'Puppies and kittens usually need a series of vaccinations, followed by boosters. Keep the dates and next-due dates recorded — VetAware AI lets you store them on each pet\'s profile.',
+      'Puppies and kittens usually need a series of vaccinations, followed by boosters. Keep the dates and next-due dates recorded — VetAware lets you store them on each pet\'s profile.',
       'Mild sleepiness or soreness for a day after vaccination can be normal. Facial swelling, vomiting, collapse or breathing difficulty after a vaccine is an emergency — seek veterinary care immediately.',
       'If you adopt a pet with unknown history, tell your vet: they may restart the course to be safe rather than assume protection.',
     ],

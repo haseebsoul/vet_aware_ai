@@ -11,7 +11,7 @@ class VetAwareBrandMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = context.accent;
     return Semantics(
-      label: 'VetAware AI',
+      label: 'VetAware',
       child: Container(
         width: size,
         height: size,

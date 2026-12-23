@@ -115,7 +115,7 @@ class _VetAwareAppState extends State<VetAwareApp> {
     return ValueListenableBuilder<VetThemeId>(
       valueListenable: AppPreferences.theme,
       builder: (context, themeId, _) => MaterialApp(
-        title: 'VetAware AI',
+        title: 'VetAware',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.themeForId(themeId),
         // No forced initial route in production: `/` (welcome) on a
@@ -274,7 +274,7 @@ class _RouteErrorScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('VetAware AI')),
+      appBar: AppBar(title: const Text('VetAware')),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(28),

@@ -73,7 +73,7 @@ class _PetCareAwarenessScreenState extends State<PetCareAwarenessScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Text(
-                        'LEARN · VETAWARE AI',
+                        'LEARN · VETAWARE',
                         style: TextStyle(
                           color: context.accentDeep,
                           fontSize: 10.5,

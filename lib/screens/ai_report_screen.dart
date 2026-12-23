@@ -34,13 +34,13 @@ class AiReportScreen extends StatefulWidget {
   /// Plain-text report body — also what lands in the PDF.
   static String buildReportText(AiConversation conversation, Pet? pet) {
     final buffer = StringBuffer()
-      ..writeln('VetAware AI care report')
+      ..writeln('VetAware care report')
       ..writeln('Generated: ${DateTime.now().toLocal()}')
       ..writeln(
         conversation.guidedTriage
             ? 'Source: guided triage (rule-based fallback, no AI model) — '
                   'rule-based guidance, not a diagnosis.'
-            : 'Source: VetAware AI assistant conversation.',
+            : 'Source: VetAware assistant conversation.',
       );
     if (pet != null) {
       buffer
@@ -66,7 +66,7 @@ class AiReportScreen extends StatefulWidget {
     for (final message in conversation.messages) {
       buffer
         ..writeln()
-        ..writeln(message.role == 'user' ? 'Owner:' : 'VetAware AI:')
+        ..writeln(message.role == 'user' ? 'Owner:' : 'VetAware:')
         ..writeln(message.text);
     }
     buffer
@@ -250,7 +250,7 @@ class _AiReportScreenState extends State<AiReportScreen> {
               Text(
                 widget.conversation.guidedTriage
                     ? 'From guided triage (rule-based fallback, no AI model).'
-                    : 'From your VetAware AI conversation.',
+                    : 'From your VetAware conversation.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 18),

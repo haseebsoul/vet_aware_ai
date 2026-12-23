@@ -3,7 +3,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import '../models/pet.dart';
 import 'firebase_auth_service.dart';
 
-/// Secure AI chat client for VetAware AI.
+/// Secure AI chat client for VetAware.
 ///
 /// There is deliberately NO provider key, provider URL or direct provider
 /// HTTP call in the client: nothing here reads `--dart-define` values, so
@@ -120,7 +120,7 @@ class AiContextBuilder {
   static const int maxMessageChars = AiLimits.maxMessageChars;
 
   static const String systemPrompt =
-      'You are VetAware AI, a pet-care assistant. You give general '
+      'You are VetAware, a pet-care assistant. You give general '
       'information and guidance only: you never diagnose, never prescribe '
       'medication or dosages, and you urge immediate veterinary care for '
       'emergency signs (difficulty breathing, collapse, seizure, heavy '

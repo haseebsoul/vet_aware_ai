@@ -36,7 +36,7 @@ class LandingScreen extends StatelessWidget {
                     const VetAwareBrandMark(size: 38),
                     const SizedBox(width: 10),
                     Text(
-                      'VetAware AI',
+                      'VetAware',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const Spacer(),
@@ -48,7 +48,7 @@ class LandingScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 26),
                 Text(
-                  'VETAWARE AI · PET CARE, EXPLAINED',
+                  'VETAWARE · PET CARE, EXPLAINED',
                   style: TextStyle(
                     color: p.primary,
                     fontSize: 11,
@@ -161,7 +161,7 @@ class LandingScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 const _Faq(
-                  question: 'Is VetAware AI a replacement for a vet?',
+                  question: 'Is VetAware a replacement for a vet?',
                   answer:
                       'No. Health checks give guidance and next steps '
                       'only. If your pet shows worrying symptoms, always '
@@ -174,7 +174,7 @@ class LandingScreen extends StatelessWidget {
                       'account and are not shared with other users.',
                 ),
                 const _Faq(
-                  question: 'Can doctors join VetAware AI?',
+                  question: 'Can doctors join VetAware?',
                   answer:
                       'Yes — choose the Doctor role when you create your '
                       'account so we can set up the right experience.',
@@ -224,7 +224,7 @@ class LandingScreen extends StatelessWidget {
                     const VetAwareBrandMark(size: 28),
                     const SizedBox(width: 8),
                     Text(
-                      'VetAware AI',
+                      'VetAware',
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
                     const Spacer(),
@@ -241,7 +241,7 @@ class LandingScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   'Guidance, not diagnosis. Always consult a veterinarian '
-                  'for medical concerns.\n© 2026 VetAware AI',
+                  'for medical concerns.\n© 2026 VetAware',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 28),

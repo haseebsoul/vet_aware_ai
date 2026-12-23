@@ -1,5 +1,5 @@
 name: vet_aware_ai
-description: "VetAware AI - pet profiles, vaccination records and guided care checks for pet owners."
+description: "VetAware - pet profiles, vaccination records and guided care checks for pet owners."
 publish_to: 'none'
 version: 1.0.0+1
 

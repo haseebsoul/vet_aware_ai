@@ -31,7 +31,7 @@ class HealthCheckService {
   HealthCheckService._();
 
   static const String disclaimer =
-      'VetAware AI does not diagnose illness and does not replace a '
+      'VetAware does not diagnose illness and does not replace a '
       'veterinarian. This guidance is general information only. If you are '
       'worried about your pet, contact a veterinarian.';
 

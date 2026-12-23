@@ -601,7 +601,7 @@ class ProfileScreen extends StatelessWidget {
                       onTap: () => _info(
                         context,
                         'Privacy',
-                        'Your pets are stored in Cloud Firestore under your account (users/{your-id}/pets) and are only accessible when you are signed in as that account. Theme and search preferences stay on this device. VetAware AI does not sell your data.',
+                        'Your pets are stored in Cloud Firestore under your account (users/{your-id}/pets) and are only accessible when you are signed in as that account. Theme and search preferences stay on this device. VetAware does not sell your data.',
                       ),
                     ),
                     const Divider(height: 1),
@@ -623,7 +623,7 @@ class ProfileScreen extends StatelessWidget {
                     const Divider(height: 1),
                     ListTile(
                       leading: _SettingsIcon(icon: Icons.info_outline_rounded),
-                      title: const Text('About VetAware AI'),
+                      title: const Text('About VetAware'),
                       subtitle: const Text('Version 1.0.0'),
                       trailing: Icon(
                         Icons.chevron_right_rounded,
@@ -631,8 +631,8 @@ class ProfileScreen extends StatelessWidget {
                       ),
                       onTap: () => _info(
                         context,
-                        'About VetAware AI',
-                        'VetAware AI helps pet owners keep profiles, vaccination records and everyday care guidance in one place.\n\nVersion 1.0.0',
+                        'About VetAware',
+                        'VetAware helps pet owners keep profiles, vaccination records and everyday care guidance in one place.\n\nVersion 1.0.0',
                       ),
                     ),
                   ],

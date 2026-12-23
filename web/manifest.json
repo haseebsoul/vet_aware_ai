@@ -1,11 +1,11 @@
 {
-    "name": "VetAware AI",
+    "name": "VetAware",
     "short_name": "VetAware",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#C8DFDC",
     "theme_color": "#713C4D",
-    "description": "VetAware AI \u2014 pet care, health records, doctors, adoption and store.",
+    "description": "VetAware \u2014 pet care, health records, doctors, adoption and store.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
