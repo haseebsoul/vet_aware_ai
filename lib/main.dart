@@ -1,16 +1,18 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'firebase_options.dart';
 import 'models/pet.dart';
 import 'design_system/design_system.dart';
-import 'screens/landing_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/notification_settings_screen.dart';
 import 'services/push_notification_service.dart';
 import 'screens/profile_screen.dart';
 import 'screens/admin_screen.dart';
+import 'screens/booking_screen.dart';
 import 'screens/cart_screen.dart';
 import 'screens/doctor_dashboard_screen.dart';
 import 'screens/doctors_screen.dart';
@@ -27,8 +29,10 @@ import 'screens/slice5_screens.dart';
 import 'services/app_preferences.dart';
 import 'services/firebase_auth_service.dart';
 import 'services/local_store.dart';
+import 'services/role_routing.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_button.dart';
+import 'widgets/role_guard.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,8 +47,67 @@ Future<void> main() async {
   runApp(const VetAwareApp());
 }
 
-class VetAwareApp extends StatelessWidget {
-  const VetAwareApp({super.key});
+/// Universal entry: `/` is the welcome screen with sign-in/register
+/// choices. A fresh visitor sees it first even with a persisted
+/// Firebase session (which only adds an explicit Continue choice) —
+/// nobody is auto-entered into a dashboard. After an explicit
+/// login/register/Continue in this session flow, [RoleGuard]
+/// redirects the entry to the role home (owner `/home`, doctor
+/// `/doctor-dashboard`, admin `/admin`), so refresh persistence and
+/// account switching land in the right workspace. A directly
+/// opened protected URL is guarded the same way.
+class VetAwareApp extends StatefulWidget {
+  /// Test seam: start at a specific route (direct-URL simulation).
+  final String? initialRoute;
+
+  /// Test seams: decide routing from a fixed session, or from a
+  /// session stream (account-switch simulation), instead of
+  /// Firebase. Both null in production.
+  final GuardSession? guardSessionOverride;
+  final Stream<GuardSession>? guardSessionChangesOverride;
+
+  const VetAwareApp({
+    super.key,
+    this.initialRoute,
+    this.guardSessionOverride,
+    this.guardSessionChangesOverride,
+  });
+
+  @override
+  State<VetAwareApp> createState() => _VetAwareAppState();
+}
+
+class _VetAwareAppState extends State<VetAwareApp> {
+  ValueNotifier<GuardSession>? _sessionOverride;
+  StreamSubscription<GuardSession>? _sessionSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.guardSessionOverride != null ||
+        widget.guardSessionChangesOverride != null) {
+      _sessionOverride = ValueNotifier<GuardSession>(
+        widget.guardSessionOverride ?? signedOutSession,
+      );
+      _sessionSubscription = widget.guardSessionChangesOverride?.listen(
+        (session) => _sessionOverride!.value = session,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _sessionSubscription?.cancel();
+    _sessionOverride?.dispose();
+    super.dispose();
+  }
+
+  /// Effective signed-in state for building a route's page. The
+  /// guard still makes the final show/redirect decision; this only
+  /// keeps page construction consistent with the session (and with
+  /// the test override, where Firebase has no user).
+  bool get _isSignedIn =>
+      _sessionOverride?.value.signedIn ?? FirebaseAuthService.isSignedIn;
 
   @override
   Widget build(BuildContext context) {
@@ -54,8 +117,11 @@ class VetAwareApp extends StatelessWidget {
         title: 'VetAware AI',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.themeForId(themeId),
-        // Signed-out users land on the public landing page first.
-        initialRoute: FirebaseAuthService.isSignedIn ? '/home' : '/landing',
+        // No forced initial route in production: `/` (welcome) on a
+        // fresh launch, or the deep-linked URL on refresh — the
+        // guard then redirects by session/role either way.
+        initialRoute: widget.initialRoute,
+        navigatorObservers: [vetRouteObserver],
         onGenerateRoute: _onGenerateRoute,
         onUnknownRoute: (settings) => VetPageRoute<void>(
           settings: settings,
@@ -68,13 +134,11 @@ class VetAwareApp extends StatelessWidget {
 
   Route<dynamic> _onGenerateRoute(RouteSettings settings) {
     Widget page;
+    var knownRoute = true;
     switch (settings.name) {
       case '/':
-      case '/landing':
-        page = FirebaseAuthService.isSignedIn
-            ? MainShell(initialIndex: 0)
-            : const LandingScreen();
       case '/welcome':
+      case '/landing': // legacy entry alias → welcome
         page = const WelcomeScreen();
       case '/theme-settings':
         page = const ThemeSettingsScreen();
@@ -87,10 +151,17 @@ class VetAwareApp extends StatelessWidget {
       case '/login':
         page = const LoginScreen();
       case '/signup':
-        page = const SignUpScreen();
+        // Welcome-screen choice preselects owner/doctor. Any other
+        // argument ('admin' included) falls back to owner: there is
+        // no self-service admin registration.
+        page = SignUpScreen(
+          initialRole: UserRole.fromValue(
+            RoleRouting.signupRoleValue(settings.arguments),
+          ),
+        );
       case '/profile':
         // Profile is pushed from the avatar, not a bottom-nav tab.
-        page = FirebaseAuthService.isSignedIn
+        page = _isSignedIn
             ? const Scaffold(body: ProfileScreen())
             : const LoginScreen();
       case '/home':
@@ -100,7 +171,7 @@ class VetAwareApp extends StatelessWidget {
       case '/messages':
       case '/check': // legacy alias for Health
       case '/learn': // legacy alias for Discover
-        if (!FirebaseAuthService.isSignedIn) {
+        if (!_isSignedIn) {
           page = const LoginScreen();
         } else {
           final tab = switch (settings.name) {
@@ -113,11 +184,11 @@ class VetAwareApp extends StatelessWidget {
           page = MainShell(initialIndex: tab);
         }
       case '/search':
-        page = FirebaseAuthService.isSignedIn
-            ? const GlobalSearchScreen()
-            : const LoginScreen();
+        page = _isSignedIn ? const GlobalSearchScreen() : const LoginScreen();
       case '/store':
       case '/cart':
+      case '/orders':
+      case '/appointments':
       case '/doctors':
       case '/doctor-dashboard':
       case '/admin':
@@ -131,12 +202,14 @@ class VetAwareApp extends StatelessWidget {
       case '/clinic-workspace':
       case '/shelter-workspace':
       case '/vendor-workspace':
-        if (!FirebaseAuthService.isSignedIn) {
+        if (!_isSignedIn) {
           page = const LoginScreen();
         } else {
           page = switch (settings.name) {
             '/store' => const StoreScreen(),
             '/cart' => const CartScreen(),
+            '/orders' => const OrderHistoryScreen(),
+            '/appointments' => const MyAppointmentsScreen(),
             '/doctors' => const DoctorsScreen(),
             '/doctor-dashboard' => const DoctorDashboardScreen(),
             '/care-tools' => const CareToolsScreen(),
@@ -153,7 +226,7 @@ class VetAwareApp extends StatelessWidget {
           };
         }
       case '/pet-profile':
-        if (!FirebaseAuthService.isSignedIn) {
+        if (!_isSignedIn) {
           page = const LoginScreen();
         } else if (settings.arguments is PetDetailArgs) {
           final args = settings.arguments as PetDetailArgs;
@@ -171,9 +244,22 @@ class VetAwareApp extends StatelessWidget {
           );
         }
       default:
+        knownRoute = false;
         page = const _RouteErrorScreen(message: 'That page does not exist.');
     }
-    return VetPageRoute<void>(settings: settings, builder: (_) => page);
+    // Every known route is session/role guarded: signed-out users
+    // are redirected to the welcome screen, signed-in users at the
+    // entry routes to their role home, and a dashboard opened by
+    // the wrong role to that account's own home — in each case
+    // without rendering the protected page.
+    final guarded = knownRoute
+        ? RoleGuard(
+            route: settings.name ?? RoleRouting.welcomeRoute,
+            sessionListenable: _sessionOverride,
+            child: page,
+          )
+        : page;
+    return VetPageRoute<void>(settings: settings, builder: (_) => guarded);
   }
 }
 
@@ -205,8 +291,10 @@ class _RouteErrorScreen extends StatelessWidget {
                   if (Navigator.of(context).canPop()) {
                     Navigator.of(context).pop();
                   } else {
+                    // Root is the universal entry: welcome when
+                    // signed out, role home when signed in.
                     Navigator.of(context).pushNamedAndRemoveUntil(
-                      FirebaseAuthService.isSignedIn ? '/home' : '/landing',
+                      RoleRouting.welcomeRoute,
                       (route) => false,
                     );
                   }

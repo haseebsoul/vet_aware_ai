@@ -319,9 +319,20 @@ service cloud.firestore {
     match /doctors/{doctorId} {
       function validEntry() {
         let d = request.resource.data;
+        // photoBase64: the doctor's OWN uploaded profile photo,
+        // compressed on-device (DoctorPhotoService, <=180 KiB JPEG)
+        // and stored as capped base64 — zero-paid, no Storage/Blaze.
+        // Only isSelf(doctorId) may create/update it (below), so no
+        // doctor can put a photo on someone else's profile, and the
+        // update rule still forbids touching verified/rating keys.
         return optStr(d, 'name', 120) && optStr(d, 'clinic', 160)
           && optStr(d, 'specialization', 120) && optStr(d, 'fee', 40)
           && optStr(d, 'city', 80) && optStr(d, 'bio', 1000)
+          && (d.get('photoBase64', null) == null
+              || (d.photoBase64 is string
+                  && d.photoBase64.size() <= 245760))
+          && (d.get('photoUpdatedAt', null) == null
+              || d.photoUpdatedAt is timestamp)
           && !d.keys().hasAny(['email', 'phone', 'fcmTokens',
                                'credentialFileName', 'credentialStatus',
                                'imageBase64', 'cnic', 'licenceNumber']);

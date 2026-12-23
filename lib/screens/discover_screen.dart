@@ -588,8 +588,8 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          'Inquiry saved $where. Availability for ${pet.name} will '
-          'be confirmed with you next.',
+          'Inquiry saved $where. '
+          '${where == 'to your account' ? 'Availability for ${pet.name} will be confirmed with you next.' : 'It has not been sent yet — sign in and send it again so the shelter can confirm availability.'}',
         ),
       ),
     );
@@ -770,9 +770,13 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
                   ),
                   if (inquired) ...[
                     const SizedBox(height: 10),
-                    const Text(
-                      'Your inquiry is saved. Availability will be '
-                      'confirmed with you next.',
+                    Text(
+                      FirebaseAuthService.isSignedIn
+                          ? 'Your inquiry is saved. Availability will '
+                                'be confirmed with you next.'
+                          : 'Your inquiry is saved on this device only. '
+                                'Sign in and send it again so it reaches '
+                                'the shelter.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: BColors.muted),
                     ),

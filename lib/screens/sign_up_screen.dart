@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../design_system/motion.dart';
 import '../services/app_preferences.dart';
 import '../services/firebase_auth_service.dart';
+import '../services/entry_session.dart';
 import '../services/local_store.dart';
+import '../services/role_routing.dart';
 import '../theme/app_theme.dart';
 import '../utils/validators.dart';
 import '../widgets/app_button.dart';
@@ -25,7 +27,16 @@ typedef SignUpFn = Future<void> Function(
 /// top of the sheet.
 class SignUpScreen extends StatefulWidget {
   final SignUpFn? onSignUp;
-  const SignUpScreen({super.key, this.onSignUp});
+
+  /// Role preselected from the welcome screen's owner/doctor choice.
+  /// Still changeable on this screen; only owner/doctor exist here,
+  /// so registration can never create an admin account.
+  final UserRole initialRole;
+  const SignUpScreen({
+    super.key,
+    this.onSignUp,
+    this.initialRole = UserRole.owner,
+  });
   @override
   State<SignUpScreen> createState() => _SignUpScreenState();
 }
@@ -38,7 +49,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _confirm = TextEditingController();
   bool _loading = false;
   String? _error;
-  UserRole _role = UserRole.owner;
+  late UserRole _role = widget.initialRole;
 
   @override
   void dispose() {
@@ -75,8 +86,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
         // New account starts with its own (empty) local namespace.
         await LocalStore.loadForUser(FirebaseAuthService.uid);
       }
+      // Explicit registration in this session flow.
+      EntrySession.markEntered(
+        FirebaseAuthService.uid ?? 'role:${_role.value}',
+      );
       if (!mounted) return;
-      Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
+      // Land in the new account's own workspace: doctors go straight
+      // to the doctor dashboard, owners to Home.
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        RoleRouting.homeRouteForRole(_role.value),
+        (route) => false,
+      );
     } catch (e) {
       if (mounted) {
         setState(() => _error = FirebaseAuthService.friendlyError(e));

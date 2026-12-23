@@ -417,8 +417,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         title: const Text('Order placed'),
         content: Text(
           'Order $orderId · ${formatPkr(subtotal + delivery)}\n\n'
-          'Saved $savedWhere. Availability and delivery will be '
-          'confirmed with you; please keep cash ready on delivery.',
+          'Saved $savedWhere. '
+          '${savedWhere == 'to your account' ? 'Availability and delivery will be confirmed with you; please keep cash ready on delivery.' : 'It has not been sent yet — sign in and place the order again so it can be confirmed and delivered.'}',
         ),
         actions: [
           TextButton(

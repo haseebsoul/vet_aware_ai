@@ -176,7 +176,9 @@ class HomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         SizedBox(
-          height: 190,
+          // Tall enough for the directory card (illustrative-avatar
+          // + not-yet-on-VetAware chips) at large text scales.
+          height: 232,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(

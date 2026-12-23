@@ -65,16 +65,22 @@ class _DoctorClinicalScreenState extends State<DoctorClinicalScreen> {
         appBar: AppBar(
           backgroundColor: BColors.background,
           title: const Text('Clinical tools'),
-          bottom: const TabBar(
-            tabs: [
-              Tab(icon: Icon(Icons.note_alt_rounded), text: 'SOAP'),
-              Tab(
-                icon: Icon(Icons.receipt_long_rounded),
-                text: 'Prescriptions',
-              ),
-              Tab(icon: Icon(Icons.science_rounded), text: 'Lab requests'),
-            ],
-          ),
+          // No tabs in the locked state: they would switch nothing.
+          bottom: sampleMode
+              ? null
+              : const TabBar(
+                  tabs: [
+                    Tab(icon: Icon(Icons.note_alt_rounded), text: 'SOAP'),
+                    Tab(
+                      icon: Icon(Icons.receipt_long_rounded),
+                      text: 'Prescriptions',
+                    ),
+                    Tab(
+                      icon: Icon(Icons.science_rounded),
+                      text: 'Lab requests',
+                    ),
+                  ],
+                ),
         ),
         body: SafeArea(
           child: Column(

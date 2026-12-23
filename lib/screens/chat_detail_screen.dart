@@ -271,7 +271,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         NotificationService.instance.notify(
           kind: NotificationKind.message,
           title: 'New message from ${widget.otherName}',
-          body: latest.text.isNotEmpty ? latest.text : 'Sent a photo',
+          body: latest.text.isNotEmpty
+              ? latest.text
+              : latest.audioBase64 != null
+              ? 'Sent a voice note'
+              : 'Sent a photo',
           dedupeKey: 'msg_${latest.id}',
           chatMuted: _muted,
         ),

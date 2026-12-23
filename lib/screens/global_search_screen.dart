@@ -7,6 +7,7 @@ import '../services/catalog_repository.dart';
 import 'doctors_screen.dart';
 import 'pet_care_awareness_screen.dart';
 import 'store_screen.dart';
+import '../widgets/doctor_avatar.dart';
 
 /// Global search (SRS FR-061/F059): public doctor directory, store
 /// catalog, learning articles and adoption listings. Catalog results
@@ -124,7 +125,11 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                       section('Doctors (public directory)', [
                         for (final d in doctors)
                           ListTile(
-                            leading: const Icon(Icons.medical_services_rounded),
+                            leading: IllustrativeVetAvatar(
+                              seed: d.id,
+                              initials: d.initials,
+                              size: 44,
+                            ),
                             title: Text(d.name),
                             subtitle: Text(
                               '${d.specialization ?? d.clinic} · '

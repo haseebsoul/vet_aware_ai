@@ -30,7 +30,7 @@ class _NotificationSettingsScreenState
       context: context,
       initialTime: TimeOfDay(
         hour: start ? quiet.startHour : quiet.endHour,
-        minute: 0,
+        minute: start ? quiet.startMinute : quiet.endMinute,
       ),
     );
     if (picked == null) return;
@@ -38,7 +38,9 @@ class _NotificationSettingsScreenState
       QuietHours(
         enabled: quiet.enabled,
         startHour: start ? picked.hour : quiet.startHour,
+        startMinute: start ? picked.minute : quiet.startMinute,
         endHour: start ? quiet.endHour : picked.hour,
+        endMinute: start ? quiet.endMinute : picked.minute,
       ),
     );
   }
@@ -127,24 +129,22 @@ class _NotificationSettingsScreenState
                         QuietHours(
                           enabled: on,
                           startHour: quiet.startHour,
+                          startMinute: quiet.startMinute,
                           endHour: quiet.endHour,
+                          endMinute: quiet.endMinute,
                         ),
                       ),
                     ),
                     const Divider(height: 1),
                     ListTile(
                       title: const Text('Starts'),
-                      trailing: Text(
-                        '${quiet.startHour.toString().padLeft(2, '0')}:00',
-                      ),
+                      trailing: Text(quiet.startLabel),
                       onTap: () => _pickHour(start: true),
                     ),
                     const Divider(height: 1),
                     ListTile(
                       title: const Text('Ends'),
-                      trailing: Text(
-                        '${quiet.endHour.toString().padLeft(2, '0')}:00',
-                      ),
+                      trailing: Text(quiet.endLabel),
                       onTap: () => _pickHour(start: false),
                     ),
                   ],

@@ -60,7 +60,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       context: context,
       initialTime: TimeOfDay(
         hour: start ? quiet.startHour : quiet.endHour,
-        minute: 0,
+        minute: start ? quiet.startMinute : quiet.endMinute,
       ),
       helpText: start ? 'Quiet hours start' : 'Quiet hours end',
     );
@@ -69,7 +69,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       QuietHours(
         enabled: quiet.enabled,
         startHour: start ? picked.hour : quiet.startHour,
+        startMinute: start ? picked.minute : quiet.startMinute,
         endHour: start ? quiet.endHour : picked.hour,
+        endMinute: start ? quiet.endMinute : picked.minute,
       ),
     );
     if (mounted) setState(() {});
@@ -128,7 +130,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 QuietHours(
                                   enabled: value,
                                   startHour: quiet.startHour,
+                                  startMinute: quiet.startMinute,
                                   endHour: quiet.endHour,
+                                  endMinute: quiet.endMinute,
                                 ),
                               );
                               if (mounted) setState(() {});
@@ -152,18 +156,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             Expanded(
                               child: OutlinedButton(
                                 onPressed: () => _pickHour(start: true),
-                                child: Text(
-                                  'From ${quiet.startHour.toString().padLeft(2, '0')}:00',
-                                ),
+                                child: Text('From ${quiet.startLabel}'),
                               ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: OutlinedButton(
                                 onPressed: () => _pickHour(start: false),
-                                child: Text(
-                                  'Until ${quiet.endHour.toString().padLeft(2, '0')}:00',
-                                ),
+                                child: Text('Until ${quiet.endLabel}'),
                               ),
                             ),
                           ],
@@ -249,9 +249,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                   final route = switch (notification.kind) {
                                     NotificationKind.message ||
                                     NotificationKind.doctorReply => '/messages',
-                                    NotificationKind.appointment => '/doctors',
+                                    NotificationKind.appointment =>
+                                      '/appointments',
                                     NotificationKind.order ||
-                                    NotificationKind.payment => '/store',
+                                    NotificationKind.payment => '/orders',
                                     NotificationKind.aiReply ||
                                     NotificationKind.reportShared ||
                                     NotificationKind.reportStatus ||

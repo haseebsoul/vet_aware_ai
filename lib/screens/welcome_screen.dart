@@ -4,11 +4,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 import '../widgets/app_button.dart';
+import '../widgets/role_guard.dart';
 import '../widgets/vetaware_brand_mark.dart';
 
-/// Welcome: full-bleed pet photo over the top half of the screen with a
-/// gradient scrim, an overlapping ivory sheet carrying a large editorial
-/// headline, compact feature rows and the burgundy pill CTA.
+/// Welcome: the universal entry screen at `/`. Full-bleed pet photo
+/// over the top half of the screen with a gradient scrim, an
+/// overlapping ivory sheet carrying a large editorial headline,
+/// compact feature rows, the owner/doctor registration choices and
+/// sign-in. A fresh visitor always sees this first — even with a
+/// persisted Firebase session, which only adds an explicit
+/// "Continue as …" choice; nobody is auto-entered into a dashboard.
+/// After an explicit login/register/Continue, the route guard
+/// redirects this entry to the account's role home on refresh.
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
@@ -140,10 +147,60 @@ class WelcomeScreen extends StatelessWidget {
                       last: true,
                     ),
                     const SizedBox(height: 22),
+                    const _ContinueChoice(),
+                    Text(
+                      'I AM JOINING AS',
+                      style: TextStyle(
+                        color: context.palette.muted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    // Registration choices: pet owner or doctor only.
+                    // There is deliberately no admin choice — admin is
+                    // granted by an existing admin / Firebase console.
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _JoinChoice(
+                            icon: Icons.pets_rounded,
+                            title: 'Pet owner',
+                            subtitle: 'Care for my pets',
+                            semanticsLabel: 'Register as pet owner',
+                            onTap: () => Navigator.pushNamed(
+                              context,
+                              '/signup',
+                              arguments: 'owner',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _JoinChoice(
+                            icon: Icons.medical_services_rounded,
+                            title: 'Doctor',
+                            subtitle: 'Care for patients',
+                            semanticsLabel: 'Register as doctor',
+                            onTap: () => Navigator.pushNamed(
+                              context,
+                              '/signup',
+                              arguments: 'doctor',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
                     AppButton(
                       label: 'Get Started',
                       icon: Icons.arrow_forward_rounded,
-                      onPressed: () => Navigator.pushNamed(context, '/signup'),
+                      onPressed: () => Navigator.pushNamed(
+                        context,
+                        '/signup',
+                        arguments: 'owner',
+                      ),
                     ),
                     const SizedBox(height: 4),
                     TextButton(
@@ -233,6 +290,137 @@ class _PhotoChip extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Explicit Continue for a restored session. Shown only when an
+/// account is signed in but has not explicitly entered in this
+/// session flow yet; tapping it is the choice that enters the
+/// role dashboard (and enables refresh persistence from then on).
+/// The sign-in/register choices below remain for using a different
+/// account.
+class _ContinueChoice extends StatelessWidget {
+  const _ContinueChoice();
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = GuardSessionScope.of(context);
+    final session = scope?.session;
+    if (scope == null ||
+        session == null ||
+        !session.signedIn ||
+        session.entered) {
+      return const SizedBox.shrink();
+    }
+    final roleLabel = switch (session.role) {
+      'doctor' => 'Doctor',
+      'admin' => 'Admin',
+      'clinic' => 'Clinic',
+      'shelter' => 'Shelter',
+      'vendor' => 'Vendor',
+      _ => 'Pet owner',
+    };
+    final label = session.label?.trim() ?? '';
+    final p = context.palette;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 22),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: p.primarySoft,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: p.primary.withValues(alpha: 0.35)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              label.isEmpty ? 'Welcome back' : 'Welcome back, $label',
+              style: TextStyle(
+                color: p.ink,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'You are signed in as $roleLabel. Continue to your '
+              'dashboard, or sign in / register below to use a '
+              'different account.',
+              style: TextStyle(color: p.muted, fontSize: 13.5, height: 1.4),
+            ),
+            const SizedBox(height: 14),
+            AppButton(
+              label: 'Continue as $roleLabel',
+              icon: Icons.arrow_forward_rounded,
+              onPressed: scope.onContinue,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Owner / Doctor registration choice on the welcome sheet. Tapping
+/// opens sign-up with that role preselected (still changeable there).
+class _JoinChoice extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String semanticsLabel;
+  final VoidCallback onTap;
+  const _JoinChoice({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.semanticsLabel,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Semantics(
+      button: true,
+      label: semanticsLabel,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 96),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          decoration: BoxDecoration(
+            color: p.fieldFill,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: p.border, width: 1.2),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: p.primary, size: 26),
+              const SizedBox(height: 8),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: p.ink,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14.5,
+                ),
+              ),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: p.muted, fontSize: 11.5),
               ),
             ],
           ),

@@ -1,7 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import 'entry_session.dart';
+
 /// Account role chosen at sign-up, stored in Firestore `users/{uid}.role`.
+///
+/// Deliberately only owner/doctor: there is no self-service admin.
+/// `admin` (and clinic/shelter/vendor) can only be granted by an
+/// existing admin or in the Firebase console, and [fromValue] maps
+/// every non-doctor value — `admin` included — back to owner, so a
+/// crafted sign-up argument can never create an admin account.
 enum UserRole {
   owner('owner', 'Pet owner'),
   doctor('doctor', 'Doctor');
@@ -31,6 +39,29 @@ class FirebaseAuthService {
   static bool get isSignedIn => currentUser != null;
   static String? get uid => currentUser?.uid;
   static String get email => currentUser?.email ?? '';
+
+  // Last role read for the signed-in account, keyed by uid so an
+  // account switch can never reuse the previous account's role. Lets
+  // the route guard decide synchronously on navigation/refresh
+  // instead of flashing a spinner (or the wrong dashboard) while
+  // Firestore answers; the guard still re-reads in the background.
+  static String? _cachedRoleUid;
+  static String? _cachedRoleValue;
+
+  /// Cached role for the current account, or null when unknown (the
+  /// caller should then await [fetchRoleValue]).
+  static String? get cachedRoleValue =>
+      _cachedRoleUid != null && _cachedRoleUid == uid ? _cachedRoleValue : null;
+
+  static void _cacheRole(String uid, String role) {
+    _cachedRoleUid = uid;
+    _cachedRoleValue = role;
+  }
+
+  static void _clearCachedRole() {
+    _cachedRoleUid = null;
+    _cachedRoleValue = null;
+  }
 
   /// Real display name, falling back to the email prefix — never a fake name.
   static String get displayName {
@@ -112,43 +143,54 @@ class FirebaseAuthService {
         if (!existing.exists) 'verified': false,
       }, SetOptions(merge: true));
     }
+    if (uid == FirebaseAuthService.uid) _cacheRole(uid, role.value);
   }
 
   /// Role from `users/{uid}`; defaults to owner for legacy accounts.
-  static Future<UserRole> fetchRole() async {
-    final user = currentUser;
-    if (user == null) return UserRole.owner;
-    try {
-      final doc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .get();
-      return UserRole.fromValue(doc.data()?['role'] as String?);
-    } catch (_) {
-      return UserRole.owner;
-    }
-  }
+  /// Never returns an admin role — see [UserRole].
+  static Future<UserRole> fetchRole() async =>
+      UserRole.fromValue(await fetchRoleValue());
 
   /// Raw role string ('owner' | 'doctor' | 'admin'); admin is granted
   /// only via Firestore console / existing admin (see firestore.rules).
-  static Future<String> fetchRoleValue() async {
+  ///
+  /// Returns the cached role for this account unless [forceRefresh];
+  /// a successful read updates the cache. A missing profile document
+  /// (legacy account, or the brief window during sign-up) reads as
+  /// owner but is not cached, and a failed read falls back to the
+  /// cached role when there is one so going offline cannot demote a
+  /// doctor/admin mid-session.
+  static Future<String> fetchRoleValue({bool forceRefresh = false}) async {
     final user = currentUser;
     if (user == null) return 'owner';
+    if (!forceRefresh) {
+      final cached = cachedRoleValue;
+      if (cached != null) return cached;
+    }
     try {
       final doc = await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
           .get();
-      return (doc.data()?['role'] as String?) ?? 'owner';
+      final role = doc.data()?['role'] as String?;
+      if (role == null) return 'owner';
+      // The account may have switched while the read was in flight;
+      // only cache a role for the account it belongs to.
+      if (uid == user.uid) _cacheRole(user.uid, role);
+      return role;
     } catch (_) {
-      return 'owner';
+      return cachedRoleValue ?? 'owner';
     }
   }
 
   static Future<void> sendPasswordReset(String email) =>
       _auth.sendPasswordResetEmail(email: email.trim().toLowerCase());
 
-  static Future<void> signOut() => _auth.signOut();
+  static Future<void> signOut() async {
+    _clearCachedRole();
+    EntrySession.clear();
+    await _auth.signOut();
+  }
 
   /// Safe, non-enumerating error messages for the UI.
   static String friendlyError(Object error) {

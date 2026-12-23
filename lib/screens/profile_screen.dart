@@ -113,7 +113,10 @@ class ProfileScreen extends StatelessWidget {
             'createdAt': FieldValue.serverTimestamp(),
           });
       if (context.mounted) {
-        showSnack(context, 'Support ticket sent. We will reply in-app.');
+        showSnack(
+          context,
+          'Support ticket saved to your account. There is no in-app reply inbox yet.',
+        );
       }
     } catch (e) {
       if (context.mounted) {
@@ -523,7 +526,10 @@ class ProfileScreen extends StatelessWidget {
                         await AppPreferences.clearLastPetSearch(uid);
                       }
                       if (context.mounted) {
-                        showSnack(context, 'Saved search cleared.');
+                        showSnack(
+                          context,
+                          uid != null ? 'Saved search cleared.' : 'No saved search — searches are only saved when signed in.',
+                        );
                       }
                     },
                   ),

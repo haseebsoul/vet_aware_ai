@@ -10,7 +10,7 @@ void main() {
 
     final nav = find.byType(BottomNavBar);
     await tester.tap(
-      find.descendant(of: nav, matching: find.byIcon(Icons.pets_rounded)),
+      find.descendant(of: nav, matching: find.byIcon(Icons.pets_outlined)),
     );
     await tester.pumpAndSettle();
     expect(find.text('Selected tab: 1'), findsOneWidget);
@@ -18,7 +18,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(BottomNavBar),
-        matching: find.byIcon(Icons.medical_services_rounded),
+        matching: find.byIcon(Icons.medical_services_outlined),
       ),
     );
     await tester.pumpAndSettle();

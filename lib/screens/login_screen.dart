@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../design_system/motion.dart';
 import '../services/app_preferences.dart';
 import '../services/firebase_auth_service.dart';
+import '../services/entry_session.dart';
 import '../services/local_store.dart';
+import '../services/role_routing.dart';
 import '../theme/app_theme.dart';
 import '../utils/validators.dart';
 import '../widgets/app_button.dart';
@@ -14,12 +16,17 @@ import '../widgets/vetaware_brand_mark.dart';
 
 typedef SignInFn = Future<void> Function(String email, String password);
 
+/// Resolves the signed-in account's role for the post-login redirect.
+/// Test seam; defaults to a fresh Firestore role read.
+typedef RoleResolverFn = Future<String> Function();
+
 /// Sign in: photographic header band with the headline set over the photo,
 /// and an overlapping ivory form sheet — fields are visible immediately,
 /// with a segmented Sign in / Create account toggle at the top of the sheet.
 class LoginScreen extends StatefulWidget {
   final SignInFn? onSignIn;
-  const LoginScreen({super.key, this.onSignIn});
+  final RoleResolverFn? resolveRole;
+  const LoginScreen({super.key, this.onSignIn, this.resolveRole});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -74,8 +81,22 @@ class _LoginScreenState extends State<LoginScreen> {
         await LocalStore.loadForUser(FirebaseAuthService.uid);
       }
       await AppPreferences.setRememberedEmail(_rememberMe ? _email.text : null);
+      // Role-aware landing: owner → Home, doctor → doctor dashboard,
+      // admin → admin dashboard. Always a fresh role read so an
+      // account switch can never inherit the previous role.
+      final role = widget.resolveRole != null
+          ? await widget.resolveRole!()
+          : widget.onSignIn != null
+          ? 'owner'
+          : await FirebaseAuthService.fetchRoleValue(forceRefresh: true);
+      // Explicit sign-in in this session flow: refresh persistence
+      // applies from here on (fresh visits show the entry first).
+      EntrySession.markEntered(FirebaseAuthService.uid ?? 'role:$role');
       if (!mounted) return;
-      Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        RoleRouting.homeRouteForRole(role),
+        (route) => false,
+      );
     } catch (e) {
       if (mounted) {
         setState(() => _error = FirebaseAuthService.friendlyError(e));

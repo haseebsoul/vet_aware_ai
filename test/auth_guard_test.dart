@@ -1,14 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vet_aware_ai/main.dart';
+import 'package:vet_aware_ai/screens/welcome_screen.dart';
 
 void main() {
   testWidgets('signed-out user cannot open Home directly', (tester) async {
     await tester.pumpWidget(const VetAwareApp());
-    Navigator.of(tester.element(find.textContaining('Know your companion')))
-        .pushNamed('/home');
     await tester.pumpAndSettle();
-    expect(find.text('Sign In'), findsWidgets);
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+
+    Navigator.of(tester.element(find.byType(WelcomeScreen))).pushNamed('/home');
+    await tester.pumpAndSettle();
+
+    // Guard redirects back to the welcome entry; Home never renders.
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    expect(find.text('Pet owner'), findsOneWidget);
     expect(find.textContaining('Haseeb'), findsNothing);
   });
 
@@ -16,9 +22,8 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const VetAwareApp());
-    final navigator = Navigator.of(
-      tester.element(find.textContaining('Know your companion')),
-    );
+    await tester.pumpAndSettle();
+    final navigator = Navigator.of(tester.element(find.byType(WelcomeScreen)));
     navigator.pushNamed('/does-not-exist');
     await tester.pumpAndSettle();
     expect(find.text('That page does not exist.'), findsOneWidget);
@@ -26,7 +31,8 @@ void main() {
     await tester.pumpAndSettle();
     navigator.pushNamed('/pet-profile');
     await tester.pumpAndSettle();
-    // Signed out: redirected to login instead of crashing on cast.
-    expect(find.text('Sign In'), findsWidgets);
+    // Signed out: redirected to the welcome entry instead of
+    // crashing on a missing-arguments cast.
+    expect(find.byType(WelcomeScreen), findsOneWidget);
   });
 }

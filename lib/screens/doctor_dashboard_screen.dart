@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/registered_doctor.dart';
+import '../services/doctor_repository.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/local_store.dart';
 import 'booking_screen.dart';
@@ -10,10 +12,13 @@ import 'doctor_workspace_tabs.dart';
 import 'slice5_clinical.dart';
 import 'slice5_screens.dart' show ReviewsScreen;
 import '../design_system/motion.dart';
+import '../widgets/bottom_nav_bar.dart';
+import '../widgets/doctor_photo_editor.dart';
 
-/// Doctor workspace: Dashboard / Cases / Schedule / Consults /
-/// Follow-ups / Clinical / Messages / Profile (availability lives in
-/// Profile).
+/// Doctor workspace, Instagram-style 5-item pill nav:
+/// Home / Dates / Visits / Chats / Profile (availability lives in
+/// Profile). Cases is a section inside Home; Recheck (follow-ups)
+/// and Records (clinical) are sections inside Visits.
 ///
 /// Only accounts whose `users/{uid}` document has `role: 'doctor'`
 /// enter the workspace: appointments are read from Firestore
@@ -27,7 +32,20 @@ class DoctorDashboardScreen extends StatefulWidget {
 }
 
 class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
+  /// 0 Home, 1 Dates, 2 Visits, 3 Chats, 4 Profile.
   int _tab = 0;
+
+  /// Home sections: 0 Overview, 1 Cases.
+  int _homeSection = 0;
+
+  /// Visits sections: 0 Visits, 1 Recheck, 2 Records.
+  int _visitsSection = 0;
+
+  void _go(int tab, {int? homeSection, int? visitsSection}) => setState(() {
+    _tab = tab;
+    if (homeSection != null) _homeSection = homeSection;
+    if (visitsSection != null) _visitsSection = visitsSection;
+  });
   bool _checkingRole = true;
   bool _isDoctor = false;
   Map<String, dynamic> _profile = {};
@@ -133,96 +151,84 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: BColors.background,
-      appBar: AppBar(
+    if (_checkingRole || !_isDoctor) {
+      return Scaffold(
         backgroundColor: BColors.background,
-        title: const Text('Doctor dashboard'),
-        leading: IconButton(
-          tooltip: 'Back',
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => Navigator.maybePop(context),
+        appBar: AppBar(
+          backgroundColor: BColors.background,
+          title: const Text('Doctor dashboard'),
+          leading: IconButton(
+            tooltip: 'Back',
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () => Navigator.maybePop(context),
+          ),
         ),
-      ),
-      body: SafeArea(
-        child: _checkingRole
-            ? const SkeletonList(count: 3)
-            : _isDoctor
-            ? StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                stream: FirebaseFirestore.instance
-                    .collection('appointments')
-                    .where('doctorId', isEqualTo: _uid)
-                    .snapshots(),
-                builder: (context, snap) {
-                  final cases =
-                      <Map<String, dynamic>>[
-                        if (snap.hasData)
-                          for (final d in snap.data!.docs)
-                            {...d.data(), 'id': d.id},
-                      ]..sort(
-                        (a, b) =>
-                            '${a['dateIso']}'.compareTo('${b['dateIso']}'),
-                      );
-                  return _body(
-                    cases,
-                    note: snap.hasError
-                        ? 'Could not load appointments from the cloud.'
-                        : null,
-                  );
-                },
-              )
-            : _locked(),
-      ),
-      bottomNavigationBar: !_isDoctor || _checkingRole
-          ? null
-          : NavigationBar(
-              // Eight destinations: slightly smaller labels so none wrap.
-              labelTextStyle: WidgetStateProperty.all(
-                const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600),
-              ),
-              selectedIndex: _tab,
-              onDestinationSelected: (i) => setState(() => _tab = i),
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.dashboard_rounded),
-                  label: 'Home',
-                  tooltip: 'Dashboard',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.folder_shared_rounded),
-                  label: 'Cases',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.calendar_month_rounded),
-                  label: 'Dates',
-                  tooltip: 'Schedule',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.medical_services_rounded),
-                  label: 'Visits',
-                  tooltip: 'Consultations',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.event_repeat_rounded),
-                  label: 'Recheck',
-                  tooltip: 'Follow-ups',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.medical_information_rounded),
-                  label: 'Records',
-                  tooltip: 'Clinical records',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.chat_bubble_rounded),
-                  label: 'Chats',
-                  tooltip: 'Messages',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.person_rounded),
-                  label: 'Profile',
-                ),
-              ],
+        body: SafeArea(
+          child: _checkingRole ? const SkeletonList(count: 3) : _locked(),
+        ),
+      );
+    }
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('appointments')
+          .where('doctorId', isEqualTo: _uid)
+          .snapshots(),
+      builder: (context, snap) {
+        final cases = <Map<String, dynamic>>[
+          if (snap.hasData)
+            for (final d in snap.data!.docs) {...d.data(), 'id': d.id},
+        ]..sort((a, b) => '${a['dateIso']}'.compareTo('${b['dateIso']}'));
+        int count(String status) =>
+            cases.where((c) => c['status'] == status).length;
+        return Scaffold(
+          backgroundColor: BColors.background,
+          // Pill floats over content except on Chats, where it must
+          // not cover the message composer.
+          extendBody: _tab != 3,
+          appBar: AppBar(
+            backgroundColor: BColors.background,
+            title: Text(switch (_tab) {
+              1 => 'Dates',
+              2 => 'Visits',
+              3 => 'Chats',
+              4 => 'Profile',
+              _ => 'Doctor dashboard',
+            }),
+            leading: IconButton(
+              tooltip: 'Back',
+              icon: const Icon(Icons.arrow_back_rounded),
+              onPressed: () => Navigator.maybePop(context),
             ),
+          ),
+          body: SafeArea(
+            bottom: false,
+            child: _body(
+              cases,
+              note: snap.hasError
+                  ? 'Could not load appointments from the cloud.'
+                  : null,
+            ),
+          ),
+          bottomNavigationBar: BottomNavBar(
+            currentIndex: _tab,
+            onTabSelected: (i) => setState(() => _tab = i),
+            items: [
+              for (var i = 0; i < BottomNavBar.doctorItems.length; i++)
+                switch (i) {
+                  // Real, actionable counts only: new requests on
+                  // Home, confirmed visits waiting on Visits.
+                  0 => BottomNavBar.doctorItems[i].copyWith(
+                    badgeCount: count('requested'),
+                  ),
+                  2 => BottomNavBar.doctorItems[i].copyWith(
+                    badgeCount: count('confirmed'),
+                  ),
+                  _ => BottomNavBar.doctorItems[i],
+                },
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -286,14 +292,68 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
             child: KeyedSubtree(
               key: ValueKey(_tab),
               child: switch (_tab) {
-                0 => _dashboardTab(cases),
-                1 => _casesTab(cases),
-                2 => _scheduleTab(cases),
-                3 => ConsultationsTab(
+                0 => _homeTab(cases),
+                1 => _scheduleTab(cases),
+                2 => _visitsTab(cases),
+                3 => const _MessagesTab(),
+                _ => _profileTab(),
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Home: Overview + Cases sections.
+  Widget _homeTab(List<Map<String, dynamic>> cases) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+          child: SectionPillTabs(
+            labels: const ['Overview', 'Cases'],
+            currentIndex: _homeSection,
+            onSelected: (i) => setState(() => _homeSection = i),
+          ),
+        ),
+        Expanded(
+          child: FadeSlideSwitcher(
+            child: KeyedSubtree(
+              key: ValueKey(_homeSection),
+              child: _homeSection == 0
+                  ? _dashboardTab(cases)
+                  : _casesTab(cases),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Visits: consultations + Recheck (follow-ups) + Records
+  /// (clinical) sections.
+  Widget _visitsTab(List<Map<String, dynamic>> cases) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+          child: SectionPillTabs(
+            labels: const ['Visits', 'Recheck', 'Records'],
+            currentIndex: _visitsSection,
+            onSelected: (i) => setState(() => _visitsSection = i),
+          ),
+        ),
+        Expanded(
+          child: FadeSlideSwitcher(
+            child: KeyedSubtree(
+              key: ValueKey(_visitsSection),
+              child: switch (_visitsSection) {
+                0 => ConsultationsTab(
                   sampleMode: false,
                   doctorUid: _uid,
                   cases: cases,
-                  onOpenCases: () => setState(() => _tab = 1),
+                  onOpenCases: () => _go(0, homeSection: 1),
                   onConsultCompleted: (consult) async {
                     final linked = cases
                         .where((c) => c['id'] == consult['appointmentId'])
@@ -303,14 +363,12 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                     }
                   },
                 ),
-                4 => FollowUpsTab(
+                1 => FollowUpsTab(
                   sampleMode: false,
                   doctorUid: _uid,
                   cases: cases,
                 ),
-                5 => const DoctorClinicalTab(sampleMode: false),
-                6 => const _MessagesTab(),
-                _ => _profileTab(),
+                _ => const DoctorClinicalTab(sampleMode: false),
               },
             ),
           ),
@@ -356,25 +414,25 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
               icon: Icons.today_rounded,
               label: 'Today',
               value: '$todays',
-              onTap: () => setState(() => _tab = 2),
+              onTap: () => _go(1),
             ),
             _StatCard(
               icon: Icons.hourglass_top_rounded,
               label: 'Requested',
               value: '${count('requested')}',
-              onTap: () => setState(() => _tab = 1),
+              onTap: () => _go(0, homeSection: 1),
             ),
             _StatCard(
               icon: Icons.event_available_rounded,
               label: 'Confirmed',
               value: '${count('confirmed')}',
-              onTap: () => setState(() => _tab = 1),
+              onTap: () => _go(0, homeSection: 1),
             ),
             _StatCard(
               icon: Icons.task_alt_rounded,
               label: 'Completed',
               value: '${count('completed')}',
-              onTap: () => setState(() => _tab = 1),
+              onTap: () => _go(0, homeSection: 1),
             ),
           ].revealed(),
         ),
@@ -422,7 +480,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   'Start, run and complete visits from confirmed cases',
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => setState(() => _tab = 3),
+                onTap: () => _go(2),
               ),
               const Divider(height: 1),
               ListTile(
@@ -435,7 +493,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   'Rechecks grouped by overdue, due today and upcoming',
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => setState(() => _tab = 4),
+                onTap: () => _go(2, visitsSection: 1),
               ),
               const Divider(height: 1),
               ListTile(
@@ -448,7 +506,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   DoctorAvailability.fromMap(_profile['availability']).summary,
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => setState(() => _tab = 7),
+                onTap: () => _go(4),
               ),
             ],
           ),
@@ -470,7 +528,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                 'confirmation. Complete your profile and upload your '
                 'credentials so owners can find and book you.',
             actionLabel: 'Complete profile & credentials',
-            onAction: () => setState(() => _tab = 7),
+            onAction: () => _go(4),
           )
         else
           for (final c in cases.take(3)) ...[
@@ -521,10 +579,10 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
         title: 'No cases yet',
         message:
             'Appointment requests assigned to you will appear here. '
-            'You can still document visits in the Clinical tab (SOAP '
+            'You can still document visits in Visits → Records (SOAP '
             'notes, prescriptions, lab requests).',
-        actionLabel: 'Open clinical tools',
-        onAction: () => setState(() => _tab = 5),
+        actionLabel: 'Open Records',
+        onAction: () => _go(2, visitsSection: 2),
       );
     }
     return ListView(
@@ -914,6 +972,24 @@ class _DoctorProfileFormState extends State<_DoctorProfileForm> {
       Text(
         'Role: doctor · ${FirebaseAuthService.email}',
         style: const TextStyle(color: BColors.muted),
+      ),
+      const SizedBox(height: 18),
+      // Own profile photo: compressed base64 on doctors/{uid}
+      // (zero-paid pet-photo pattern). Streamed so a just-uploaded
+      // photo — and the verified seal — reflect immediately.
+      StreamBuilder<RegisteredDoctor?>(
+        stream: DoctorRepository.watchOwn(),
+        builder: (context, snap) {
+          final own =
+              snap.data ??
+              RegisteredDoctor(
+                id: widget.uid,
+                name: _name.text.trim().isEmpty
+                    ? 'VetAware doctor'
+                    : _name.text.trim(),
+              );
+          return DoctorPhotoEditor(doctor: own);
+        },
       ),
       const SizedBox(height: 18),
       TextField(controller: _name, decoration: dec('Display name')),

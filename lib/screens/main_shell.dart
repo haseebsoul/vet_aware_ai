@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../services/firebase_auth_service.dart';
+import '../services/messaging_repository.dart';
 import '../widgets/bottom_nav_bar.dart';
 import 'doctor_dashboard_screen.dart';
 import 'health_screen.dart';
@@ -92,10 +93,49 @@ class _MainShellState extends State<MainShell> {
               const MessagesScreen(),
             ],
           ),
-          bottomNavigationBar: BottomNavBar(
+          bottomNavigationBar: _OwnerNavBar(
             currentIndex: current,
             onTabSelected: (i) => ShellNavigation.tab.value = i,
           ),
+        );
+      },
+    );
+  }
+}
+
+/// Owner pill nav with a live unread badge on Messages (real
+/// `conversations.unreadCounts` total; no badge when signed out or
+/// when the stream errors — never a placeholder number).
+class _OwnerNavBar extends StatelessWidget {
+  final int currentIndex;
+  final ValueChanged<int> onTabSelected;
+  const _OwnerNavBar({required this.currentIndex, required this.onTabSelected});
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = FirebaseAuthService.uid;
+    if (uid == null) {
+      return BottomNavBar(
+        currentIndex: currentIndex,
+        onTabSelected: onTabSelected,
+      );
+    }
+    return StreamBuilder<List<ChatConversation>>(
+      stream: MessagingRepository().watchConversations(),
+      builder: (context, snap) {
+        final unread = (snap.data ?? const <ChatConversation>[]).fold<int>(
+          0,
+          (sum, c) => sum + c.unreadFor(uid),
+        );
+        return BottomNavBar(
+          currentIndex: currentIndex,
+          onTabSelected: onTabSelected,
+          items: [
+            for (var i = 0; i < BottomNavBar.ownerItems.length; i++)
+              i == 4
+                  ? BottomNavBar.ownerItems[i].copyWith(badgeCount: unread)
+                  : BottomNavBar.ownerItems[i],
+          ],
         );
       },
     );

@@ -161,23 +161,34 @@ class AppNotification {
 class QuietHours {
   final bool enabled;
   final int startHour; // 0-23
+  final int startMinute; // 0-59
   final int endHour; // 0-23
+  final int endMinute; // 0-59
   const QuietHours({
     this.enabled = false,
     this.startHour = 22,
+    this.startMinute = 0,
     this.endHour = 7,
+    this.endMinute = 0,
   });
 
+  int get _start => startHour * 60 + startMinute;
+  int get _end => endHour * 60 + endMinute;
+
   bool contains(DateTime time) {
-    if (!enabled || startHour == endHour) return false;
-    final hour = time.hour;
-    if (startHour < endHour) return hour >= startHour && hour < endHour;
-    return hour >= startHour || hour < endHour; // overnight
+    if (!enabled || _start == _end) return false;
+    final minute = time.hour * 60 + time.minute;
+    if (_start < _end) return minute >= _start && minute < _end;
+    return minute >= _start || minute < _end; // overnight
   }
 
-  String get label =>
-      '${startHour.toString().padLeft(2, '0')}:00–'
-      '${endHour.toString().padLeft(2, '0')}:00';
+  String get startLabel =>
+      '${startHour.toString().padLeft(2, '0')}:'
+      '${startMinute.toString().padLeft(2, '0')}';
+  String get endLabel =>
+      '${endHour.toString().padLeft(2, '0')}:'
+      '${endMinute.toString().padLeft(2, '0')}';
+  String get label => '$startLabel–$endLabel';
 }
 
 class NotificationService {
@@ -248,11 +259,13 @@ class NotificationService {
       final quiet = await prefs.getString('$_quietPrefix$_uid');
       if (quiet != null && quiet.isNotEmpty) {
         final parts = quiet.split(':');
-        if (parts.length == 3) {
+        if (parts.length == 3 || parts.length == 5) {
           quietHours.value = QuietHours(
             enabled: parts[0] == '1',
             startHour: int.tryParse(parts[1]) ?? 22,
             endHour: int.tryParse(parts[2]) ?? 7,
+            startMinute: parts.length == 5 ? int.tryParse(parts[3]) ?? 0 : 0,
+            endMinute: parts.length == 5 ? int.tryParse(parts[4]) ?? 0 : 0,
           );
         }
       }
@@ -266,7 +279,8 @@ class NotificationService {
     try {
       await SharedPreferencesAsync().setString(
         '$_quietPrefix$_uid',
-        '${value.enabled ? 1 : 0}:${value.startHour}:${value.endHour}',
+        '${value.enabled ? 1 : 0}:${value.startHour}:${value.endHour}'
+            ':${value.startMinute}:${value.endMinute}',
       );
     } catch (_) {}
   }

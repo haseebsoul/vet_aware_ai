@@ -141,32 +141,42 @@ enum SoundEvent {
 }
 
 /// Quiet-hours window (local time, overnight ranges supported), parsed
-/// from the same persisted `enabled:startHour:endHour` value the
+/// from the same persisted `enabled:startHour:endHour[:startMinute:endMinute]` value the
 /// notification settings store.
 class SoundQuietHours {
   final bool enabled;
   final int startHour; // 0-23
+  final int startMinute; // 0-59
   final int endHour; // 0-23
+  final int endMinute; // 0-59
   const SoundQuietHours({
     this.enabled = false,
     this.startHour = 22,
+    this.startMinute = 0,
     this.endHour = 7,
+    this.endMinute = 0,
   });
 
   bool contains(DateTime time) {
-    if (!enabled || startHour == endHour) return false;
-    final hour = time.hour;
-    if (startHour < endHour) return hour >= startHour && hour < endHour;
-    return hour >= startHour || hour < endHour; // overnight
+    final start = startHour * 60 + startMinute;
+    final end = endHour * 60 + endMinute;
+    if (!enabled || start == end) return false;
+    final minute = time.hour * 60 + time.minute;
+    if (start < end) return minute >= start && minute < end;
+    return minute >= start || minute < end; // overnight
   }
 
   static SoundQuietHours parse(String? raw) {
     final parts = raw?.split(':') ?? const [];
-    if (parts.length != 3) return const SoundQuietHours();
+    if (parts.length != 3 && parts.length != 5) {
+      return const SoundQuietHours();
+    }
     return SoundQuietHours(
       enabled: parts[0] == '1',
       startHour: int.tryParse(parts[1]) ?? 22,
       endHour: int.tryParse(parts[2]) ?? 7,
+      startMinute: parts.length == 5 ? int.tryParse(parts[3]) ?? 0 : 0,
+      endMinute: parts.length == 5 ? int.tryParse(parts[4]) ?? 0 : 0,
     );
   }
 }

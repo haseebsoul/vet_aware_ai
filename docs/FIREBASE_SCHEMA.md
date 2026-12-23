@@ -57,7 +57,7 @@ Subcollections (all owner-isolated unless noted):
 | Path | Fields | Access | Retention |
 |---|---|---|---|
 | `appointments/{id}` | `id, ownerUid, doctorId (uid or sample id), doctorName, clinic, isSampleDoctor, dateIso (YYYY-MM-DD), slot, petId, petName, petSpecies, reason, status (requested\|confirmed\|completed\|cancelled), createdAtIso, createdAt` | owner + addressed doctor + admin read; owner create; **status-only** role-scoped transitions; owner/admin delete | account life; anonymise after 2 years (future job) |
-| `doctors/{uid}` | `name, clinic, specialization, fee, city, bio, verified, verifiedAt, verifiedBy` — no email/phone/credentials allowed | signed-in read; self create/update (never `verified*`/ratings); admin verify | until doctor deletes account |
+| `doctors/{uid}` | `name, clinic, specialization, fee, city, bio, photoBase64 (doctor's own uploaded photo, compressed base64 ≤245760 chars — zero-paid, no Storage), photoUpdatedAt, verified, verifiedAt, verifiedBy` — no email/phone/credentials allowed | signed-in read; self create/update (never `verified*`/ratings); admin verify | until doctor deletes account |
 | `conversations/{uidA_uidB}` | `participants[2], participantNames{}, lastMessage, lastMessageAt, lastSenderId, unreadCounts{}, typing{}, mutedBy[], createdAt` | participants only; membership immutable | account life |
 | `conversations/{id}/messages/{id}` | `senderId, text (≤4000), imageBase64?, audioBase64?, audioDurationMs?, createdAt, readBy[]` | participants; create as self, `readBy=[self]`; update readBy only; no delete | account life |
 | `messages/{id}` (legacy) | `participants[2], senderUid, text, createdAt, createdAtIso` | participants read/create; immutable | migrate to conversations, then delete collection |

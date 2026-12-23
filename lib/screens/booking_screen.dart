@@ -140,8 +140,8 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
         content: Text(
           '${widget.doctor.name}\n'
           '$dateIso · $_slot · for $_petLabel\n\n'
-          'Your request was saved $where. The doctor confirms or '
-          'declines it from their VetAware dashboard.',
+          'Your request was saved $where. '
+          '${where == 'to your account' ? 'The doctor confirms or declines it from their VetAware dashboard.' : 'The doctor cannot see it yet — sign in and book again so the request reaches them.'}',
         ),
         actions: [
           TextButton(

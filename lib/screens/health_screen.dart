@@ -308,7 +308,13 @@ class HealthScreen extends StatelessWidget {
         }
         final due = record.nextDue;
         if (due != null) {
-          final days = due.difference(now).inDays;
+          // Date-only comparison: a vaccine due today is not overdue
+          // just because its stored time is midnight.
+          final days = DateTime(
+            due.year,
+            due.month,
+            due.day,
+          ).difference(DateTime(now.year, now.month, now.day)).inDays;
           if (days < 0) {
             reminders.add(
               _Reminder(
@@ -326,7 +332,11 @@ class HealthScreen extends StatelessWidget {
                 color: AppTheme.warning,
                 soft: AppTheme.warningSoft,
                 title: '${pet.name} · ${record.name} due soon',
-                subtitle: 'Due ${_dateLabel(due)} (in $days days).',
+                subtitle: days == 0
+                    ? 'Due today (${_dateLabel(due)}) — book a vet visit.'
+                    : days == 1
+                    ? 'Due tomorrow (${_dateLabel(due)}).'
+                    : 'Due ${_dateLabel(due)} (in $days days).',
               ),
             );
           }
