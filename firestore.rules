@@ -659,7 +659,9 @@ service cloud.firestore {
         && request.resource.data.role in ['clinic', 'shelter', 'vendor'];
       allow update: if isAssignedWorkspaceOwner()
         && request.resource.data.ownerUid == resource.data.ownerUid
-        && request.resource.data.role == resource.data.role;
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['updatedAt']);
       allow delete: if isAdmin();
 
       match /records/{recordId} {
