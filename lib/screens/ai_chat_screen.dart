@@ -354,9 +354,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
           'Your message, recent chat history and a short summary of '
           'your pet (name, species, breed, age, weight, vaccination '
           'status and notes) will be sent to VetAware\'s secure server '
-          'and processed by an external AI provider to generate a '
-          'reply. Replies are general guidance only — not a diagnosis '
-          'and not a substitute for a veterinarian.\n\n'
+          'and processed by its configured provider (Cloudflare Workers AI '
+          'when the free Worker backend is enabled) to generate a reply. '
+          'Replies are general guidance only — not a diagnosis and not a '
+          'substitute for a veterinarian.\n\n'
           'If you prefer, nothing is sent and you can use guided '
           'triage instead: structured, rule-based questions that run '
           'in the app.',
