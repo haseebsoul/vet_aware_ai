@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../models/pet.dart';
 import '../services/pet_repository.dart';
-import '../theme/app_theme.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/pet_actions.dart';
 import '../widgets/pet_image.dart';
@@ -111,32 +110,19 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
     final pet = _pet;
     final status = pet.vaccinationStatus;
     final (statusBg, statusFg) = switch (status) {
-      VaccinationStatus.vaccinated => (
-        context.palette.successSoft,
-        context.palette.success,
-      ),
-      VaccinationStatus.notVaccinated => (
-        context.palette.dangerSoft,
-        context.palette.danger,
-      ),
-      VaccinationStatus.unknown => (
-        context.palette.warningSoft,
-        context.palette.warning,
-      ),
+      VaccinationStatus.vaccinated => (Color(0xFFC8DFDC), Color(0xFF2F6B5E)),
+      VaccinationStatus.notVaccinated => (Color(0xFFFBEAEA), Color(0xFFB3261E)),
+      VaccinationStatus.unknown => (Color(0xFFF8E5A5), Color(0xFF8A6D1F)),
     };
     return Scaffold(
+      backgroundColor: const Color(0xFFF4F3F0),
       extendBody: true,
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            color: context.palette.background,
-            padding: const EdgeInsets.fromLTRB(
-              AppTheme.screenPadding,
-              10,
-              AppTheme.screenPadding,
-              10,
-            ),
+            color: Color(0xFFF4F3F0),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
             child: Row(
               children: [
                 Expanded(
@@ -182,9 +168,9 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
-            AppTheme.screenPadding,
+            20,
             12,
-            AppTheme.screenPadding,
+            20,
             // Clears the sticky action row + floating bottom nav.
             190,
           ),
@@ -199,7 +185,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                       pet: pet,
                       width: double.infinity,
                       height: 330,
-                      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                      borderRadius: BorderRadius.circular(22),
                     ),
                   ),
                   Positioned(
@@ -221,7 +207,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                           icon: pet.isFavourite
                               ? Icons.favorite_rounded
                               : Icons.favorite_border_rounded,
-                          iconColor: pet.isFavourite ? context.accent : null,
+                          iconColor: pet.isFavourite ? Color(0xFF171717) : null,
                           onPressed: _toggleFavourite,
                         ),
                         const SizedBox(width: 10),
@@ -243,9 +229,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.94),
-                        borderRadius: BorderRadius.circular(
-                          AppTheme.radiusPill,
-                        ),
+                        borderRadius: BorderRadius.circular(999),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -284,7 +268,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
               const SizedBox(height: 6),
               Row(
                 children: [
-                  Icon(Icons.pets_rounded, size: 16, color: context.accent),
+                  Icon(Icons.pets_rounded, size: 16, color: Color(0xFF171717)),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -292,7 +276,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: context.palette.muted,
+                        color: Color(0xFF76716C),
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
                         height: 1.4,
@@ -361,9 +345,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: statusBg,
-                        borderRadius: BorderRadius.circular(
-                          AppTheme.radiusPill,
-                        ),
+                        borderRadius: BorderRadius.circular(999),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -389,7 +371,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: AppTheme.sectionGap),
+              const SizedBox(height: 28),
               Text(
                 'About ${pet.name}',
                 maxLines: 1,
@@ -398,7 +380,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.3,
-                  color: context.palette.ink,
+                  color: Color(0xFF282828),
                 ),
               ),
               const SizedBox(height: 12),
@@ -406,20 +388,20 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                 child: Text(
                   pet.notes.isEmpty ? 'No notes yet.' : pet.notes,
                   style: TextStyle(
-                    color: context.palette.ink,
+                    color: Color(0xFF282828),
                     fontSize: 15,
                     height: 1.55,
                   ),
                 ),
               ),
-              const SizedBox(height: AppTheme.sectionGap),
+              const SizedBox(height: 28),
               Text(
                 'Vaccination',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.3,
-                  color: context.palette.ink,
+                  color: Color(0xFF282828),
                 ),
               ),
               const SizedBox(height: 12),
@@ -450,10 +432,10 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                       },
                     ),
                     for (final record in pet.vaccinationRecords) ...[
-                      Divider(height: 30, color: context.palette.border),
+                      Divider(height: 30, color: Color(0xFFE2DED8)),
                       _CheckRow(
                         icon: Icons.check_circle_rounded,
-                        iconColor: context.accent,
+                        iconColor: Color(0xFF171717),
                         title: record.name,
                         subtitle: [
                           'Given ${formatDate(record.date)}',
@@ -474,7 +456,7 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.3,
-                  color: context.palette.ink,
+                  color: Color(0xFF282828),
                 ),
               ),
               const SizedBox(height: 12),
@@ -519,19 +501,16 @@ class _PetProfileScreenState extends State<PetProfileScreen> {
                 onPressed: _delete,
                 icon: Icon(
                   Icons.delete_outline_rounded,
-                  color: context.palette.danger,
+                  color: Color(0xFFB3261E),
                   size: 19,
                 ),
                 label: Text(
                   'Delete pet',
-                  style: TextStyle(color: context.palette.danger),
+                  style: TextStyle(color: Color(0xFFB3261E)),
                 ),
                 style: OutlinedButton.styleFrom(
-                  side: BorderSide(
-                    color: context.palette.dangerSoft,
-                    width: 1.4,
-                  ),
-                  backgroundColor: context.palette.dangerSoft,
+                  side: BorderSide(color: Color(0xFFFBEAEA), width: 1.4),
+                  backgroundColor: Color(0xFFFBEAEA),
                 ),
               ),
             ],
@@ -562,11 +541,17 @@ class _OverlayButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.94),
           shape: BoxShape.circle,
-          boxShadow: AppTheme.cardShadow,
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x14000000),
+              blurRadius: 18,
+              offset: Offset(0, 6),
+            ),
+          ],
         ),
         child: IconButton(
           tooltip: tooltip,
-          icon: Icon(icon, color: iconColor ?? context.palette.ink, size: 21),
+          icon: Icon(icon, color: iconColor ?? Color(0xFF282828), size: 21),
           onPressed: onPressed,
         ),
       ),
@@ -585,10 +570,16 @@ class _SurfaceCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: context.palette.surface,
-          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-          border: Border.all(color: context.palette.border),
-          boxShadow: AppTheme.cardShadow,
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: Color(0xFFE2DED8)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x14000000),
+              blurRadius: 18,
+              offset: Offset(0, 6),
+            ),
+          ],
         ),
         child: child,
       ),
@@ -606,20 +597,20 @@ class _InfoChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: context.palette.chipFill,
-        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+        color: Color(0xFFEDE9E3),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: context.palette.muted),
+          Icon(icon, size: 15, color: Color(0xFF76716C)),
           const SizedBox(width: 6),
           Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: context.palette.ink,
+              color: Color(0xFF282828),
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
             ),
@@ -664,7 +655,7 @@ class _CheckRow extends StatelessWidget {
               Text(
                 subtitle,
                 style: TextStyle(
-                  color: context.palette.muted,
+                  color: Color(0xFF76716C),
                   fontSize: 13.5,
                   height: 1.5,
                 ),

@@ -4,13 +4,19 @@ import '../models/pet.dart';
 import '../services/ai_provider.dart';
 import '../services/health_check_service.dart';
 import '../services/pet_repository.dart';
-import '../theme/app_theme.dart';
 import 'ai_chat_screen.dart';
 import 'check_screen.dart';
 import 'messages_screen.dart';
 import 'notifications_screen.dart';
 import 'shared_reports_screen.dart';
 import '../design_system/motion.dart';
+import '../widgets/pet_image.dart';
+import '../data/doctor_directory.dart';
+import '../widgets/doctor_avatar.dart';
+import 'doctors_screen.dart';
+import 'slice5_screens.dart';
+import 'statistics_screen.dart';
+import 'store_screen.dart';
 
 /// Health hub: AI care front and centre, the existing guided health
 /// check, a records timeline built from the user's real pets, and
@@ -31,42 +37,115 @@ class HealthScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final service = aiService ?? AiService();
+    // Reference composition: centred title flanked by white circle
+    // buttons, the "How can I help?" white card with four pastel pill
+    // rows, then image-left veterinary listing cards. AI care, the
+    // guided check, messages, records and reminders follow below so
+    // every existing function stays reachable.
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: const Color(0xFFF4F3F0),
       appBar: AppBar(
-        title: const Text('Health'),
+        backgroundColor: const Color(0xFFF4F3F0),
+        foregroundColor: const Color(0xFF282828),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        leading: Navigator.of(context).canPop()
+            ? Padding(
+                padding: const EdgeInsets.only(left: 12),
+                child: _circleButton(
+                  tooltip: 'Back',
+                  icon: Icons.arrow_back_rounded,
+                  onPressed: () => Navigator.maybePop(context),
+                ),
+              )
+            : null,
+        title: const Text(
+          'Health',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
         actions: [
-          IconButton(
-            tooltip: 'Shared reports',
-            icon: const Icon(Icons.description_rounded),
-            onPressed: () => Navigator.of(context).push(
-              VetPageRoute<void>(builder: (_) => const SharedReportsScreen()),
+          const NotificationBellButton(),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: PopupMenuButton<String>(
+              tooltip: 'More',
+              color: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              icon: Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.more_horiz_rounded,
+                  color: Color(0xFF282828),
+                ),
+              ),
+              onSelected: (value) {
+                if (value == 'statistics') {
+                  Navigator.of(context).push(
+                    VetPageRoute<void>(
+                      builder: (_) => const StatisticsScreen(),
+                    ),
+                  );
+                } else if (value == 'reports') {
+                  Navigator.of(context).push(
+                    VetPageRoute<void>(
+                      builder: (_) => const SharedReportsScreen(),
+                    ),
+                  );
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'statistics', child: Text('Statistics')),
+                PopupMenuItem(value: 'reports', child: Text('Shared reports')),
+              ],
             ),
           ),
-          const NotificationBellButton(),
         ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            AppTheme.screenPadding,
-            8,
-            AppTheme.screenPadding,
-            110,
-          ),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Your pet\'s\nhealth hub',
-                style: Theme.of(context).textTheme.headlineLarge,
+              ScrollReveal(child: _howCanIHelp(context)),
+              const SizedBox(height: 26),
+              const Text(
+                'Veterinary clinics',
+                style: TextStyle(
+                  color: Color(0xFF282828),
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                'AI care, guided checks, records and reminders in one place.',
-                style: Theme.of(context).textTheme.bodyMedium,
+              const SizedBox(height: 4),
+              const Text(
+                'From the public directory — not yet on VetAware, so '
+                'contact the clinic directly. Avatars are illustrative.',
+                style: TextStyle(color: Color(0xFF76716C), fontSize: 12.5),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 12),
+              for (final doctor in doctorDirectory.take(3)) ...[
+                _clinicListingCard(context, doctor),
+                const SizedBox(height: 12),
+              ],
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    VetPageRoute<void>(builder: (_) => const DoctorsScreen()),
+                  ),
+                  child: const Text('See all doctors & vets'),
+                ),
+              ),
+              const SizedBox(height: 10),
               ScrollReveal(child: _aiCareCard(context, service)),
               const SizedBox(height: 14),
               Row(
@@ -80,8 +159,15 @@ class HealthScreen extends StatelessWidget {
                       onTap: () => Navigator.of(context).push(
                         VetPageRoute<void>(
                           builder: (_) => Scaffold(
-                            backgroundColor: AppTheme.background,
-                            appBar: AppBar(title: const Text('Health check')),
+                            backgroundColor: const Color(0xFFF4F3F0),
+                            appBar: AppBar(
+                              backgroundColor: const Color(0xFFF4F3F0),
+                              foregroundColor: const Color(0xFF282828),
+                              surfaceTintColor: Colors.transparent,
+                              elevation: 0,
+                              centerTitle: true,
+                              title: const Text('Health check'),
+                            ),
                             body: const CheckScreen(),
                           ),
                         ),
@@ -123,6 +209,11 @@ class HealthScreen extends StatelessWidget {
                     }
                     if (snapshot.hasError) {
                       return Card(
+                        color: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(22)),
+                        ),
                         child: Padding(
                           padding: const EdgeInsets.all(18),
                           child: Text(
@@ -152,12 +243,115 @@ class HealthScreen extends StatelessWidget {
     );
   }
 
+  Widget _circleButton({
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) {
+    return Center(
+      child: Material(
+        color: Colors.white,
+        shape: const CircleBorder(),
+        child: IconButton(
+          tooltip: tooltip,
+          icon: Icon(icon, color: const Color(0xFF282828), size: 20),
+          onPressed: onPressed,
+        ),
+      ),
+    );
+  }
+
+  /// Image-left listing card for one real public-directory clinic
+  /// (reference listing structure). The avatar is the labelled
+  /// illustrative emblem used across the directory — never a photo
+  /// of the doctor — and tapping opens Doctors & Vets, where the
+  /// full sourced profile and its honest status live.
+  Widget _clinicListingCard(BuildContext context, DirectoryDoctor doctor) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: () => Navigator.of(context)
+            .push(VetPageRoute<void>(builder: (_) => const DoctorsScreen())),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              IllustrativeVetAvatar(
+                seed: doctor.id,
+                initials: doctor.initials,
+                size: 84,
+                radius: 20,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      doctor.clinic,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF282828),
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      doctor.specialization == null
+                          ? doctor.name
+                          : '${doctor.name} · ${doctor.specialization}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF76716C),
+                        fontSize: 12.5,
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_rounded,
+                          size: 15,
+                          color: Color(0xFF76716C),
+                        ),
+                        const SizedBox(width: 3),
+                        Expanded(
+                          child: Text(
+                            doctor.city,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF76716C),
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _aiCareCard(BuildContext context, AiService service) {
     return PressScale(
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(24),
           onTap: () => Navigator.of(context).push(
             VetPageRoute<void>(builder: (_) => AiChatScreen(service: service)),
           ),
@@ -167,10 +361,16 @@ class HealthScreen extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [AppTheme.primary, AppTheme.primaryDark],
+                colors: [Color(0xFF171717), Color(0xFF282828)],
               ),
-              borderRadius: BorderRadius.circular(28),
-              boxShadow: AppTheme.cardShadow,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x14000000),
+                  blurRadius: 18,
+                  offset: Offset(0, 6),
+                ),
+              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -244,8 +444,13 @@ class HealthScreen extends StatelessWidget {
   }) {
     return PressScale(
       child: Card(
+        color: Colors.white,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(22)),
+        ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+          borderRadius: BorderRadius.circular(22),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(18),
@@ -255,10 +460,10 @@ class HealthScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: context.accentSoft,
+                    color: Color(0xFFDCD1ED),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, color: context.accentDeep),
+                  child: Icon(icon, color: Color(0xFF282828)),
                 ),
                 const SizedBox(height: 14),
                 Text(
@@ -272,6 +477,180 @@ class HealthScreen extends StatelessWidget {
                 Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Reference "How can I help?" pastel rows with black circle arrows.
+  /// Every row opens a real existing destination: vaccination records
+  /// live on each pet profile, vet visits book through Doctors,
+  /// medications use the tracker, grooming opens the store category.
+  Widget _howCanIHelp(BuildContext context) {
+    final rows = <(String, Color, VoidCallback)>[
+      (
+        'Vaccinations',
+        const Color(0xFFDCD1ED),
+        () => Navigator.of(context).pushNamed('/pets'),
+      ),
+      (
+        'Vet Visits',
+        const Color(0xFFC8DFDC),
+        () => Navigator.of(context)
+            .push(VetPageRoute<void>(builder: (_) => const DoctorsScreen())),
+      ),
+      (
+        'Medications',
+        const Color(0xFFB9C6E3),
+        () => Navigator.of(context).push(
+          VetPageRoute<void>(builder: (_) => const MedicationTrackerScreen()),
+        ),
+      ),
+      (
+        'Grooming',
+        const Color(0xFFF8E5A5),
+        () =>
+            Navigator.of(context)
+                .push(VetPageRoute<void>(builder: (_) => const StoreScreen())),
+      ),
+    ];
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'How can I help?',
+            style: TextStyle(
+              color: Color(0xFF282828),
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            Material(
+              color: rows[i].$2,
+              borderRadius: BorderRadius.circular(999),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: rows[i].$3,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          rows[i].$1,
+                          style: const TextStyle(
+                            color: Color(0xFF282828),
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF171717),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.arrow_forward_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Image-left listing card for one real pet (reference listing style).
+  Widget _petListingCard(BuildContext context, Pet pet) {
+    final status = pet.vaccinationRecords.isNotEmpty
+        ? '${pet.vaccinationRecords.length} vaccination '
+              '${pet.vaccinationRecords.length == 1 ? 'record' : 'records'}'
+        : pet.vaccinationStatus.label;
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: () =>
+            Navigator.of(context).pushNamed('/pet-profile', arguments: pet),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              PetImage(
+                pet: pet,
+                width: 84,
+                height: 84,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      pet.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF282828),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${pet.species} · ${pet.breed}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF76716C),
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFC8DFDC),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        status,
+                        style: const TextStyle(
+                          color: Color(0xFF282828),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: Color(0xFF76716C)),
+            ],
           ),
         ),
       ),
@@ -319,8 +698,8 @@ class HealthScreen extends StatelessWidget {
             reminders.add(
               _Reminder(
                 icon: Icons.warning_amber_rounded,
-                color: AppTheme.danger,
-                soft: AppTheme.dangerSoft,
+                color: Color(0xFFB3261E),
+                soft: Color(0xFFFBEAEA),
                 title: '${pet.name} · ${record.name} overdue',
                 subtitle: 'Was due ${_dateLabel(due)} — book a vet visit.',
               ),
@@ -329,8 +708,8 @@ class HealthScreen extends StatelessWidget {
             reminders.add(
               _Reminder(
                 icon: Icons.schedule_rounded,
-                color: AppTheme.warning,
-                soft: AppTheme.warningSoft,
+                color: Color(0xFF8A6D1F),
+                soft: Color(0xFFF8E5A5),
                 title: '${pet.name} · ${record.name} due soon',
                 subtitle: days == 0
                     ? 'Due today (${_dateLabel(due)}) — book a vet visit.'
@@ -347,8 +726,8 @@ class HealthScreen extends StatelessWidget {
         reminders.add(
           _Reminder(
             icon: Icons.help_outline_rounded,
-            color: context.accentDeep,
-            soft: context.accentSoft,
+            color: Color(0xFF282828),
+            soft: Color(0xFFDCD1ED),
             title: '${pet.name} · vaccination status unknown',
             subtitle: 'Add vaccination records to get due-date reminders.',
           ),
@@ -360,10 +739,24 @@ class HealthScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (pets.isNotEmpty) ...[
+          Text('Your pets', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 12),
+          for (final pet in pets) ...[
+            _petListingCard(context, pet),
+            const SizedBox(height: 10),
+          ],
+          const SizedBox(height: 8),
+        ],
         Text('Reminders', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 12),
         if (pets.isEmpty)
           const Card(
+            color: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(22)),
+            ),
             child: Padding(
               padding: EdgeInsets.all(18),
               child: Text('Add a pet to see vaccination reminders here.'),
@@ -371,11 +764,16 @@ class HealthScreen extends StatelessWidget {
           )
         else if (reminders.isEmpty)
           const Card(
+            color: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(22)),
+            ),
             child: Padding(
               padding: EdgeInsets.all(18),
               child: Row(
                 children: [
-                  Icon(Icons.check_circle_rounded, color: AppTheme.success),
+                  Icon(Icons.check_circle_rounded, color: Color(0xFF2F6B5E)),
                   SizedBox(width: 12),
                   Expanded(
                     child: Text('Nothing due in the next 30 days. Nice work.'),
@@ -390,7 +788,7 @@ class HealthScreen extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: reminder.soft,
-                borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                borderRadius: BorderRadius.circular(22),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -412,7 +810,7 @@ class HealthScreen extends StatelessWidget {
                         Text(
                           reminder.subtitle,
                           style: const TextStyle(
-                            color: AppTheme.ink,
+                            color: Color(0xFF282828),
                             fontSize: 13,
                           ),
                         ),
@@ -429,6 +827,11 @@ class HealthScreen extends StatelessWidget {
         const SizedBox(height: 12),
         if (timeline.isEmpty)
           const Card(
+            color: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(22)),
+            ),
             child: Padding(
               padding: EdgeInsets.all(18),
               child: Text(
@@ -439,6 +842,11 @@ class HealthScreen extends StatelessWidget {
           )
         else
           Card(
+            color: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(22)),
+            ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
               child: Column(
@@ -448,10 +856,10 @@ class HealthScreen extends StatelessWidget {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: CircleAvatar(
-                        backgroundColor: context.accentSoft,
+                        backgroundColor: Color(0xFFDCD1ED),
                         child: Icon(
                           timeline[i].icon,
-                          color: context.accentDeep,
+                          color: Color(0xFF282828),
                           size: 20,
                         ),
                       ),

@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../services/firebase_auth_service.dart';
 import '../services/messaging_repository.dart';
-import '../theme/app_theme.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_snack.dart';
 import 'chat_detail_screen.dart';
@@ -48,7 +47,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                 'Your user ID: ${FirebaseAuthService.uid ?? '—'}',
                 style: const TextStyle(
                   fontSize: 12.5,
-                  color: AppTheme.muted,
+                  color: Color(0xFF76716C),
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -90,12 +89,17 @@ class _MessagesScreenState extends State<MessagesScreen> {
         ],
       ),
     );
+    final otherUid = uidController.text.trim();
+    final otherName = nameController.text.trim().isEmpty
+        ? 'VetAware user'
+        : nameController.text.trim();
+    // Dispose after the dialog exit animation finishes.
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      uidController.dispose();
+      nameController.dispose();
+    });
     if (confirmed != true || !mounted) return;
     try {
-      final otherUid = uidController.text.trim();
-      final otherName = nameController.text.trim().isEmpty
-          ? 'VetAware user'
-          : nameController.text.trim();
       final id = await _repository.ensureConversation(
         otherUid: otherUid,
         otherName: otherName,
@@ -120,8 +124,14 @@ class _MessagesScreenState extends State<MessagesScreen> {
   Widget build(BuildContext context) {
     if (!_repository.isSignedIn) {
       return Scaffold(
-        backgroundColor: AppTheme.background,
-        appBar: AppBar(title: const Text('Messages')),
+        backgroundColor: Color(0xFFF4F3F0),
+        appBar: AppBar(
+          backgroundColor: const Color(0xFFF4F3F0),
+          foregroundColor: const Color(0xFF282828),
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          title: const Text('Messages'),
+        ),
         body: const Center(
           child: Padding(
             padding: EdgeInsets.all(28),
@@ -135,8 +145,12 @@ class _MessagesScreenState extends State<MessagesScreen> {
     }
     final myUid = _repository.myUid;
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: Color(0xFFF4F3F0),
       appBar: AppBar(
+        backgroundColor: const Color(0xFFF4F3F0),
+        foregroundColor: const Color(0xFF282828),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         title: const Text('Messages'),
         actions: [
           const NotificationBellButton(),
@@ -164,7 +178,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                     const Icon(
                       Icons.cloud_off_rounded,
                       size: 48,
-                      color: AppTheme.muted,
+                      color: Color(0xFF76716C),
                     ),
                     const SizedBox(height: 14),
                     Text(
@@ -186,7 +200,11 @@ class _MessagesScreenState extends State<MessagesScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.forum_rounded, size: 52, color: context.accent),
+                    Icon(
+                      Icons.forum_rounded,
+                      size: 52,
+                      color: Color(0xFF171717),
+                    ),
                     const SizedBox(height: 14),
                     Text(
                       'No conversations yet',
@@ -210,7 +228,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
             );
           }
           return ListView.separated(
-            padding: const EdgeInsets.all(AppTheme.screenPadding),
+            padding: const EdgeInsets.all(20),
             itemCount: conversations.length,
             separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (context, i) {
@@ -223,13 +241,23 @@ class _MessagesScreenState extends State<MessagesScreen> {
                 index: i,
                 child: PressScale(
                   child: Card(
+                    color: Colors.white,
+                    elevation: 0,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(22)),
+                    ),
                     child: ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: context.accentSoft,
+                        backgroundColor: const [
+                          Color(0xFFDCD1ED),
+                          Color(0xFFC8DFDC),
+                          Color(0xFFF8E5A5),
+                          Color(0xFFB9C6E3),
+                        ][name.codeUnits.fold<int>(0, (a, b) => a + b) % 4],
                         child: Text(
                           name.isEmpty ? '?' : name[0].toUpperCase(),
                           style: TextStyle(
-                            color: context.accentDeep,
+                            color: Color(0xFF282828),
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -249,7 +277,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                             const Icon(
                               Icons.notifications_off_rounded,
                               size: 17,
-                              color: AppTheme.muted,
+                              color: Color(0xFF76716C),
                             ),
                         ],
                       ),
@@ -262,7 +290,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: typing ? context.accent : null,
+                          color: typing ? Color(0xFF171717) : null,
                           fontWeight: unread > 0
                               ? FontWeight.w800
                               : FontWeight.w500,
@@ -270,7 +298,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                       ),
                       trailing: AnimatedBadge(
                         count: unread,
-                        backgroundColor: context.accent,
+                        backgroundColor: Color(0xFF171717),
                       ),
                       onTap: () => Navigator.of(context).push(
                         VetPageRoute<void>(
@@ -292,7 +320,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
       ),
       floatingActionButton: PressScale(
         child: FloatingActionButton.extended(
-          backgroundColor: context.accent,
+          backgroundColor: Color(0xFF171717),
           foregroundColor: Colors.white,
           icon: const Icon(Icons.edit_square),
           label: const Text('New'),

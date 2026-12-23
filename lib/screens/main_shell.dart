@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../design_system/tokens.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/messaging_repository.dart';
 import '../widgets/bottom_nav_bar.dart';
@@ -80,6 +81,7 @@ class _MainShellState extends State<MainShell> {
       builder: (context, index, _) {
         final current = index.clamp(0, 4);
         return Scaffold(
+          backgroundColor: context.palette.pastelBackground,
           extendBody: true,
           body: IndexedStack(
             index: current,
@@ -115,7 +117,7 @@ class _OwnerNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final uid = FirebaseAuthService.uid;
     if (uid == null) {
-      return BottomNavBar(
+      return FloatingBottomNavigation(
         currentIndex: currentIndex,
         onTabSelected: onTabSelected,
       );
@@ -127,7 +129,7 @@ class _OwnerNavBar extends StatelessWidget {
           0,
           (sum, c) => sum + c.unreadFor(uid),
         );
-        return BottomNavBar(
+        return FloatingBottomNavigation(
           currentIndex: currentIndex,
           onTabSelected: onTabSelected,
           items: [

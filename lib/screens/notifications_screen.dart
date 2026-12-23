@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/notification_service.dart';
-import '../theme/app_theme.dart';
 import '../widgets/app_snack.dart';
 
 /// Bell with unread badge, for app bars.
@@ -21,7 +20,7 @@ class NotificationBellButton extends StatelessWidget {
           icon: Badge(
             isLabelVisible: unread > 0,
             label: Text('$unread'),
-            backgroundColor: context.accent,
+            backgroundColor: Color(0xFF171717),
             child: const Icon(Icons.notifications_rounded),
           ),
           onPressed: () => Navigator.of(context).push(
@@ -88,18 +87,24 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.background,
-      appBar: AppBar(title: const Text('Notifications')),
+      backgroundColor: Color(0xFFF4F3F0),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFF4F3F0),
+        foregroundColor: const Color(0xFF282828),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: const Text('Notifications'),
+      ),
       body: SafeArea(
         child: Column(
           children: [
             Card(
-              margin: const EdgeInsets.fromLTRB(
-                AppTheme.screenPadding,
-                12,
-                AppTheme.screenPadding,
-                4,
+              color: Colors.white,
+              elevation: 0,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(22)),
               ),
+              margin: const EdgeInsets.fromLTRB(20, 12, 20, 4),
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: ValueListenableBuilder<QuietHours>(
@@ -109,10 +114,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     children: [
                       Row(
                         children: [
-                          Icon(
-                            Icons.bedtime_rounded,
-                            color: context.accentDeep,
-                          ),
+                          Icon(Icons.bedtime_rounded, color: Color(0xFF282828)),
                           const SizedBox(width: 10),
                           const Expanded(
                             child: Text(
@@ -200,12 +202,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   return Column(
                     children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppTheme.screenPadding,
-                          8,
-                          AppTheme.screenPadding,
-                          0,
-                        ),
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                         child: Row(
                           children: [
                             Text(
@@ -232,13 +229,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       ),
                       Expanded(
                         child: ListView.separated(
-                          padding: const EdgeInsets.all(AppTheme.screenPadding),
+                          padding: const EdgeInsets.all(20),
                           itemCount: notifications.length,
                           separatorBuilder: (_, _) =>
                               const SizedBox(height: 10),
                           itemBuilder: (context, i) {
                             final notification = notifications[i];
                             return Card(
+                              color: Colors.white,
+                              elevation: 0,
+                              shape: const RoundedRectangleBorder(
+                                borderRadius: BorderRadius.all(
+                                  Radius.circular(22),
+                                ),
+                              ),
                               child: ListTile(
                                 // Tap marks this one read and opens the
                                 // relevant section (notifications carry
@@ -266,13 +270,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 },
                                 leading: CircleAvatar(
                                   backgroundColor: notification.read
-                                      ? AppTheme.chipFill
-                                      : context.accentSoft,
+                                      ? const Color(0xFFEDE9E3)
+                                      : const [
+                                          Color(0xFFDCD1ED),
+                                          Color(0xFFC8DFDC),
+                                          Color(0xFFF8E5A5),
+                                          Color(0xFFB9C6E3),
+                                        ][notification.kind.index % 4],
                                   child: Icon(
                                     _icon(notification.kind),
                                     color: notification.read
-                                        ? AppTheme.muted
-                                        : context.accentDeep,
+                                        ? Color(0xFF76716C)
+                                        : Color(0xFF282828),
                                     size: 20,
                                   ),
                                 ),
@@ -296,7 +305,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                         width: 10,
                                         height: 10,
                                         decoration: BoxDecoration(
-                                          color: context.accent,
+                                          color: Color(0xFF171717),
                                           shape: BoxShape.circle,
                                         ),
                                       ),

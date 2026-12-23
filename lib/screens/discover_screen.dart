@@ -122,9 +122,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: BColors.background,
+      backgroundColor: Color(0xFFF4F3F0),
       appBar: AppBar(
-        backgroundColor: BColors.background,
+        backgroundColor: Color(0xFFF4F3F0),
         title: const Text('Discover'),
         leading: IconButton(
           tooltip: 'Back',
@@ -143,7 +143,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               _favouritesOnly
                   ? Icons.favorite_rounded
                   : Icons.favorite_border_rounded,
-              color: BColors.burgundy,
+              color: Color(0xFF171717),
             ),
             onPressed: () => setState(() {
               _favouritesOnly = !_favouritesOnly;
@@ -159,7 +159,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             final all = _filtered;
             final shown = all.take(_visible).toList();
             return RefreshIndicator(
-              color: BColors.burgundy,
+              color: Color(0xFF171717),
               onRefresh: _refresh,
               child: CustomScrollView(
                 controller: _scroll,
@@ -174,7 +174,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           style: TextStyle(
                             fontSize: 26,
                             fontWeight: FontWeight.w800,
-                            color: BColors.ink,
+                            color: Color(0xFF282828),
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -182,7 +182,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           _preferredSpecies.isEmpty
                               ? 'Adoption listings ranked for you. Pull to refresh for a new mix.'
                               : 'Ranked for you — ${[..._preferredSpecies].join(' & ')} pets and your favourites come first.',
-                          style: const TextStyle(color: BColors.muted),
+                          style: const TextStyle(color: Color(0xFF76716C)),
                         ),
                         const SizedBox(height: 14),
                         // Explore entry points: Store / Doctors / Cart.
@@ -250,17 +250,17 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                                     }),
                                   ),
                             filled: true,
-                            fillColor: BColors.surface,
+                            fillColor: Colors.white,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(999),
                               borderSide: const BorderSide(
-                                color: BColors.border,
+                                color: Color(0xFFE2DED8),
                               ),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(999),
                               borderSide: const BorderSide(
-                                color: BColors.border,
+                                color: Color(0xFFE2DED8),
                               ),
                             ),
                           ),
@@ -288,7 +288,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                             AnimatedCounter(
                               value: all.length,
                               style: const TextStyle(
-                                color: BColors.muted,
+                                color: Color(0xFF76716C),
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -296,7 +296,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                               ' listings'
                               '${_loadingPrefs ? ' · personalising…' : ''}',
                               style: const TextStyle(
-                                color: BColors.muted,
+                                color: Color(0xFF76716C),
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -375,7 +375,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           : const Text(
                               'You have seen all matching listings.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: BColors.muted),
+                              style: TextStyle(color: Color(0xFF76716C)),
                             ),
                     ),
                   ),
@@ -399,11 +399,11 @@ class _PetCard extends StatelessWidget {
     return PressScale(
       child: Card(
         margin: EdgeInsets.zero,
-        color: BColors.surface,
+        color: Colors.white,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: BColors.border),
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: Color(0xFFE2DED8)),
         ),
         child: InkWell(
           onTap: () => Navigator.of(context).push(
@@ -419,7 +419,7 @@ class _PetCard extends StatelessWidget {
                     VetHero(
                       tag: VetHero.petTag('listing-${pet.id}'),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(22),
                         child: Image.asset(
                           pet.imagePath,
                           width: double.infinity,
@@ -427,11 +427,11 @@ class _PetCard extends StatelessWidget {
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => Container(
                             height: 132,
-                            color: BColors.softAccent,
+                            color: Color(0xFFDCD1ED),
                             child: const Icon(
                               Icons.pets_rounded,
                               size: 44,
-                              color: BColors.burgundy,
+                              color: Color(0xFF171717),
                             ),
                           ),
                         ),
@@ -451,7 +451,7 @@ class _PetCard extends StatelessWidget {
                             fav
                                 ? Icons.favorite_rounded
                                 : Icons.favorite_border_rounded,
-                            color: BColors.burgundy,
+                            color: Color(0xFF171717),
                             size: 20,
                           ),
                           onPressed: () =>
@@ -469,14 +469,17 @@ class _PetCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: BColors.ink,
+                    color: Color(0xFF282828),
                   ),
                 ),
                 Text(
                   '${pet.breed} · ${pet.ageLabel} · ${pet.gender}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: BColors.muted, fontSize: 12.5),
+                  style: const TextStyle(
+                    color: Color(0xFF76716C),
+                    fontSize: 12.5,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Row(
@@ -484,7 +487,7 @@ class _PetCard extends StatelessWidget {
                     const Icon(
                       Icons.location_on_rounded,
                       size: 14,
-                      color: BColors.muted,
+                      color: Color(0xFF76716C),
                     ),
                     const SizedBox(width: 3),
                     Expanded(
@@ -493,7 +496,7 @@ class _PetCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: BColors.muted,
+                          color: Color(0xFF76716C),
                           fontSize: 12.5,
                         ),
                       ),
@@ -508,7 +511,7 @@ class _PetCard extends StatelessWidget {
                         formatPkr(pet.adoptionFeePkr),
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
-                          color: BColors.burgundyDark,
+                          color: Color(0xFF282828),
                         ),
                       ),
                     ),
@@ -516,7 +519,7 @@ class _PetCard extends StatelessWidget {
                       const Icon(
                         Icons.verified_rounded,
                         size: 17,
-                        color: BColors.success,
+                        color: Color(0xFF2F6B5E),
                       ),
                   ],
                 ),
@@ -598,9 +601,9 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: BColors.background,
+      backgroundColor: Color(0xFFF4F3F0),
       appBar: AppBar(
-        backgroundColor: BColors.background,
+        backgroundColor: Color(0xFFF4F3F0),
         title: Text(pet.name),
         leading: IconButton(
           tooltip: 'Back',
@@ -616,7 +619,7 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
                 tooltip: fav ? 'Remove favourite' : 'Save favourite',
                 icon: Icon(
                   fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                  color: BColors.burgundy,
+                  color: Color(0xFF171717),
                 ),
                 onPressed: () => LocalStore.toggleDiscoverFavourite(pet.id),
               );
@@ -647,11 +650,11 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
                             fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => Container(
                               height: 320,
-                              color: BColors.softAccent,
+                              color: Color(0xFFDCD1ED),
                               child: const Icon(
                                 Icons.pets_rounded,
                                 size: 72,
-                                color: BColors.burgundy,
+                                color: Color(0xFF171717),
                               ),
                             ),
                           ),
@@ -665,14 +668,14 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
                     style: const TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w800,
-                      color: BColors.ink,
+                      color: Color(0xFF282828),
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     '${pet.species} · ${pet.ageLabel} · ${pet.gender} · '
                     '${pet.city}',
-                    style: const TextStyle(color: BColors.muted),
+                    style: const TextStyle(color: Color(0xFF76716C)),
                   ),
                   const SizedBox(height: 14),
                   Wrap(
@@ -687,8 +690,8 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
                               : Icons.help_outline_rounded,
                           size: 16,
                           color: pet.vaccinated
-                              ? BColors.success
-                              : BColors.warning,
+                              ? Color(0xFF2F6B5E)
+                              : Color(0xFF8A6D1F),
                         ),
                         label: Text(
                           pet.vaccinated ? 'Vaccinated' : 'Vaccination unknown',
@@ -707,7 +710,7 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: BColors.ink,
+                      color: Color(0xFF282828),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -718,9 +721,9 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: BColors.surface,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: BColors.border),
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: Color(0xFFE2DED8)),
                       ),
                       child: Column(
                         children: [
@@ -749,8 +752,8 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(
                         backgroundColor: inquired
-                            ? BColors.success
-                            : BColors.burgundy,
+                            ? Color(0xFF2F6B5E)
+                            : Color(0xFF171717),
                         padding: const EdgeInsets.symmetric(vertical: 16),
                       ),
                       onPressed: _busy || inquired ? null : _sendInquiry,
@@ -778,7 +781,7 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
                                 'Sign in and send it again so it reaches '
                                 'the shelter.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: BColors.muted),
+                      style: TextStyle(color: Color(0xFF76716C)),
                     ),
                   ],
                 ],
@@ -795,7 +798,7 @@ class _AdoptionDetailScreenState extends State<AdoptionDetailScreen> {
     child: Row(
       children: [
         Expanded(
-          child: Text(k, style: const TextStyle(color: BColors.muted)),
+          child: Text(k, style: const TextStyle(color: Color(0xFF76716C))),
         ),
         Text(v, style: const TextStyle(fontWeight: FontWeight.w700)),
       ],

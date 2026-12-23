@@ -2,7 +2,6 @@ import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_theme.dart';
 import '../widgets/app_button.dart';
 import '../widgets/role_guard.dart';
 import '../widgets/vetaware_brand_mark.dart';
@@ -27,6 +26,7 @@ class WelcomeScreen extends StatelessWidget {
     final photoHeight = (size.height * 0.55).clamp(340.0, 520.0);
     const overlap = 36.0;
     return Scaffold(
+      backgroundColor: const Color(0xFFF4F3F0),
       body: SingleChildScrollView(
         child: Stack(
           children: [
@@ -43,11 +43,11 @@ class WelcomeScreen extends StatelessWidget {
                     'assets/images/tip_exercise.jpg',
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => Container(
-                      color: context.accentSoft,
+                      color: Color(0xFFDCD1ED),
                       child: Icon(
                         Icons.pets_rounded,
                         size: 72,
-                        color: context.accentDeep,
+                        color: Color(0xFF282828),
                       ),
                     ),
                   ),
@@ -62,7 +62,7 @@ class WelcomeScreen extends StatelessWidget {
                           Colors.black.withValues(alpha: 0.28),
                           Colors.transparent,
                           Colors.transparent,
-                          context.palette.background.withValues(alpha: 0.55),
+                          Color(0xFFF4F3F0).withValues(alpha: 0.55),
                         ],
                         stops: const [0, 0.32, 0.72, 1],
                       ),
@@ -70,11 +70,11 @@ class WelcomeScreen extends StatelessWidget {
                   ),
                   Positioned(
                     top: MediaQuery.viewPaddingOf(context).top + 16,
-                    left: AppTheme.screenPadding,
+                    left: 20,
                     child: _BrandPill(),
                   ),
                   Positioned(
-                    left: AppTheme.screenPadding,
+                    left: 20,
                     bottom: overlap + 18,
                     child: _PhotoChip(
                       icon: Icons.favorite_rounded,
@@ -90,22 +90,17 @@ class WelcomeScreen extends StatelessWidget {
               child: Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: context.palette.background,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+                  color: Color(0xFFF4F3F0),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                 ),
-                padding: const EdgeInsets.fromLTRB(
-                  AppTheme.screenPadding,
-                  26,
-                  AppTheme.screenPadding,
-                  20,
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 26, 20, 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
                       'PET CARE, SIMPLIFIED',
                       style: TextStyle(
-                        color: context.accent,
+                        color: Color(0xFF171717),
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.6,
@@ -115,7 +110,7 @@ class WelcomeScreen extends StatelessWidget {
                     Text(
                       'Care for your pet,\nwith confidence.',
                       style: TextStyle(
-                        color: context.palette.ink,
+                        color: Color(0xFF282828),
                         fontSize: 38,
                         fontWeight: FontWeight.w800,
                         height: 1.08,
@@ -127,7 +122,7 @@ class WelcomeScreen extends StatelessWidget {
                       'Keep pet profiles, vaccination records and everyday '
                       'care guidance in one calm place.',
                       style: TextStyle(
-                        color: context.palette.muted,
+                        color: Color(0xFF76716C),
                         fontSize: 15,
                         height: 1.45,
                       ),
@@ -151,7 +146,7 @@ class WelcomeScreen extends StatelessWidget {
                     Text(
                       'I AM JOINING AS',
                       style: TextStyle(
-                        color: context.palette.muted,
+                        color: Color(0xFF76716C),
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.4,
@@ -223,14 +218,14 @@ class _BrandPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+      borderRadius: BorderRadius.circular(999),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
         child: Container(
           padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.82),
-            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+            borderRadius: BorderRadius.circular(999),
             border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
           ),
           child: Row(
@@ -241,7 +236,7 @@ class _BrandPill extends StatelessWidget {
               Text(
                 'VetAware AI',
                 style: TextStyle(
-                  color: context.palette.ink,
+                  color: Color(0xFF282828),
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.2,
@@ -264,14 +259,14 @@ class _PhotoChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+      borderRadius: BorderRadius.circular(999),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
             color: Colors.black.withValues(alpha: 0.32),
-            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+            borderRadius: BorderRadius.circular(999),
             border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
           ),
           child: Row(
@@ -327,15 +322,14 @@ class _ContinueChoice extends StatelessWidget {
       _ => 'Pet owner',
     };
     final label = session.label?.trim() ?? '';
-    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.only(bottom: 22),
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: p.primarySoft,
+          color: Color(0xFFDCD1ED),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: p.primary.withValues(alpha: 0.35)),
+          border: Border.all(color: Color(0xFF171717).withValues(alpha: 0.35)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -343,7 +337,7 @@ class _ContinueChoice extends StatelessWidget {
             Text(
               label.isEmpty ? 'Welcome back' : 'Welcome back, $label',
               style: TextStyle(
-                color: p.ink,
+                color: Color(0xFF282828),
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
               ),
@@ -353,7 +347,11 @@ class _ContinueChoice extends StatelessWidget {
               'You are signed in as $roleLabel. Continue to your '
               'dashboard, or sign in / register below to use a '
               'different account.',
-              style: TextStyle(color: p.muted, fontSize: 13.5, height: 1.4),
+              style: TextStyle(
+                color: Color(0xFF76716C),
+                fontSize: 13.5,
+                height: 1.4,
+              ),
             ),
             const SizedBox(height: 14),
             AppButton(
@@ -386,32 +384,31 @@ class _JoinChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return Semantics(
       button: true,
       label: semanticsLabel,
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 96),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(
-            color: p.fieldFill,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: p.border, width: 1.2),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Color(0xFFE2DED8), width: 1.2),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: p.primary, size: 26),
+              Icon(icon, color: Color(0xFF171717), size: 26),
               const SizedBox(height: 8),
               Text(
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: p.ink,
+                  color: Color(0xFF282828),
                   fontWeight: FontWeight.w800,
                   fontSize: 14.5,
                 ),
@@ -420,7 +417,7 @@ class _JoinChoice extends StatelessWidget {
                 subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: p.muted, fontSize: 11.5),
+                style: TextStyle(color: Color(0xFF76716C), fontSize: 11.5),
               ),
             ],
           ),
@@ -447,7 +444,7 @@ class _FeatureRow extends StatelessWidget {
       decoration: BoxDecoration(
         border: last
             ? null
-            : Border(bottom: BorderSide(color: context.palette.border)),
+            : Border(bottom: BorderSide(color: Color(0xFFE2DED8))),
       ),
       child: Row(
         children: [
@@ -455,17 +452,17 @@ class _FeatureRow extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: context.accentSoft,
+              color: Color(0xFFDCD1ED),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 18, color: context.accentDeep),
+            child: Icon(icon, size: 18, color: Color(0xFF282828)),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               text,
               style: TextStyle(
-                color: context.palette.ink,
+                color: Color(0xFF282828),
                 fontSize: 14.5,
                 fontWeight: FontWeight.w600,
                 height: 1.3,

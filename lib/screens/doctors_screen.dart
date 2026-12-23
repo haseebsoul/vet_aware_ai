@@ -6,7 +6,6 @@ import '../design_system/motion.dart';
 import '../services/doctor_repository.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/local_store.dart';
-import '../theme/app_theme.dart';
 import '../widgets/doctor_avatar.dart';
 import '../widgets/doctor_photo_editor.dart';
 import 'booking_screen.dart';
@@ -50,7 +49,6 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final directory = doctorDirectory
         .where(
           (d) => _matches(
@@ -60,7 +58,12 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
         )
         .toList();
     return Scaffold(
+      backgroundColor: const Color(0xFFF4F3F0),
       appBar: AppBar(
+        backgroundColor: const Color(0xFFF4F3F0),
+        foregroundColor: const Color(0xFF282828),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         title: const Text('Doctors & Vets'),
         leading: IconButton(
           tooltip: 'Back',
@@ -114,14 +117,14 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
                               }),
                             ),
                       filled: true,
-                      fillColor: p.surface,
+                      fillColor: Colors.white,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(999),
-                        borderSide: BorderSide(color: p.border),
+                        borderSide: BorderSide(color: Color(0xFFE2DED8)),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(999),
-                        borderSide: BorderSide(color: p.border),
+                        borderSide: BorderSide(color: Color(0xFFE2DED8)),
                       ),
                     ),
                   ),
@@ -135,7 +138,7 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
                     'Verified doctors with a VetAware account. Booking '
                     'requests go straight to them; doctors still pending '
                     'verification cannot be booked.',
-                    style: TextStyle(color: p.muted),
+                    style: TextStyle(color: Color(0xFF76716C)),
                   ),
                   const SizedBox(height: 12),
                   StreamBuilder<List<RegisteredDoctor>>(
@@ -211,7 +214,7 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
                     'VetAware, so booking and chat open once they join and '
                     'verify. Contact the clinic directly meanwhile. '
                     'Avatars are illustrative artwork, not photos.',
-                    style: TextStyle(color: p.muted),
+                    style: TextStyle(color: Color(0xFF76716C)),
                   ),
                   const SizedBox(height: 12),
                   if (directory.isEmpty)
@@ -280,9 +283,13 @@ class DoctorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return PressScale(
       child: Card(
+        color: Colors.white,
+        elevation: 0,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(22)),
+        ),
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -301,7 +308,7 @@ class DoctorCard extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [p.primarySoft, p.chipFill],
+                    colors: [Color(0xFFDCD1ED), Color(0xFFEDE9E3)],
                   ),
                 ),
                 child: Stack(
@@ -312,7 +319,7 @@ class DoctorCard extends StatelessWidget {
                       child: Icon(
                         Icons.pets_rounded,
                         size: 96,
-                        color: p.primary.withValues(alpha: 0.10),
+                        color: Color(0xFF171717).withValues(alpha: 0.10),
                       ),
                     ),
                     Positioned(
@@ -363,7 +370,7 @@ class DoctorCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: p.ink,
+                          color: Color(0xFF282828),
                         ),
                       ),
                       if (doctor.specialization.isNotEmpty)
@@ -380,7 +387,7 @@ class DoctorCard extends StatelessWidget {
                             Icon(
                               Icons.local_hospital_rounded,
                               size: 14,
-                              color: p.muted,
+                              color: Color(0xFF76716C),
                             ),
                             const SizedBox(width: 4),
                             Expanded(
@@ -407,7 +414,7 @@ class DoctorCard extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
-                                  color: p.primaryDeep,
+                                  color: Color(0xFF282828),
                                 ),
                               ),
                             )
@@ -418,13 +425,13 @@ class DoctorCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
-                              color: p.primaryDeep,
+                              color: Color(0xFF282828),
                             ),
                           ),
                           Icon(
                             Icons.chevron_right_rounded,
                             size: 18,
-                            color: p.primaryDeep,
+                            color: Color(0xFF282828),
                           ),
                         ],
                       ),
@@ -456,7 +463,6 @@ class _DoctorDetailScreenState extends State<DoctorDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final doctor = _doctor;
-    final p = context.palette;
     final isOwn = doctor.id == FirebaseAuthService.uid;
     final lines = <(IconData, String, String)>[
       if (doctor.qualification.isNotEmpty)
@@ -481,7 +487,12 @@ class _DoctorDetailScreenState extends State<DoctorDetailScreen> {
         (Icons.payments_rounded, 'Consultation fee', doctor.fee),
     ];
     return Scaffold(
+      backgroundColor: const Color(0xFFF4F3F0),
       appBar: AppBar(
+        backgroundColor: const Color(0xFFF4F3F0),
+        foregroundColor: const Color(0xFF282828),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         title: const Text('Doctor Profile'),
         leading: IconButton(
           tooltip: 'Back',
@@ -585,7 +596,10 @@ class _DoctorDetailScreenState extends State<DoctorDetailScreen> {
                     Text(
                       'The avatar above is illustrative artwork, not a '
                       'photo of ${doctor.name}.',
-                      style: TextStyle(color: p.muted, fontSize: 12.5),
+                      style: TextStyle(
+                        color: Color(0xFF76716C),
+                        fontSize: 12.5,
+                      ),
                     ),
                   ],
                 ],
@@ -608,9 +622,13 @@ class DirectoryDoctorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = doctor;
-    final p = context.palette;
     return PressScale(
       child: Card(
+        color: Colors.white,
+        elevation: 0,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(22)),
+        ),
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -644,7 +662,7 @@ class DirectoryDoctorCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: p.ink,
+                          color: Color(0xFF282828),
                         ),
                       ),
                       if (d.specialization != null)
@@ -660,7 +678,7 @@ class DirectoryDoctorCard extends StatelessWidget {
                           Icon(
                             Icons.local_hospital_rounded,
                             size: 14,
-                            color: p.muted,
+                            color: Color(0xFF76716C),
                           ),
                           const SizedBox(width: 4),
                           Expanded(
@@ -691,7 +709,7 @@ class DirectoryDoctorCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, color: p.muted),
+                Icon(Icons.chevron_right_rounded, color: Color(0xFF76716C)),
               ],
             ),
           ),
@@ -708,7 +726,6 @@ class DirectoryDoctorDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = doctor;
-    final p = context.palette;
     final lines = <(IconData, String, String)>[
       if (d.qualification != null)
         (Icons.school_rounded, 'Qualification', d.qualification!),
@@ -717,7 +734,12 @@ class DirectoryDoctorDetailScreen extends StatelessWidget {
       (Icons.local_hospital_rounded, 'Clinic', '${d.clinic} · ${d.city}'),
     ];
     return Scaffold(
+      backgroundColor: const Color(0xFFF4F3F0),
       appBar: AppBar(
+        backgroundColor: const Color(0xFFF4F3F0),
+        foregroundColor: const Color(0xFF282828),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         title: const Text('Directory Profile'),
         leading: IconButton(
           tooltip: 'Back',
@@ -770,6 +792,11 @@ class DirectoryDoctorDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Card(
+                    color: Colors.white,
+                    elevation: 0,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(22)),
+                    ),
                     margin: EdgeInsets.zero,
                     child: Padding(
                       padding: const EdgeInsets.all(16),
@@ -781,14 +808,14 @@ class DirectoryDoctorDetailScreen extends StatelessWidget {
                               Icon(
                                 Icons.link_rounded,
                                 size: 18,
-                                color: p.primaryDeep,
+                                color: Color(0xFF282828),
                               ),
                               const SizedBox(width: 8),
                               Text(
                                 'Source',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
-                                  color: p.ink,
+                                  color: Color(0xFF282828),
                                 ),
                               ),
                             ],
@@ -796,7 +823,10 @@ class DirectoryDoctorDetailScreen extends StatelessWidget {
                           const SizedBox(height: 8),
                           SelectableText(
                             'Source (checked ${d.dateChecked}): ${d.sourceUrl}',
-                            style: TextStyle(color: p.muted, fontSize: 12.5),
+                            style: TextStyle(
+                              color: Color(0xFF76716C),
+                              fontSize: 12.5,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -804,7 +834,10 @@ class DirectoryDoctorDetailScreen extends StatelessWidget {
                             'generated for this listing — it is not a '
                             'photo of ${d.name}, and no photo from the '
                             'source page is used.',
-                            style: TextStyle(color: p.muted, fontSize: 12.5),
+                            style: TextStyle(
+                              color: Color(0xFF76716C),
+                              fontSize: 12.5,
+                            ),
                           ),
                         ],
                       ),
@@ -847,17 +880,16 @@ class _ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(24),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [p.primarySoft, p.chipFill],
+          colors: [Color(0xFFDCD1ED), Color(0xFFEDE9E3)],
         ),
-        border: Border.all(color: p.border),
+        border: Border.all(color: Color(0xFFE2DED8)),
       ),
       child: Stack(
         children: [
@@ -867,7 +899,7 @@ class _ProfileHeader extends StatelessWidget {
             child: Icon(
               Icons.pets_rounded,
               size: 140,
-              color: p.primary.withValues(alpha: 0.08),
+              color: Color(0xFF171717).withValues(alpha: 0.08),
             ),
           ),
           LayoutBuilder(
@@ -947,8 +979,12 @@ class _InfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return Card(
+      color: Colors.white,
+      elevation: 0,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(22)),
+      ),
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -963,10 +999,14 @@ class _InfoCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(9),
                       decoration: BoxDecoration(
-                        color: p.primarySoft,
-                        borderRadius: BorderRadius.circular(12),
+                        color: Color(0xFFDCD1ED),
+                        borderRadius: BorderRadius.circular(20),
                       ),
-                      child: Icon(lines[i].$1, size: 18, color: p.primaryDeep),
+                      child: Icon(
+                        lines[i].$1,
+                        size: 18,
+                        color: Color(0xFF282828),
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -979,7 +1019,7 @@ class _InfoCard extends StatelessWidget {
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.4,
-                              color: p.muted,
+                              color: Color(0xFF76716C),
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -988,7 +1028,7 @@ class _InfoCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
-                              color: p.ink,
+                              color: Color(0xFF282828),
                             ),
                           ),
                         ],
@@ -997,7 +1037,8 @@ class _InfoCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (i != lines.length - 1) Divider(height: 1, color: p.border),
+              if (i != lines.length - 1)
+                Divider(height: 1, color: Color(0xFFE2DED8)),
             ],
           ],
         ),

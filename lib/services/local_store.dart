@@ -6,24 +6,33 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/demo_catalog.dart';
 import 'firebase_auth_service.dart';
 
-/// Hardcoded ivory/burgundy tokens matching the design system
-/// (#F8F5F0 background / #781F2A burgundy) so Slice B screens stay on-brand
-/// even while the theme slice evolves in parallel.
+/// Pastel reference tokens matching the design system (pastel family in
+/// `VetPalette`: #F4F3F0 ground, lavender/mint/yellow/blue cards,
+/// charcoal pill actions) so Slice B screens stay on-brand even while
+/// the theme slice evolves in parallel. Legacy names are kept:
+/// [burgundy] is now the charcoal primary-action colour and
+/// [burgundyDark] its pressed/darker variant.
 abstract final class BColors {
-  static const background = Color(0xFFF8F5F0);
-  static const surface = Color(0xFFFFFEFC);
-  static const burgundy = Color(0xFF781F2A);
-  static const burgundyDark = Color(0xFF57151D);
-  static const softAccent = Color(0xFFF0E5E2);
-  static const chipFill = Color(0xFFF1EAE3);
-  static const ink = Color(0xFF211D1B);
-  static const muted = Color(0xFF817873);
-  static const border = Color(0xFFE9E1D9);
-  static const warning = Color(0xFF9A6206);
-  static const warningSoft = Color(0xFFFFF3D6);
+  static const background = Color(0xFFF4F3F0);
+  static const surface = Color(0xFFFFFFFF);
+  static const burgundy = Color(0xFF202124); // charcoal primary action
+  static const burgundyDark = Color(0xFF17181A);
+  static const softAccent = Color(0xFFDCD1ED); // pastel lavender
+  static const chipFill = Color(0xFFECE9E4);
+  static const ink = Color(0xFF202124);
+  static const muted = Color(0xFF76716C);
+  static const border = Color(0xFFE3E0DB);
+  static const warning = Color(0xFF8A6100);
+  static const warningSoft = Color(0xFFFDF3D0); // pastel yellow tint
   static const success = Color(0xFF1E7A5A);
-  static const successSoft = Color(0xFFE6F2EC);
+  static const successSoft = Color(0xFFC8DFDC); // pastel mint
   static const star = Color(0xFFF2A93B);
+  // Pastel family, for badges/cards that want the raw reference hues.
+  static const pastelLavender = Color(0xFFDCD1ED);
+  static const pastelMint = Color(0xFFC8DFDC);
+  static const pastelYellow = Color(0xFFF8E5A5);
+  static const pastelBlue = Color(0xFFB9C6E3);
+  static const charcoal = Color(0xFF202124);
 }
 
 String formatPkr(num amount) {
@@ -44,13 +53,13 @@ class StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     decoration: BoxDecoration(
-      color: BColors.burgundy,
+      color: BColors.pastelLavender,
       borderRadius: BorderRadius.circular(999),
     ),
     child: Text(
       label,
       style: const TextStyle(
-        color: Colors.white,
+        color: BColors.charcoal,
         fontSize: 9.5,
         fontWeight: FontWeight.w800,
         letterSpacing: 0.7,

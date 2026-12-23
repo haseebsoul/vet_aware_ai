@@ -8,7 +8,6 @@ import '../services/firebase_auth_service.dart';
 import '../services/entry_session.dart';
 import '../services/local_store.dart';
 import '../services/role_routing.dart';
-import '../theme/app_theme.dart';
 import '../utils/validators.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_text_field.dart';
@@ -111,6 +110,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     const photoHeight = 272.0;
     const overlap = 34.0;
     return Scaffold(
+      backgroundColor: const Color(0xFFF4F3F0),
       body: SingleChildScrollView(
         child: Stack(
           children: [
@@ -126,11 +126,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     'assets/images/pet_signup.jpg',
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => Container(
-                      color: context.accentSoft,
+                      color: Color(0xFFDCD1ED),
                       child: Icon(
                         Icons.pets_rounded,
                         size: 56,
-                        color: context.accentDeep,
+                        color: Color(0xFF282828),
                       ),
                     ),
                   ),
@@ -142,7 +142,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         colors: [
                           Colors.black.withValues(alpha: 0.30),
                           Colors.transparent,
-                          context.accentDeep.withValues(alpha: 0.72),
+                          Color(0xFF282828).withValues(alpha: 0.72),
                         ],
                         stops: const [0, 0.38, 1],
                       ),
@@ -150,8 +150,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                   Positioned(
                     top: MediaQuery.viewPaddingOf(context).top + 14,
-                    left: AppTheme.screenPadding,
-                    right: AppTheme.screenPadding,
+                    left: 20,
+                    right: 20,
                     child: Row(
                       children: [
                         _FrostedIconButton(
@@ -165,8 +165,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     ),
                   ),
                   Positioned(
-                    left: AppTheme.screenPadding,
-                    right: AppTheme.screenPadding,
+                    left: 20,
+                    right: 20,
                     bottom: overlap + 20,
                     child: const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,15 +207,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       (photoHeight - overlap),
                 ),
                 decoration: BoxDecoration(
-                  color: context.palette.background,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+                  color: Color(0xFFF4F3F0),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                 ),
-                padding: const EdgeInsets.fromLTRB(
-                  AppTheme.screenPadding,
-                  22,
-                  AppTheme.screenPadding,
-                  28,
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
                 child: Form(
                   key: _formKey,
                   child: Column(
@@ -297,7 +292,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       Text(
                         'I AM JOINING AS',
                         style: TextStyle(
-                          color: context.palette.muted,
+                          color: Color(0xFF76716C),
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1.4,
@@ -334,7 +329,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           Icon(
                             Icons.lock_outline_rounded,
                             size: 15,
-                            color: context.palette.muted,
+                            color: Color(0xFF76716C),
                           ),
                           SizedBox(width: 6),
                           Flexible(
@@ -342,7 +337,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                               'Only you can see your pets and records.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: context.palette.muted,
+                                color: Color(0xFF76716C),
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -381,8 +376,8 @@ class _AuthToggle extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: context.palette.chipFill,
-        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+        color: Color(0xFFEDE9E3),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         children: [
@@ -415,7 +410,7 @@ class _AuthToggle extends StatelessWidget {
         selected: selected,
         label: label,
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+          borderRadius: BorderRadius.circular(999),
           onTap: onTap,
           child: AnimatedContainer(
             duration: VetMotion.duration(context, VetMotion.fast),
@@ -423,15 +418,15 @@ class _AuthToggle extends StatelessWidget {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
             decoration: BoxDecoration(
-              color: selected ? context.accent : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+              color: selected ? Color(0xFF171717) : Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: selected ? Colors.white : context.palette.muted,
+                color: selected ? Colors.white : Color(0xFF76716C),
                 fontSize: 14.5,
                 fontWeight: FontWeight.w800,
               ),
@@ -456,7 +451,7 @@ class _FrostedIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+      borderRadius: BorderRadius.circular(999),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
         child: Container(
@@ -468,7 +463,7 @@ class _FrostedIconButton extends StatelessWidget {
           child: IconButton(
             tooltip: tooltip,
             icon: Icon(icon),
-            color: context.palette.ink,
+            color: Color(0xFF282828),
             onPressed: onPressed,
           ),
         ),
@@ -486,26 +481,20 @@ class _ErrorBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: context.palette.dangerSoft,
-        borderRadius: BorderRadius.circular(AppTheme.radiusPhoto),
-        border: Border.all(
-          color: context.palette.danger.withValues(alpha: 0.35),
-        ),
+        color: Color(0xFFFBEAEA),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Color(0xFFB3261E).withValues(alpha: 0.35)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.error_outline_rounded,
-            size: 19,
-            color: context.palette.danger,
-          ),
+          Icon(Icons.error_outline_rounded, size: 19, color: Color(0xFFB3261E)),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               message,
               style: TextStyle(
-                color: context.palette.danger,
+                color: Color(0xFFB3261E),
                 fontWeight: FontWeight.w600,
                 height: 1.4,
               ),
@@ -533,22 +522,21 @@ class _RoleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return Semantics(
       button: true,
       selected: selected,
       label: 'Join as ${role.label}',
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         onTap: enabled ? onTap : null,
         child: AnimatedContainer(
           duration: VetMotion.duration(context, VetMotion.fast),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(
-            color: selected ? p.primarySoft : p.fieldFill,
-            borderRadius: BorderRadius.circular(18),
+            color: selected ? Color(0xFFDCD1ED) : Colors.white,
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: selected ? p.primary : p.border,
+              color: selected ? Color(0xFF171717) : Color(0xFFE2DED8),
               width: selected ? 2 : 1.2,
             ),
           ),
@@ -558,14 +546,14 @@ class _RoleCard extends StatelessWidget {
                 role == UserRole.doctor
                     ? Icons.medical_services_rounded
                     : Icons.pets_rounded,
-                color: p.primary,
+                color: Color(0xFF171717),
                 size: 26,
               ),
               const SizedBox(height: 8),
               Text(
                 role.label,
                 style: TextStyle(
-                  color: p.ink,
+                  color: Color(0xFF282828),
                   fontWeight: FontWeight.w800,
                   fontSize: 14,
                 ),
@@ -574,7 +562,7 @@ class _RoleCard extends StatelessWidget {
                 role == UserRole.doctor
                     ? 'Care for patients'
                     : 'Care for my pets',
-                style: TextStyle(color: p.muted, fontSize: 11.5),
+                style: TextStyle(color: Color(0xFF76716C), fontSize: 11.5),
               ),
             ],
           ),

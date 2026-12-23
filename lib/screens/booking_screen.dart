@@ -133,7 +133,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
       builder: (ctx) => AlertDialog(
         icon: const Icon(
           Icons.event_available_rounded,
-          color: BColors.success,
+          color: Color(0xFF2F6B5E),
           size: 44,
         ),
         title: const Text('Appointment requested'),
@@ -149,7 +149,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
             child: const Text('Done'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: BColors.burgundy),
+            style: FilledButton.styleFrom(backgroundColor: Color(0xFF171717)),
             onPressed: () {
               Navigator.pop(ctx);
               Navigator.of(context).pushReplacement(
@@ -184,9 +184,9 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
       'Dec',
     ];
     return Scaffold(
-      backgroundColor: BColors.background,
+      backgroundColor: Color(0xFFF4F3F0),
       appBar: AppBar(
-        backgroundColor: BColors.background,
+        backgroundColor: Color(0xFFF4F3F0),
         title: const Text('Book appointment'),
         leading: IconButton(
           tooltip: 'Back',
@@ -198,45 +198,52 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
           children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 32,
-                  backgroundColor: BColors.softAccent,
-                  child: Text(
-                    widget.doctor.initials,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: BColors.burgundy,
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 32,
+                    backgroundColor: Color(0xFFDCD1ED),
+                    child: Text(
+                      widget.doctor.initials,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF171717),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.doctor.name,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.doctor.name,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                      Text(
-                        '${widget.doctor.specialization} · '
-                        '${widget.doctor.clinic}',
-                        style: const TextStyle(color: BColors.muted),
-                      ),
-                      const SizedBox(height: 4),
-                      StatusBadge(
-                        label: widget.doctor.statusLabel.toUpperCase(),
-                      ),
-                    ],
+                        Text(
+                          '${widget.doctor.specialization} · '
+                          '${widget.doctor.clinic}',
+                          style: const TextStyle(color: Color(0xFF76716C)),
+                        ),
+                        const SizedBox(height: 4),
+                        StatusBadge(
+                          label: widget.doctor.statusLabel.toUpperCase(),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 24),
             const _Heading('Choose a date'),
@@ -254,11 +261,11 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                           '${months[d.month - 1]}',
                         ),
                         selected: d == _day,
-                        selectedColor: BColors.burgundy,
-                        backgroundColor: BColors.chipFill,
-                        side: const BorderSide(color: BColors.border),
+                        selectedColor: Color(0xFF171717),
+                        backgroundColor: Color(0xFFEDE9E3),
+                        side: const BorderSide(color: Color(0xFFE2DED8)),
                         labelStyle: TextStyle(
-                          color: d == _day ? Colors.white : BColors.ink,
+                          color: d == _day ? Colors.white : Color(0xFF282828),
                           fontWeight: FontWeight.w700,
                         ),
                         showCheckmark: false,
@@ -290,7 +297,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Center(
-                  child: CircularProgressIndicator(color: BColors.burgundy),
+                  child: CircularProgressIndicator(color: Color(0xFF171717)),
                 ),
               )
             else if (_myPets.isNotEmpty)
@@ -313,7 +320,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                     ? 'No saved pets yet — enter your pet below.'
                     : 'Sign in to pick from your saved pets, or enter '
                           'your pet below.',
-                style: const TextStyle(color: BColors.muted),
+                style: const TextStyle(color: Color(0xFF76716C)),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -356,7 +363,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
             const SizedBox(height: 20),
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: BColors.burgundy,
+                backgroundColor: Color(0xFF171717),
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),
               onPressed: _saving ? null : _book,
@@ -375,11 +382,11 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     labelText: label,
     prefixIcon: Icon(icon),
     filled: true,
-    fillColor: BColors.surface,
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+    fillColor: Colors.white,
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: BColors.border),
+      borderRadius: BorderRadius.circular(20),
+      borderSide: const BorderSide(color: Color(0xFFE2DED8)),
     ),
   );
 }
@@ -393,7 +400,7 @@ class _Heading extends StatelessWidget {
     style: const TextStyle(
       fontSize: 17,
       fontWeight: FontWeight.w800,
-      color: BColors.ink,
+      color: Color(0xFF282828),
     ),
   );
 }
@@ -414,9 +421,9 @@ class AppointmentCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: BColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: BColors.border),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Color(0xFFE2DED8)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -435,7 +442,7 @@ class AppointmentCard extends StatelessWidget {
           Text(
             '${a['dateIso']} · ${a['slot']} · for ${a['petName']} '
             '(${a['petSpecies']})',
-            style: const TextStyle(color: BColors.muted),
+            style: const TextStyle(color: Color(0xFF76716C)),
           ),
           if ('${a['reason'] ?? ''}'.isNotEmpty) ...[
             const SizedBox(height: 4),
@@ -447,8 +454,8 @@ class AppointmentCard extends StatelessWidget {
               Chip(
                 label: Text('${a['status'] ?? 'requested'}'),
                 backgroundColor: a['status'] == 'cancelled'
-                    ? BColors.warningSoft
-                    : BColors.successSoft,
+                    ? Color(0xFFF8E5A5)
+                    : Color(0xFFC8DFDC),
                 side: BorderSide.none,
               ),
               const Spacer(),
@@ -515,9 +522,9 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
   Widget build(BuildContext context) {
     final uid = FirebaseAuthService.uid;
     return Scaffold(
-      backgroundColor: BColors.background,
+      backgroundColor: Color(0xFFF4F3F0),
       appBar: AppBar(
-        backgroundColor: BColors.background,
+        backgroundColor: Color(0xFFF4F3F0),
         title: const Text('My appointments'),
         leading: IconButton(
           tooltip: 'Back',

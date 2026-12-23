@@ -80,6 +80,7 @@ abstract final class RoleRouting {
     '/notification-settings',
     '/theme-settings',
     '/sound-settings',
+    '/statistics',
   };
 
   /// Dashboard route → the only account role allowed to open it.

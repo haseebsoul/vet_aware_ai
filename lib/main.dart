@@ -17,6 +17,7 @@ import 'screens/cart_screen.dart';
 import 'screens/doctor_dashboard_screen.dart';
 import 'screens/doctors_screen.dart';
 import 'screens/store_screen.dart';
+import 'screens/statistics_screen.dart';
 import 'screens/global_search_screen.dart';
 import 'screens/sound_settings_screen.dart';
 import 'screens/theme_settings_screen.dart';
@@ -185,6 +186,10 @@ class _VetAwareAppState extends State<VetAwareApp> {
         }
       case '/search':
         page = _isSignedIn ? const GlobalSearchScreen() : const LoginScreen();
+      case '/statistics':
+        // Both roles; the screen itself counts only the signed-in
+        // account's own records (owner or doctor view by role).
+        page = _isSignedIn ? const StatisticsScreen() : const LoginScreen();
       case '/store':
       case '/cart':
       case '/orders':

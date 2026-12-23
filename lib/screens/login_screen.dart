@@ -8,7 +8,6 @@ import '../services/firebase_auth_service.dart';
 import '../services/entry_session.dart';
 import '../services/local_store.dart';
 import '../services/role_routing.dart';
-import '../theme/app_theme.dart';
 import '../utils/validators.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_text_field.dart';
@@ -139,6 +138,7 @@ class _LoginScreenState extends State<LoginScreen> {
     const photoHeight = 308.0;
     const overlap = 34.0;
     return Scaffold(
+      backgroundColor: const Color(0xFFF4F3F0),
       body: SingleChildScrollView(
         child: Stack(
           children: [
@@ -154,11 +154,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     'assets/images/pet_login.jpg',
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => Container(
-                      color: context.accentSoft,
+                      color: Color(0xFFDCD1ED),
                       child: Icon(
                         Icons.pets_rounded,
                         size: 64,
-                        color: context.accentDeep,
+                        color: Color(0xFF282828),
                       ),
                     ),
                   ),
@@ -170,7 +170,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         colors: [
                           Colors.black.withValues(alpha: 0.30),
                           Colors.transparent,
-                          context.accentDeep.withValues(alpha: 0.72),
+                          Color(0xFF282828).withValues(alpha: 0.72),
                         ],
                         stops: const [0, 0.38, 1],
                       ),
@@ -178,8 +178,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   Positioned(
                     top: MediaQuery.viewPaddingOf(context).top + 14,
-                    left: AppTheme.screenPadding,
-                    right: AppTheme.screenPadding,
+                    left: 20,
+                    right: 20,
                     child: Row(
                       children: [
                         _FrostedIconButton(
@@ -193,8 +193,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   Positioned(
-                    left: AppTheme.screenPadding,
-                    right: AppTheme.screenPadding,
+                    left: 20,
+                    right: 20,
                     bottom: overlap + 20,
                     child: const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -235,15 +235,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       (photoHeight - overlap),
                 ),
                 decoration: BoxDecoration(
-                  color: context.palette.background,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+                  color: Color(0xFFF4F3F0),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                 ),
-                padding: const EdgeInsets.fromLTRB(
-                  AppTheme.screenPadding,
-                  22,
-                  AppTheme.screenPadding,
-                  28,
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
                 child: Form(
                   key: _formKey,
                   child: Column(
@@ -351,7 +346,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           Icon(
                             Icons.lock_outline_rounded,
                             size: 15,
-                            color: context.palette.muted,
+                            color: Color(0xFF76716C),
                           ),
                           SizedBox(width: 6),
                           Flexible(
@@ -359,7 +354,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               'Your records stay private to your account.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: context.palette.muted,
+                                color: Color(0xFF76716C),
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -398,8 +393,8 @@ class _AuthToggle extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: context.palette.chipFill,
-        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+        color: Color(0xFFEDE9E3),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         children: [
@@ -432,7 +427,7 @@ class _AuthToggle extends StatelessWidget {
         selected: selected,
         label: label,
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+          borderRadius: BorderRadius.circular(999),
           onTap: onTap,
           child: AnimatedContainer(
             duration: VetMotion.duration(context, VetMotion.fast),
@@ -440,15 +435,15 @@ class _AuthToggle extends StatelessWidget {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
             decoration: BoxDecoration(
-              color: selected ? context.accent : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+              color: selected ? Color(0xFF171717) : Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: selected ? Colors.white : context.palette.muted,
+                color: selected ? Colors.white : Color(0xFF76716C),
                 fontSize: 14.5,
                 fontWeight: FontWeight.w800,
               ),
@@ -473,7 +468,7 @@ class _FrostedIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+      borderRadius: BorderRadius.circular(999),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
         child: Container(
@@ -485,7 +480,7 @@ class _FrostedIconButton extends StatelessWidget {
           child: IconButton(
             tooltip: tooltip,
             icon: Icon(icon),
-            color: context.palette.ink,
+            color: Color(0xFF282828),
             onPressed: onPressed,
           ),
         ),
@@ -503,26 +498,20 @@ class _ErrorBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: context.palette.dangerSoft,
-        borderRadius: BorderRadius.circular(AppTheme.radiusPhoto),
-        border: Border.all(
-          color: context.palette.danger.withValues(alpha: 0.35),
-        ),
+        color: Color(0xFFFBEAEA),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Color(0xFFB3261E).withValues(alpha: 0.35)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.error_outline_rounded,
-            size: 19,
-            color: context.palette.danger,
-          ),
+          Icon(Icons.error_outline_rounded, size: 19, color: Color(0xFFB3261E)),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               message,
               style: TextStyle(
-                color: context.palette.danger,
+                color: Color(0xFFB3261E),
                 fontWeight: FontWeight.w600,
                 height: 1.4,
               ),

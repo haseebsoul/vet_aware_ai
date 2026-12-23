@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart';
 /// VetAware design-system tokens.
 ///
 /// Four selectable themes. [VetThemeId.ivoryBurgundy] is the primary
-/// editorial identity (ivory #F8F5F0 / burgundy #781F2A, per the
-/// composition mockups); the others re-skin the same compositions.
+/// identity; its home composition follows the pastel reference
+/// (#F4F3F0 ground, lavender/mint/yellow/blue cards, charcoal pill
+/// actions). The other themes re-skin the same compositions.
 /// Screens should read colours from `context.palette` (or the
 /// [ColorScheme]) rather than hard-coding hex values, so every theme —
 /// including the dark [VetThemeId.midnight] — applies everywhere.
@@ -59,6 +60,18 @@ class VetPalette extends ThemeExtension<VetPalette> {
   final Color successSoft;
   final Color star;
 
+  // Pastel reference family (home compositions, both roles).
+  final Color pastelBackground;
+  final Color pastelLavender;
+  final Color pastelMint;
+  final Color pastelYellow;
+  final Color pastelBlue;
+
+  /// Charcoal used for black pill / circle actions and the selected
+  /// floating-nav disc. [onCharcoal] is its foreground.
+  final Color charcoal;
+  final Color onCharcoal;
+
   const VetPalette({
     required this.id,
     required this.brightness,
@@ -81,6 +94,13 @@ class VetPalette extends ThemeExtension<VetPalette> {
     this.success = const Color(0xFF1E7A5A),
     this.successSoft = const Color(0xFFE6F2EC),
     this.star = const Color(0xFFF2A93B),
+    this.pastelBackground = const Color(0xFFF4F3F0),
+    this.pastelLavender = const Color(0xFFDCD1ED),
+    this.pastelMint = const Color(0xFFC8DFDC),
+    this.pastelYellow = const Color(0xFFF8E5A5),
+    this.pastelBlue = const Color(0xFFB9C6E3),
+    this.charcoal = const Color(0xFF202124),
+    this.onCharcoal = Colors.white,
   });
 
   bool get isDark => brightness == Brightness.dark;
@@ -108,6 +128,13 @@ class VetPalette extends ThemeExtension<VetPalette> {
     success: success,
     successSoft: successSoft,
     star: star,
+    pastelBackground: pastelBackground,
+    pastelLavender: pastelLavender,
+    pastelMint: pastelMint,
+    pastelYellow: pastelYellow,
+    pastelBlue: pastelBlue,
+    charcoal: charcoal,
+    onCharcoal: onCharcoal,
   );
 
   @override
@@ -136,6 +163,13 @@ class VetPalette extends ThemeExtension<VetPalette> {
       success: c(success, other.success),
       successSoft: c(successSoft, other.successSoft),
       star: c(star, other.star),
+      pastelBackground: c(pastelBackground, other.pastelBackground),
+      pastelLavender: c(pastelLavender, other.pastelLavender),
+      pastelMint: c(pastelMint, other.pastelMint),
+      pastelYellow: c(pastelYellow, other.pastelYellow),
+      pastelBlue: c(pastelBlue, other.pastelBlue),
+      charcoal: c(charcoal, other.charcoal),
+      onCharcoal: c(onCharcoal, other.onCharcoal),
     );
   }
 }
@@ -215,6 +249,13 @@ class VetPalettes {
     warningSoft: Color(0xFF38301C),
     success: Color(0xFF7BD3AE),
     successSoft: Color(0xFF1D3329),
+    pastelBackground: Color(0xFF10141F),
+    pastelLavender: Color(0xFF3A3350),
+    pastelMint: Color(0xFF27403E),
+    pastelYellow: Color(0xFF4A3F22),
+    pastelBlue: Color(0xFF2E3A55),
+    charcoal: Color(0xFFF2EFE9),
+    onCharcoal: Color(0xFF202124),
   );
 
   static VetPalette of(VetThemeId id) => switch (id) {
@@ -230,7 +271,7 @@ class VetTokens {
   VetTokens._();
   static const double screenPadding = 20;
   static const double sectionGap = 28;
-  static const double radiusCard = 20;
+  static const double radiusCard = 24;
   static const double radiusPhoto = 16;
   static const double radiusField = 999; // pill fields (Tasker reference)
   static const double radiusPill = 999;

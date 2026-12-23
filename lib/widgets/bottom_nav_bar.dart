@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../design_system/design_system.dart';
@@ -37,10 +35,10 @@ class NavItem {
   );
 }
 
-/// Floating translucent pill navigation shared by both roles
-/// (Instagram-style): frosted glass, rounded-full, floats over content,
-/// a burgundy indicator pill slides to the active tab, icons switch
-/// outline → filled with a small pop, and count badges scale in.
+/// Floating pill navigation shared by both roles (pastel reference):
+/// a white rounded-full bar floats over content and the selected tab
+/// sits in a charcoal disc with a white filled icon; inactive tabs are
+/// muted outline icons with labels. Count badges scale in.
 ///
 /// Pure callback widget — never pushes routes itself.
 class BottomNavBar extends StatelessWidget {
@@ -124,77 +122,47 @@ class BottomNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final current = currentIndex.clamp(0, items.length - 1);
-    final slideDuration = VetMotion.duration(context, VetMotion.medium);
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: palette.surface.withValues(alpha: 0.82),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: palette.border.withValues(alpha: 0.8),
-                ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x24000000),
-                    blurRadius: 28,
-                    offset: Offset(0, 10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          decoration: BoxDecoration(
+            color: palette.surface.withValues(alpha: 0.96),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: palette.border.withValues(alpha: 0.55)),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x1F000000),
+                blurRadius: 24,
+                offset: Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              for (var i = 0; i < items.length; i++)
+                Expanded(
+                  child: _NavTab(
+                    item: items[i],
+                    selected: i == current,
+                    onTap: () {
+                      if (i != current) SoundService.tap();
+                      onTabSelected(i);
+                    },
                   ),
-                ],
-              ),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final itemWidth = constraints.maxWidth / items.length;
-                  return Stack(
-                    children: [
-                      // Sliding active pill (behind the tab content).
-                      AnimatedPositioned(
-                        duration: slideDuration,
-                        curve: VetMotion.spring,
-                        left: current * itemWidth,
-                        top: 0,
-                        bottom: 0,
-                        width: itemWidth,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: palette.primary,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          for (var i = 0; i < items.length; i++)
-                            Expanded(
-                              child: _NavTab(
-                                item: items[i],
-                                selected: i == current,
-                                onTap: () {
-                                  if (i != current) SoundService.tap();
-                                  onTabSelected(i);
-                                },
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
+                ),
+            ],
           ),
         ),
       ),
     );
   }
 }
+
+/// Reference name for the floating navigation; same widget, both roles.
+typedef FloatingBottomNavigation = BottomNavBar;
 
 class _NavTab extends StatelessWidget {
   final NavItem item;
@@ -209,7 +177,7 @@ class _NavTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final foreground = selected ? palette.onPrimary : palette.muted;
+    final foreground = selected ? palette.onCharcoal : palette.muted;
     final badge = item.badgeCount;
     return Semantics(
       button: true,
@@ -222,8 +190,8 @@ class _NavTab extends StatelessWidget {
         // already announces "Messages, 3 unread messages" once.
         child: ExcludeSemantics(
           child: Container(
-            constraints: const BoxConstraints(minHeight: 54),
-            padding: const EdgeInsets.symmetric(vertical: 7),
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -231,27 +199,41 @@ class _NavTab extends StatelessWidget {
                   clipBehavior: Clip.none,
                   children: [
                     // Outline → filled swap with a springy pop on select.
-                    AnimatedSwitcher(
+                    AnimatedContainer(
                       duration: VetMotion.duration(context, VetMotion.fast),
-                      switchInCurve: VetMotion.spring,
-                      transitionBuilder: (child, animation) => ScaleTransition(
-                        scale: Tween<double>(
-                          begin: 0.72,
-                          end: 1,
-                        ).animate(animation),
-                        child: FadeTransition(opacity: animation, child: child),
+                      curve: VetMotion.spring,
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: selected ? palette.charcoal : Colors.transparent,
+                        shape: BoxShape.circle,
                       ),
-                      child: Icon(
-                        selected ? item.selectedIcon : item.icon,
-                        key: ValueKey(selected),
-                        size: 23,
-                        color: foreground,
+                      child: AnimatedSwitcher(
+                        duration: VetMotion.duration(context, VetMotion.fast),
+                        switchInCurve: VetMotion.spring,
+                        transitionBuilder: (child, animation) =>
+                            ScaleTransition(
+                              scale: Tween<double>(
+                                begin: 0.72,
+                                end: 1,
+                              ).animate(animation),
+                              child: FadeTransition(
+                                opacity: animation,
+                                child: child,
+                              ),
+                            ),
+                        child: Icon(
+                          selected ? item.selectedIcon : item.icon,
+                          key: ValueKey(selected),
+                          size: 22,
+                          color: foreground,
+                        ),
                       ),
                     ),
                     if (badge > 0)
                       Positioned(
-                        top: -5,
-                        right: -11,
+                        top: -3,
+                        right: -6,
                         child: _CountBadge(count: badge),
                       ),
                   ],
@@ -260,9 +242,14 @@ class _NavTab extends StatelessWidget {
                 AnimatedDefaultTextStyle(
                   duration: VetMotion.duration(context, VetMotion.fast),
                   style: TextStyle(
+                    // AnimatedDefaultTextStyle replaces (not merges) the
+                    // ambient style, so carry the theme font explicitly
+                    // or labels fall back to the platform/test font.
+                    fontFamily:
+                        Theme.of(context).textTheme.bodyMedium?.fontFamily,
                     fontSize: 10.5,
                     fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                    color: selected ? palette.onPrimary : palette.muted,
+                    color: selected ? palette.ink : palette.muted,
                   ),
                   child: Text(
                     item.label,
@@ -316,9 +303,9 @@ class _CountBadge extends StatelessWidget {
   }
 }
 
-/// In-tab section switcher (e.g. doctor Home: Overview / Cases;
-/// Visits: Visits / Recheck / Records). Same pill language as
-/// [BottomNavBar]: a burgundy indicator slides between sections.
+/// In-tab section switcher (e.g. doctor Visits: Visits / Recheck /
+/// Records). Same pill language as [BottomNavBar]: a charcoal
+/// indicator slides between sections on a white pill.
 class SectionPillTabs extends StatelessWidget {
   final List<String> labels;
   final int currentIndex;
@@ -337,9 +324,9 @@ class SectionPillTabs extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: palette.chipFill,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: palette.border.withValues(alpha: 0.7)),
+        border: Border.all(color: palette.border.withValues(alpha: 0.55)),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -355,7 +342,7 @@ class SectionPillTabs extends StatelessWidget {
                 width: itemWidth,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: palette.primary,
+                    color: palette.charcoal,
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),

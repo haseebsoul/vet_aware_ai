@@ -11,9 +11,10 @@ import '../services/slice5_store.dart';
 import 'doctor_workspace_tabs.dart';
 import 'slice5_clinical.dart';
 import 'slice5_screens.dart' show ReviewsScreen;
-import '../design_system/motion.dart';
+import '../design_system/design_system.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/doctor_photo_editor.dart';
+import '../widgets/logout_button.dart';
 
 /// Doctor workspace, Instagram-style 5-item pill nav:
 /// Home / Dates / Visits / Chats / Profile (availability lives in
@@ -132,7 +133,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
             child: const Text('Not now'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: BColors.burgundy),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('Schedule follow-up'),
           ),
@@ -153,9 +153,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   Widget build(BuildContext context) {
     if (_checkingRole || !_isDoctor) {
       return Scaffold(
-        backgroundColor: BColors.background,
+        backgroundColor: context.palette.pastelBackground,
         appBar: AppBar(
-          backgroundColor: BColors.background,
+          backgroundColor: context.palette.pastelBackground,
           title: const Text('Doctor dashboard'),
           leading: IconButton(
             tooltip: 'Back',
@@ -181,25 +181,29 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
         int count(String status) =>
             cases.where((c) => c['status'] == status).length;
         return Scaffold(
-          backgroundColor: BColors.background,
+          backgroundColor: context.palette.pastelBackground,
           // Pill floats over content except on Chats, where it must
           // not cover the message composer.
           extendBody: _tab != 3,
-          appBar: AppBar(
-            backgroundColor: BColors.background,
-            title: Text(switch (_tab) {
-              1 => 'Dates',
-              2 => 'Visits',
-              3 => 'Chats',
-              4 => 'Profile',
-              _ => 'Doctor dashboard',
-            }),
-            leading: IconButton(
-              tooltip: 'Back',
-              icon: const Icon(Icons.arrow_back_rounded),
-              onPressed: () => Navigator.maybePop(context),
-            ),
-          ),
+          // Home carries the pastel reference header (circle actions +
+          // italic welcome, same as owner home); other tabs keep an
+          // app bar so their titles and back action stay put.
+          appBar: _tab == 0
+              ? null
+              : AppBar(
+                  backgroundColor: context.palette.pastelBackground,
+                  title: Text(switch (_tab) {
+                    1 => 'Dates',
+                    2 => 'Visits',
+                    3 => 'Chats',
+                    _ => 'Profile',
+                  }),
+                  leading: IconButton(
+                    tooltip: 'Back',
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    onPressed: () => Navigator.maybePop(context),
+                  ),
+                ),
           body: SafeArea(
             bottom: false,
             child: _body(
@@ -209,7 +213,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   : null,
             ),
           ),
-          bottomNavigationBar: BottomNavBar(
+          bottomNavigationBar: FloatingBottomNavigation(
             currentIndex: _tab,
             onTabSelected: (i) => setState(() => _tab = i),
             items: [
@@ -241,7 +245,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
           const Icon(
             Icons.medical_services_rounded,
             size: 56,
-            color: BColors.burgundy,
+            color: BColors.ink,
           ),
           const SizedBox(height: 16),
           const Text(
@@ -265,7 +269,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
           ),
           const SizedBox(height: 22),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: BColors.burgundy),
             onPressed: () => Navigator.of(context).pushNamed('/doctors'),
             child: const Text('Browse doctors & directory'),
           ),
@@ -305,29 +308,15 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     );
   }
 
-  /// Home: Overview + Cases sections.
+  /// Home: Overview + Cases sections. The Overview/Cases selector is
+  /// part of each section's composition (below the mint overview on
+  /// Overview, at the top on Cases), mirroring owner home.
   Widget _homeTab(List<Map<String, dynamic>> cases) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
-          child: SectionPillTabs(
-            labels: const ['Overview', 'Cases'],
-            currentIndex: _homeSection,
-            onSelected: (i) => setState(() => _homeSection = i),
-          ),
-        ),
-        Expanded(
-          child: FadeSlideSwitcher(
-            child: KeyedSubtree(
-              key: ValueKey(_homeSection),
-              child: _homeSection == 0
-                  ? _dashboardTab(cases)
-                  : _casesTab(cases),
-            ),
-          ),
-        ),
-      ],
+    return FadeSlideSwitcher(
+      child: KeyedSubtree(
+        key: ValueKey(_homeSection),
+        child: _homeSection == 0 ? _dashboardTab(cases) : _casesTab(cases),
+      ),
     );
   }
 
@@ -378,166 +367,19 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   }
 
   Widget _dashboardTab(List<Map<String, dynamic>> cases) {
-    final today = DateTime.now();
-    final todayIso =
-        '${today.year}-${today.month.toString().padLeft(2, '0')}-'
-        '${today.day.toString().padLeft(2, '0')}';
-    int count(String status) =>
-        cases.where((c) => c['status'] == status).length;
-    final todays = cases.where((c) => c['dateIso'] == todayIso).length;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
-      children: [
-        Text(
-          'Welcome, ${FirebaseAuthService.displayName}',
-          style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-            color: BColors.ink,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Your appointment queue.',
-          style: const TextStyle(color: BColors.muted),
-        ),
-        const SizedBox(height: 18),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 1.2,
-          children: [
-            _StatCard(
-              icon: Icons.today_rounded,
-              label: 'Today',
-              value: '$todays',
-              onTap: () => _go(1),
-            ),
-            _StatCard(
-              icon: Icons.hourglass_top_rounded,
-              label: 'Requested',
-              value: '${count('requested')}',
-              onTap: () => _go(0, homeSection: 1),
-            ),
-            _StatCard(
-              icon: Icons.event_available_rounded,
-              label: 'Confirmed',
-              value: '${count('confirmed')}',
-              onTap: () => _go(0, homeSection: 1),
-            ),
-            _StatCard(
-              icon: Icons.task_alt_rounded,
-              label: 'Completed',
-              value: '${count('completed')}',
-              onTap: () => _go(0, homeSection: 1),
-            ),
-          ].revealed(),
-        ),
-        const SizedBox(height: 20),
-        ScrollReveal(
-          index: 1,
-          child: Card(
-            margin: EdgeInsets.zero,
-            color: BColors.surface,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Case mix',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 12),
-                  AnimatedBarChart(
-                    data: [
-                      VetBarDatum('Today', todays.toDouble()),
-                      VetBarDatum('Requested', count('requested').toDouble()),
-                      VetBarDatum('Confirmed', count('confirmed').toDouble()),
-                      VetBarDatum('Completed', count('completed').toDouble()),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          color: BColors.surface,
-          child: Column(
-            children: [
-              ListTile(
-                leading: const Icon(
-                  Icons.medical_services_rounded,
-                  color: BColors.burgundy,
-                ),
-                title: const Text('Consultations'),
-                subtitle: const Text(
-                  'Start, run and complete visits from confirmed cases',
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => _go(2),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(
-                  Icons.event_repeat_rounded,
-                  color: BColors.burgundy,
-                ),
-                title: const Text('Follow-ups'),
-                subtitle: const Text(
-                  'Rechecks grouped by overdue, due today and upcoming',
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => _go(2, visitsSection: 1),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(
-                  Icons.schedule_rounded,
-                  color: BColors.burgundy,
-                ),
-                title: const Text('Availability'),
-                subtitle: Text(
-                  DoctorAvailability.fromMap(_profile['availability']).summary,
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => _go(4),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        _ReviewsSummary(isDoctor: _isDoctor, uid: _uid),
-        const SizedBox(height: 20),
-        const Text(
-          'Next up',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 10),
-        if (cases.isEmpty)
-          EmptyState(
-            icon: Icons.event_busy_rounded,
-            title: 'No appointments yet',
-            message:
-                'When pet owners book with you, requests land here for '
-                'confirmation. Complete your profile and upload your '
-                'credentials so owners can find and book you.',
-            actionLabel: 'Complete profile & credentials',
-            onAction: () => _go(4),
-          )
-        else
-          for (final c in cases.take(3)) ...[
-            ScrollReveal(
-              child: AppointmentCard(appointment: c, actions: _actionsFor(c)),
-            ),
-            const SizedBox(height: 12),
-          ],
-      ],
+    final name = FirebaseAuthService.displayName.trim().isNotEmpty
+        ? FirebaseAuthService.displayName.trim()
+        : '${_profile['displayName'] ?? ''}'.trim();
+    return DoctorHomeComposition(
+      cases: cases,
+      doctorName: name,
+      availabilitySummary: DoctorAvailability.fromMap(_profile['availability'])
+          .summary,
+      homeSection: _homeSection,
+      onSection: (i) => setState(() => _homeSection = i),
+      onGo: _go,
+      actionsFor: _actionsFor,
+      reviewsSummary: _ReviewsSummary(isDoctor: _isDoctor, uid: _uid),
     );
   }
 
@@ -573,21 +415,42 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   }
 
   Widget _casesTab(List<Map<String, dynamic>> cases) {
+    final selector = Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+      child: SegmentedTimeSelector(
+        labels: const ['Overview', 'Cases'],
+        selectedIndex: _homeSection,
+        onSelected: (i) => setState(() => _homeSection = i),
+      ),
+    );
     if (cases.isEmpty) {
-      return EmptyState(
-        icon: Icons.folder_open_rounded,
-        title: 'No cases yet',
-        message:
-            'Appointment requests assigned to you will appear here. '
-            'You can still document visits in Visits → Records (SOAP '
-            'notes, prescriptions, lab requests).',
-        actionLabel: 'Open Records',
-        onAction: () => _go(2, visitsSection: 2),
+      return Column(
+        children: [
+          selector,
+          Expanded(
+            child: EmptyState(
+              icon: Icons.folder_open_rounded,
+              title: 'No cases yet',
+              message:
+                  'Appointment requests assigned to you will appear here. '
+                  'You can still document visits in Visits → Records (SOAP '
+                  'notes, prescriptions, lab requests).',
+              actionLabel: 'Open Records',
+              onAction: () => _go(2, visitsSection: 2),
+            ),
+          ),
+        ],
       );
     }
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
       children: [
+        SegmentedTimeSelector(
+          labels: const ['Overview', 'Cases'],
+          selectedIndex: _homeSection,
+          onSelected: (i) => setState(() => _homeSection = i),
+        ),
+        const SizedBox(height: 16),
         for (final c in cases) ...[
           ScrollReveal(
             child: AppointmentCard(appointment: c, actions: _actionsFor(c)),
@@ -646,57 +509,424 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
         AvailabilityEditor(uid: _uid!, initial: _profile['availability']),
         const SizedBox(height: 20),
         const CredentialUploadCard(),
+        const SizedBox(height: 20),
+        const LogoutCard(),
       ],
     );
   }
 }
 
-class _StatCard extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-  const _StatCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onTap,
+/// Populated doctor-home composition (pure presentation): the same
+/// pastel structure as owner home, fed by the live appointments stream
+/// in [DoctorDashboardScreen]. Extracted so populated rendering can be
+/// verified in widget tests without faking a doctor session; it reads
+/// no auth/Firestore itself and every action is a caller callback.
+class DoctorHomeComposition extends StatelessWidget {
+  final List<Map<String, dynamic>> cases;
+  final String doctorName;
+  final String availabilitySummary;
+  final int homeSection;
+  final ValueChanged<int> onSection;
+  final void Function(int tab, {int? homeSection, int? visitsSection}) onGo;
+  final List<Widget> Function(Map<String, dynamic>) actionsFor;
+  final Widget reviewsSummary;
+  const DoctorHomeComposition({
+    super.key,
+    required this.cases,
+    required this.doctorName,
+    required this.availabilitySummary,
+    required this.homeSection,
+    required this.onSection,
+    required this.onGo,
+    required this.actionsFor,
+    required this.reviewsSummary,
   });
+
+  /// Doctor home in the same pastel composition as owner home: circle
+  /// actions, italic welcome, black pill + case carousel, mint
+  /// practice overview, segmented selector, pastel quick actions and
+  /// category rows. Every count comes from the live appointments
+  /// stream; empty queues say so instead of showing invented metrics.
   @override
-  Widget build(BuildContext context) => PressScale(
-    child: Card(
-      margin: EdgeInsets.zero,
-      color: BColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: BColors.border),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final today = DateTime.now();
+    final todayIso =
+        '${today.year}-${today.month.toString().padLeft(2, '0')}-'
+        '${today.day.toString().padLeft(2, '0')}';
+    int count(String status) =>
+        cases.where((c) => c['status'] == status).length;
+    final todays = cases.where((c) => c['dateIso'] == todayIso).length;
+    final requested = count('requested');
+    final confirmed = count('confirmed');
+    final completed = count('completed');
+    final name = doctorName;
+    final upcoming = cases
+        .where((c) => c['status'] == 'requested' || c['status'] == 'confirmed')
+        .take(6)
+        .toList();
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(0, 14, 0, 120),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: BColors.burgundy),
+              Row(
+                children: [
+                  CircleActionButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Back',
+                    onTap: () => Navigator.maybePop(context),
+                  ),
+                  const Spacer(),
+                  const LogoutCircleButton(),
+                  const SizedBox(width: 8),
+                  ProfileAvatarButton(displayName: name, onTap: () => onGo(4)),
+                ],
+              ),
+              const SizedBox(height: 22),
+              ItalicWelcome(
+                greeting: 'Welcome back!',
+                name: name.isEmpty ? 'Doctor' : name,
+              ),
               const SizedBox(height: 8),
-              AnimatedCounter(
-                value: int.tryParse(value) ?? 0,
-                style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  color: BColors.ink,
+              Text(
+                cases.isEmpty
+                    ? 'Your appointment queue is empty'
+                    : '${cases.length} ${cases.length == 1 ? 'case' : 'cases'} · '
+                          '$requested awaiting confirmation',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: p.muted,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              Text(label, style: const TextStyle(color: BColors.muted)),
             ],
           ),
         ),
+        const SizedBox(height: 22),
+        _caseCarousel(context, upcoming, requested),
+        const SizedBox(height: 26),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const PastelSectionTitle(title: 'Practice Overview'),
+              const SizedBox(height: 12),
+              WellnessOverviewCard(
+                title: 'Appointment queue',
+                headline: todays > 0
+                    ? '$todays ${todays == 1 ? 'visit' : 'visits'} today'
+                    : requested > 0
+                    ? '$requested awaiting confirmation'
+                    : 'No visits today',
+                detail: cases.isEmpty
+                    ? 'When pet owners book with you, requests land here '
+                          'for confirmation. Complete your profile and '
+                          'upload credentials so owners can find you.'
+                    : '$confirmed confirmed · $completed completed. '
+                          'Tap Cases below to confirm or decline requests.',
+                stats: [
+                  WellnessStat(
+                    icon: Icons.today_rounded,
+                    value: '$todays',
+                    label: 'Today',
+                  ),
+                  WellnessStat(
+                    icon: Icons.hourglass_top_rounded,
+                    value: '$requested',
+                    label: 'Requested',
+                  ),
+                  WellnessStat(
+                    icon: Icons.event_available_rounded,
+                    value: '$confirmed',
+                    label: 'Confirmed',
+                  ),
+                ],
+                progress: cases.isEmpty ? null : completed / cases.length,
+                progressLabel: cases.isEmpty
+                    ? null
+                    : '$completed of ${cases.length} '
+                          '${cases.length == 1 ? 'case' : 'cases'} completed',
+              ),
+              const SizedBox(height: 14),
+              SegmentedTimeSelector(
+                labels: const ['Overview', 'Cases'],
+                selectedIndex: homeSection,
+                onSelected: onSection,
+              ),
+              const SizedBox(height: 26),
+              const PastelSectionTitle(title: 'Quick actions'),
+              const SizedBox(height: 12),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: PastelActionCard(
+                        title: 'Consultations',
+                        subtitle: 'Start, run and complete visits from confirmed cases',
+                        icon: Icons.medical_services_rounded,
+                        color: p.pastelLavender,
+                        onTap: () => onGo(2),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: PastelActionCard(
+                        title: 'Follow-ups',
+                        subtitle: 'Rechecks: overdue, due today, upcoming',
+                        icon: Icons.event_repeat_rounded,
+                        color: p.pastelYellow,
+                        onTap: () => onGo(2, visitsSection: 1),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: PastelActionCard(
+                        title: 'Availability',
+                        subtitle: availabilitySummary,
+                        icon: Icons.schedule_rounded,
+                        color: p.pastelBlue,
+                        onTap: () => onGo(4),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: PastelActionCard(
+                        title: 'Records',
+                        subtitle: 'SOAP notes, prescriptions, lab requests',
+                        icon: Icons.folder_open_rounded,
+                        color: p.pastelMint,
+                        onTap: () => onGo(2, visitsSection: 2),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 26),
+              const PastelSectionTitle(title: 'How can I help?'),
+              const SizedBox(height: 12),
+              HealthCategoryRow(
+                title: 'Cases',
+                subtitle: requested > 0
+                    ? '$requested awaiting your confirmation'
+                    : 'No requests waiting',
+                icon: Icons.folder_open_rounded,
+                color: p.pastelLavender,
+                onTap: () => onGo(0, homeSection: 1),
+              ),
+              const SizedBox(height: 10),
+              HealthCategoryRow(
+                title: 'Dates',
+                subtitle: todays > 0
+                    ? '$todays ${todays == 1 ? 'visit' : 'visits'} today'
+                    : 'Nothing scheduled today',
+                icon: Icons.calendar_month_rounded,
+                color: p.pastelMint,
+                onTap: () => onGo(1),
+              ),
+              const SizedBox(height: 10),
+              HealthCategoryRow(
+                title: 'Chats',
+                subtitle: 'Messages from pet owners',
+                icon: Icons.chat_bubble_rounded,
+                color: p.pastelBlue,
+                onTap: () => onGo(3),
+              ),
+              const SizedBox(height: 10),
+              HealthCategoryRow(
+                title: 'Profile & credentials',
+                subtitle: 'Photo, clinic, fee and verification documents',
+                icon: Icons.person_rounded,
+                color: p.pastelYellow,
+                onTap: () => onGo(4),
+              ),
+              const SizedBox(height: 10),
+              HealthCategoryRow(
+                title: 'Statistics',
+                subtitle: 'Visits and clinical records over time',
+                icon: Icons.bar_chart_rounded,
+                color: p.pastelBlue,
+                onTap: () => Navigator.of(context).pushNamed('/statistics'),
+              ),
+              const SizedBox(height: 26),
+              Container(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: p.border.withValues(alpha: 0.55)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Case mix',
+                      style: TextStyle(
+                        color: p.ink,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    AnimatedBarChart(
+                      data: [
+                        VetBarDatum(
+                          'Today',
+                          todays.toDouble(),
+                          color: p.pastelMint,
+                        ),
+                        VetBarDatum(
+                          'Requested',
+                          requested.toDouble(),
+                          color: p.pastelLavender,
+                        ),
+                        VetBarDatum(
+                          'Confirmed',
+                          confirmed.toDouble(),
+                          color: p.pastelBlue,
+                        ),
+                        VetBarDatum(
+                          'Completed',
+                          completed.toDouble(),
+                          color: p.pastelYellow,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              reviewsSummary,
+              const SizedBox(height: 26),
+              const PastelSectionTitle(title: 'Next up'),
+              const SizedBox(height: 12),
+              if (cases.isEmpty)
+                EmptyState(
+                  icon: Icons.event_busy_rounded,
+                  title: 'No appointments yet',
+                  message:
+                      'When pet owners book with you, requests land here '
+                      'for confirmation. Complete your profile and upload '
+                      'your credentials so owners can find and book you.',
+                  actionLabel: 'Complete profile & credentials',
+                  onAction: () => onGo(4),
+                )
+              else
+                for (final c in cases.take(3)) ...[
+                  ScrollReveal(
+                    child: AppointmentCard(
+                      appointment: c,
+                      actions: actionsFor(c),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Black "Cases" pill leading a carousel of upcoming patient chips,
+  /// mirroring the owner pet carousel.
+  Widget _caseCarousel(
+    BuildContext context,
+    List<Map<String, dynamic>> upcoming,
+    int requested,
+  ) {
+    final p = context.palette;
+    return SizedBox(
+      height: 54,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        itemCount: upcoming.length + 1,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (context, i) {
+          if (i == 0) {
+            return BlackPillButton(
+              label: requested > 0 ? 'Cases · $requested new' : 'Cases',
+              icon: Icons.folder_open_rounded,
+              onTap: () => onGo(0, homeSection: 1),
+            );
+          }
+          final c = upcoming[i - 1];
+          final petName = '${c['petName'] ?? 'Pet'}';
+          return Semantics(
+            button: true,
+            label: 'Open cases for $petName',
+            child: InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: () => onGo(0, homeSection: 1),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: p.border.withValues(alpha: 0.55)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: i.isOdd ? p.pastelLavender : p.pastelYellow,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Icons.pets_rounded, size: 19, color: p.ink),
+                    ),
+                    const SizedBox(width: 9),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 140),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            petName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: p.ink,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            '${c['dateIso'] ?? ''} · ${c['status'] ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: p.muted, fontSize: 11.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Messages: reads Firestore `messages` where the doctor is a
@@ -812,7 +1042,7 @@ class _MessagesTabState extends State<_MessagesTab> {
       padding: const EdgeInsets.all(12),
       constraints: const BoxConstraints(maxWidth: 320),
       decoration: BoxDecoration(
-        color: mine ? BColors.burgundy : BColors.surface,
+        color: mine ? BColors.ink : BColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: BColors.border),
       ),
@@ -863,7 +1093,7 @@ class _MessagesTabState extends State<_MessagesTab> {
         const SizedBox(width: 8),
         IconButton.filled(
           tooltip: 'Send message',
-          style: IconButton.styleFrom(backgroundColor: BColors.burgundy),
+          style: IconButton.styleFrom(backgroundColor: BColors.ink),
           onPressed: onSend,
           icon: const Icon(Icons.send_rounded),
         ),
@@ -1002,7 +1232,6 @@ class _DoctorProfileFormState extends State<_DoctorProfileForm> {
       const SizedBox(height: 20),
       FilledButton(
         style: FilledButton.styleFrom(
-          backgroundColor: BColors.burgundy,
           padding: const EdgeInsets.symmetric(vertical: 15),
         ),
         onPressed: _saving ? null : _save,

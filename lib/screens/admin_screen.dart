@@ -6,6 +6,7 @@ import '../services/catalog_repository.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/local_store.dart';
 import '../design_system/motion.dart';
+import '../widgets/logout_button.dart';
 
 /// Admin dashboard: Overview / Users / Doctors verification / Adoption /
 /// Store / Orders.
@@ -16,7 +17,20 @@ import '../design_system/motion.dart';
 /// Admins can seed the bundled catalog into `adoptionListings` /
 /// `products` from the Overview tab.
 class AdminScreen extends StatefulWidget {
-  const AdminScreen({super.key});
+  /// Test seam; production signs out of Firebase.
+  final Future<void> Function()? onLogout;
+
+  /// Test seams (null in production): skip the Firestore role check
+  /// and feed synthetic overview counts, so the populated admin
+  /// dashboard can be screenshot-tested without a live admin session.
+  final bool? initialIsAdmin;
+  final Map<String, int>? overviewCountsOverride;
+  const AdminScreen({
+    super.key,
+    this.onLogout,
+    this.initialIsAdmin,
+    this.overviewCountsOverride,
+  });
   @override
   State<AdminScreen> createState() => _AdminScreenState();
 }
@@ -44,6 +58,12 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 
   Future<void> _check() async {
+    if (widget.initialIsAdmin != null) {
+      _isAdmin = widget.initialIsAdmin!;
+      _role = _isAdmin ? 'admin' : 'owner';
+      if (mounted) setState(() => _checking = false);
+      return;
+    }
     final uid = FirebaseAuthService.uid;
     if (uid != null) {
       try {
@@ -60,18 +80,60 @@ class _AdminScreenState extends State<AdminScreen> {
     if (mounted) setState(() => _checking = false);
   }
 
+  /// Visible logout, unified with every other role via
+  /// confirmAndLogout (confirm, sign out, clear session state,
+  /// reset to /landing).
+  Future<void> _logout() =>
+      confirmAndLogout(context, onLogout: widget.onLogout);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: BColors.background,
+      backgroundColor: Color(0xFFF4F3F0),
       appBar: AppBar(
-        backgroundColor: BColors.background,
+        backgroundColor: Color(0xFFF4F3F0),
         title: const Text('Admin'),
         leading: IconButton(
           tooltip: 'Back',
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => Navigator.maybePop(context),
         ),
+        actions: [
+          if (FirebaseAuthService.isSignedIn || widget.onLogout != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFB3261E),
+                  backgroundColor: Colors.white,
+                  side: BorderSide(
+                    color: const Color(0xFFB3261E).withValues(alpha: 0.55),
+                    width: 1.4,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                ),
+                onPressed: _logout,
+                icon: const Icon(
+                  Icons.logout_rounded,
+                  color: Color(0xFFB3261E),
+                  size: 18,
+                ),
+                label: const Text(
+                  'Log Out',
+                  style: TextStyle(
+                    color: Color(0xFFB3261E),
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
       body: SafeArea(
         child: _checking
@@ -117,7 +179,7 @@ class _AdminScreenState extends State<AdminScreen> {
           const Icon(
             Icons.admin_panel_settings_rounded,
             size: 56,
-            color: BColors.burgundy,
+            color: Color(0xFF171717),
           ),
           const SizedBox(height: 16),
           const Text(
@@ -136,11 +198,11 @@ class _AdminScreenState extends State<AdminScreen> {
                       'admin dashboard. Admin is granted by setting '
                       'role: "admin" on the user\'s Firestore document.',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: BColors.muted, height: 1.45),
+            style: const TextStyle(color: Color(0xFF76716C), height: 1.45),
           ),
           const SizedBox(height: 22),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: BColors.burgundy),
+            style: FilledButton.styleFrom(backgroundColor: Color(0xFF171717)),
             onPressed: () => Navigator.maybePop(context),
             child: const Text('Back'),
           ),
@@ -188,20 +250,26 @@ class _AdminScreenState extends State<AdminScreen> {
   // ---------- Real (admin) sections ----------
 
   Widget _overview() {
-    Widget countCard(String label, IconData icon, Stream<int> stream, int tab) {
+    Widget countCard(
+      String label,
+      IconData icon,
+      Stream<int> stream,
+      int tab,
+      Color pastel,
+    ) {
       return StreamBuilder<int>(
         stream: stream,
         builder: (context, snap) => AnimatedReveal(
           child: PressScale(
             child: Card(
               margin: EdgeInsets.zero,
-              color: BColors.surface,
+              color: pastel,
+              elevation: 0,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-                side: const BorderSide(color: BColors.border),
+                borderRadius: BorderRadius.circular(22),
               ),
               child: InkWell(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(22),
                 onTap: () => setState(() => _tab = tab),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -209,7 +277,15 @@ class _AdminScreenState extends State<AdminScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(icon, color: BColors.burgundy),
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF171717),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(icon, color: Colors.white, size: 19),
+                      ),
                       const SizedBox(height: 8),
                       if (snap.hasData && !snap.hasError)
                         AnimatedCounter(
@@ -217,6 +293,7 @@ class _AdminScreenState extends State<AdminScreen> {
                           style: const TextStyle(
                             fontSize: 26,
                             fontWeight: FontWeight.w800,
+                            color: Color(0xFF202124),
                           ),
                         )
                       else
@@ -225,9 +302,13 @@ class _AdminScreenState extends State<AdminScreen> {
                           style: const TextStyle(
                             fontSize: 26,
                             fontWeight: FontWeight.w800,
+                            color: Color(0xFF202124),
                           ),
                         ),
-                      Text(label, style: const TextStyle(color: BColors.muted)),
+                      Text(
+                        label,
+                        style: const TextStyle(color: Color(0xFF76716C)),
+                      ),
                     ],
                   ),
                 ),
@@ -238,10 +319,14 @@ class _AdminScreenState extends State<AdminScreen> {
       );
     }
 
-    Stream<int> countOf(String collection) => FirebaseFirestore.instance
-        .collection(collection)
-        .snapshots()
-        .map((s) => s.docs.length);
+    Stream<int> countOf(String collection) {
+      final override = widget.overviewCountsOverride?[collection];
+      if (override != null) return Stream.value(override);
+      return FirebaseFirestore.instance
+          .collection(collection)
+          .snapshots()
+          .map((s) => s.docs.length);
+    }
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
@@ -253,7 +338,7 @@ class _AdminScreenState extends State<AdminScreen> {
         const SizedBox(height: 4),
         const Text(
           'Live counts from Firestore. Tap a card to open its section.',
-          style: TextStyle(color: BColors.muted),
+          style: TextStyle(color: Color(0xFF76716C)),
         ),
         const SizedBox(height: 16),
         GridView.count(
@@ -262,47 +347,64 @@ class _AdminScreenState extends State<AdminScreen> {
           physics: const NeverScrollableScrollPhysics(),
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
-          childAspectRatio: 1.45,
+          childAspectRatio: 1.18,
           children: [
-            countCard('Users', Icons.people_rounded, countOf('users'), 1),
+            countCard(
+              'Users',
+              Icons.people_rounded,
+              countOf('users'),
+              1,
+              const Color(0xFFDCD1ED),
+            ),
             countCard(
               'Doctor profiles',
               Icons.medical_services_rounded,
               countOf('doctors'),
               2,
+              const Color(0xFFC8DFDC),
             ),
             countCard(
               'Adoption listings',
               Icons.pets_rounded,
               countOf('adoptionListings'),
               3,
+              const Color(0xFFF8E5A5),
             ),
             countCard(
               'Store products',
               Icons.storefront_rounded,
               countOf('products'),
               4,
+              const Color(0xFFB9C6E3),
             ),
             countCard(
               'Appointments',
               Icons.calendar_month_rounded,
               countOf('appointments'),
               1,
+              const Color(0xFFC8DFDC),
             ),
             countCard(
               'Orders (all users)',
               Icons.receipt_long_rounded,
-              FirebaseFirestore.instance
-                  .collectionGroup('orders')
-                  .snapshots()
-                  .map((s) => s.docs.length),
+              widget.overviewCountsOverride?['orders'] != null
+                  ? Stream.value(widget.overviewCountsOverride!['orders']!)
+                  : FirebaseFirestore.instance
+                        .collectionGroup('orders')
+                        .snapshots()
+                        .map((s) => s.docs.length),
               5,
+              const Color(0xFFDCD1ED),
             ),
           ],
         ),
         const SizedBox(height: 20),
         Card(
-          color: BColors.surface,
+          elevation: 0,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(22)),
+          ),
+          color: Colors.white,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -321,12 +423,12 @@ class _AdminScreenState extends State<AdminScreen> {
                   'Discover and Store read live Firestore data. '
                   'Safe to run again; documents are overwritten '
                   'by id.',
-                  style: const TextStyle(color: BColors.muted, height: 1.4),
+                  style: const TextStyle(color: Color(0xFF76716C), height: 1.4),
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: BColors.burgundy,
+                    backgroundColor: Color(0xFF171717),
                   ),
                   onPressed: _seeding ? null : _seedCatalog,
                   icon: const Icon(Icons.cloud_upload_rounded),
@@ -398,9 +500,9 @@ class _AdminScreenState extends State<AdminScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: BColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: BColors.border),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Color(0xFFE2DED8)),
       ),
       child: Row(
         children: [
@@ -414,7 +516,10 @@ class _AdminScreenState extends State<AdminScreen> {
                 ),
                 Text(
                   '${data['email'] ?? uid}',
-                  style: const TextStyle(color: BColors.muted, fontSize: 12.5),
+                  style: const TextStyle(
+                    color: Color(0xFF76716C),
+                    fontSize: 12.5,
+                  ),
                 ),
               ],
             ),
@@ -487,9 +592,9 @@ class _AdminScreenState extends State<AdminScreen> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: BColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: BColors.border),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Color(0xFFE2DED8)),
                 ),
                 child: Row(
                   children: [
@@ -504,7 +609,7 @@ class _AdminScreenState extends State<AdminScreen> {
                           Text(
                             '${d.data()['specialization'] ?? ''} · '
                             '${d.data()['clinic'] ?? ''}',
-                            style: const TextStyle(color: BColors.muted),
+                            style: const TextStyle(color: Color(0xFF76716C)),
                           ),
                           Text(
                             d.data()['verified'] == true
@@ -513,8 +618,8 @@ class _AdminScreenState extends State<AdminScreen> {
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
                               color: d.data()['verified'] == true
-                                  ? BColors.success
-                                  : BColors.warning,
+                                  ? Color(0xFF2F6B5E)
+                                  : Color(0xFF8A6D1F),
                             ),
                           ),
                         ],
@@ -522,7 +627,7 @@ class _AdminScreenState extends State<AdminScreen> {
                     ),
                     Switch(
                       value: d.data()['verified'] == true,
-                      activeThumbColor: BColors.burgundy,
+                      activeThumbColor: Color(0xFF171717),
                       onChanged: (v) async {
                         final messenger = ScaffoldMessenger.of(context);
                         try {
@@ -591,7 +696,11 @@ class _AdminScreenState extends State<AdminScreen> {
           children: [
             for (final d in docs)
               Card(
-                color: BColors.surface,
+                elevation: 0,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(22)),
+                ),
+                color: Colors.white,
                 child: ListTile(
                   title: Text(
                     pick(d.data(), titleKeys).isEmpty
@@ -625,7 +734,7 @@ class _AdminScreenState extends State<AdminScreen> {
                             ),
                             FilledButton(
                               style: FilledButton.styleFrom(
-                                backgroundColor: BColors.burgundy,
+                                backgroundColor: Color(0xFF171717),
                               ),
                               onPressed: () => Navigator.pop(ctx, true),
                               child: const Text('Delete'),
@@ -683,7 +792,11 @@ class _AdminScreenState extends State<AdminScreen> {
           children: [
             for (final d in docs)
               Card(
-                color: BColors.surface,
+                elevation: 0,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(22)),
+                ),
+                color: Colors.white,
                 child: ListTile(
                   title: Text(
                     d.id,
@@ -698,7 +811,7 @@ class _AdminScreenState extends State<AdminScreen> {
                     formatPkr((d.data()['totalPkr'] as num?) ?? 0),
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
-                      color: BColors.burgundyDark,
+                      color: Color(0xFF282828),
                     ),
                   ),
                 ),

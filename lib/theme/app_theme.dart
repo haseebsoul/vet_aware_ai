@@ -78,11 +78,13 @@ enum AccentTheme {
   );
 }
 
-/// Centralized design tokens — warm ivory + deep burgundy reference system.
+/// Centralized design tokens — pastel reference system.
 ///
-/// Reference: listing/detail/filter mobile screens with warm off-white
-/// background, large photographic rounded cards, bold near-black headings,
-/// muted grey-brown secondary text, burgundy selected states and pill CTAs.
+/// Reference: #F4F3F0 ground, lavender #DCD1ED / mint #C8DFDC /
+/// yellow #F8E5A5 / blue #B9C6E3 pastel cards, white rounded 20–24
+/// cards, charcoal pill and circle actions, italic welcome, and a
+/// floating nav whose selected tab is a black disc. Burgundy remains
+/// the selectable accent identity for non-home surfaces.
 class AppTheme {
   AppTheme._();
 
@@ -105,6 +107,14 @@ class AppTheme {
   static const Color successSoft = Color(0xFFE6F2EC);
   static const Color star = Color(0xFFF2A93B);
 
+  // Pastel reference family.
+  static const Color pastelBackground = Color(0xFFF4F3F0);
+  static const Color pastelLavender = Color(0xFFDCD1ED);
+  static const Color pastelMint = Color(0xFFC8DFDC);
+  static const Color pastelYellow = Color(0xFFF8E5A5);
+  static const Color pastelBlue = Color(0xFFB9C6E3);
+  static const Color charcoal = Color(0xFF202124);
+
   // Compatibility aliases (previous token names used across screens)
   static const Color cream = background;
   static const Color oat = background;
@@ -123,7 +133,7 @@ class AppTheme {
   static const Color lightBorder = border;
 
   // Radii / spacing
-  static const double radiusCard = 20;
+  static const double radiusCard = 24;
   static const double radiusPhoto = 16;
   static const double radiusField = 999; // pill fields
   static const double radiusPill = 999;
@@ -216,12 +226,12 @@ class AppTheme {
       fontFamily: fontFamily,
       extensions: [p],
       colorScheme: scheme,
-      scaffoldBackgroundColor: p.background,
-      canvasColor: p.background,
+      scaffoldBackgroundColor: p.pastelBackground,
+      canvasColor: p.pastelBackground,
       cardColor: p.surface,
       dividerColor: p.border,
       appBarTheme: AppBarTheme(
-        backgroundColor: p.background,
+        backgroundColor: p.pastelBackground,
         foregroundColor: p.ink,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -236,8 +246,8 @@ class AppTheme {
       textTheme: textTheme,
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: accent.primary,
-          foregroundColor: accent.onPrimary,
+          backgroundColor: p.charcoal,
+          foregroundColor: p.onCharcoal,
           minimumSize: const Size(64, 54),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
           textStyle: const TextStyle(
@@ -252,8 +262,8 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: accent.primary,
-          foregroundColor: accent.onPrimary,
+          backgroundColor: p.charcoal,
+          foregroundColor: p.onCharcoal,
           minimumSize: const Size(64, 54),
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
@@ -326,16 +336,16 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: p.chipFill,
-        selectedColor: accent.primary,
-        checkmarkColor: Colors.white,
+        selectedColor: p.charcoal,
+        checkmarkColor: p.onCharcoal,
         side: BorderSide.none,
         labelStyle: TextStyle(
           color: p.ink,
           fontWeight: FontWeight.w700,
           fontFamily: fontFamily,
         ),
-        secondaryLabelStyle: const TextStyle(
-          color: Colors.white,
+        secondaryLabelStyle: TextStyle(
+          color: p.onCharcoal,
           fontWeight: FontWeight.w700,
           fontFamily: fontFamily,
         ),
@@ -347,8 +357,8 @@ class AppTheme {
         style: SegmentedButton.styleFrom(
           backgroundColor: p.surface,
           foregroundColor: accent.deep,
-          selectedBackgroundColor: accent.primary,
-          selectedForegroundColor: Colors.white,
+          selectedBackgroundColor: p.charcoal,
+          selectedForegroundColor: p.onCharcoal,
           side: BorderSide(color: p.border),
           textStyle: const TextStyle(
             fontSize: 14,
@@ -386,23 +396,23 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: accent.deep,
-        contentTextStyle: const TextStyle(
-          color: Colors.white,
+        backgroundColor: p.charcoal,
+        contentTextStyle: TextStyle(
+          color: p.onCharcoal,
           fontWeight: FontWeight.w600,
           fontFamily: fontFamily,
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: p.background,
+        backgroundColor: p.pastelBackground,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: p.surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
       cardTheme: CardThemeData(
         color: p.surface,

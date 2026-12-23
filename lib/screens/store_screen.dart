@@ -11,7 +11,10 @@ import '../design_system/motion.dart';
 /// wishlist, add-to-cart. Availability is confirmed at checkout;
 /// orders persist (see cart_screen.dart).
 class StoreScreen extends StatefulWidget {
-  const StoreScreen({super.key});
+  /// Preselected category pill (e.g. Health → Grooming opens the
+  /// store already filtered to grooming products).
+  final String? initialCategory;
+  const StoreScreen({super.key, this.initialCategory});
   @override
   State<StoreScreen> createState() => _StoreScreenState();
 }
@@ -20,7 +23,7 @@ enum _Sort { featured, priceLow, priceHigh, rating }
 
 class _StoreScreenState extends State<StoreScreen> {
   final _search = TextEditingController();
-  String _category = 'All';
+  late String _category = widget.initialCategory ?? 'All';
   String _species = 'All';
   String _query = '';
   _Sort _sort = _Sort.featured;
@@ -76,9 +79,9 @@ class _StoreScreenState extends State<StoreScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: BColors.background,
+      backgroundColor: Color(0xFFF4F3F0),
       appBar: AppBar(
-        backgroundColor: BColors.background,
+        backgroundColor: Color(0xFFF4F3F0),
         title: const Text('Store'),
         leading: IconButton(
           tooltip: 'Back',
@@ -99,7 +102,7 @@ class _StoreScreenState extends State<StoreScreen> {
               tooltip: 'Cart',
               icon: AnimatedBadge(
                 count: LocalStore.cartCount,
-                backgroundColor: BColors.burgundy,
+                backgroundColor: Color(0xFF171717),
                 child: const Icon(Icons.shopping_cart_rounded),
               ),
               onPressed: () => Navigator.of(context)
@@ -123,13 +126,13 @@ class _StoreScreenState extends State<StoreScreen> {
                     style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w800,
-                      color: BColors.ink,
+                      color: Color(0xFF282828),
                     ),
                   ),
                   const SizedBox(height: 6),
                   const Text(
                     'Food, toys, grooming and care essentials.',
-                    style: TextStyle(color: BColors.muted),
+                    style: TextStyle(color: Color(0xFF76716C)),
                   ),
                   const SizedBox(height: 14),
                   const StatusBanner(
@@ -156,14 +159,14 @@ class _StoreScreenState extends State<StoreScreen> {
                               }),
                             ),
                       filled: true,
-                      fillColor: BColors.surface,
+                      fillColor: Colors.white,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(999),
-                        borderSide: const BorderSide(color: BColors.border),
+                        borderSide: const BorderSide(color: Color(0xFFE2DED8)),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(999),
-                        borderSide: const BorderSide(color: BColors.border),
+                        borderSide: const BorderSide(color: Color(0xFFE2DED8)),
                       ),
                     ),
                   ),
@@ -213,13 +216,15 @@ class _StoreScreenState extends State<StoreScreen> {
                           size: 16,
                           color: _wishlistOnly
                               ? Colors.white
-                              : BColors.burgundy,
+                              : Color(0xFF171717),
                         ),
                         selected: _wishlistOnly,
-                        selectedColor: BColors.burgundy,
-                        backgroundColor: BColors.chipFill,
+                        selectedColor: Color(0xFF171717),
+                        backgroundColor: Color(0xFFEDE9E3),
                         labelStyle: TextStyle(
-                          color: _wishlistOnly ? Colors.white : BColors.ink,
+                          color: _wishlistOnly
+                              ? Colors.white
+                              : Color(0xFF282828),
                           fontWeight: FontWeight.w700,
                         ),
                         showCheckmark: false,
@@ -261,14 +266,14 @@ class _StoreScreenState extends State<StoreScreen> {
                       AnimatedCounter(
                         value: products.length,
                         style: const TextStyle(
-                          color: BColors.muted,
+                          color: Color(0xFF76716C),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       const Text(
                         ' products in catalog',
                         style: TextStyle(
-                          color: BColors.muted,
+                          color: Color(0xFF76716C),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -339,11 +344,11 @@ class ProductCard extends StatelessWidget {
     return PressScale(
       child: Card(
         margin: EdgeInsets.zero,
-        color: BColors.surface,
+        color: Colors.white,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: BColors.border),
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: Color(0xFFE2DED8)),
         ),
         child: InkWell(
           onTap: () => Navigator.of(context).push(
@@ -361,7 +366,7 @@ class ProductCard extends StatelessWidget {
                     VetHero(
                       tag: VetHero.productTag(product.id),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(22),
                         child: Image.asset(
                           product.imagePath,
                           width: double.infinity,
@@ -369,11 +374,11 @@ class ProductCard extends StatelessWidget {
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => Container(
                             height: 118,
-                            color: BColors.softAccent,
+                            color: Color(0xFFDCD1ED),
                             child: const Icon(
                               Icons.shopping_bag_rounded,
                               size: 40,
-                              color: BColors.burgundy,
+                              color: Color(0xFF171717),
                             ),
                           ),
                         ),
@@ -393,7 +398,7 @@ class ProductCard extends StatelessWidget {
                             wished
                                 ? Icons.favorite_rounded
                                 : Icons.favorite_border_rounded,
-                            color: BColors.burgundy,
+                            color: Color(0xFF171717),
                             size: 20,
                           ),
                           onPressed: () =>
@@ -410,7 +415,7 @@ class ProductCard extends StatelessWidget {
                       const Icon(
                         Icons.star_rounded,
                         size: 15,
-                        color: BColors.star,
+                        color: Color(0xFFD9A441),
                       ),
                       const SizedBox(width: 3),
                       Flexible(
@@ -422,7 +427,7 @@ class ProductCard extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: BColors.muted,
+                            color: Color(0xFF76716C),
                           ),
                         ),
                       ),
@@ -437,7 +442,7 @@ class ProductCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: BColors.muted,
+                          color: Color(0xFF76716C),
                         ),
                       ),
                     ),
@@ -451,12 +456,15 @@ class ProductCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w800,
-                    color: BColors.ink,
+                    color: Color(0xFF282828),
                   ),
                 ),
                 Text(
                   'For ${product.species}',
-                  style: const TextStyle(color: BColors.muted, fontSize: 12),
+                  style: const TextStyle(
+                    color: Color(0xFF76716C),
+                    fontSize: 12,
+                  ),
                 ),
                 const Spacer(),
                 Row(
@@ -472,7 +480,7 @@ class ProductCard extends StatelessWidget {
                               formatPkr(product.compareAtPkr!),
                               style: const TextStyle(
                                 fontSize: 11.5,
-                                color: BColors.muted,
+                                color: Color(0xFF76716C),
                                 decoration: TextDecoration.lineThrough,
                               ),
                             ),
@@ -480,7 +488,7 @@ class ProductCard extends StatelessWidget {
                             formatPkr(product.pricePkr),
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
-                              color: BColors.burgundyDark,
+                              color: Color(0xFF282828),
                             ),
                           ),
                         ],
@@ -490,7 +498,7 @@ class ProductCard extends StatelessWidget {
                       enabled: !product.fromFirestore || product.inStock,
                       child: FilledButton(
                         style: FilledButton.styleFrom(
-                          backgroundColor: BColors.burgundy,
+                          backgroundColor: Color(0xFF171717),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 8,
@@ -561,9 +569,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: BColors.background,
+      backgroundColor: Color(0xFFF4F3F0),
       appBar: AppBar(
-        backgroundColor: BColors.background,
+        backgroundColor: Color(0xFFF4F3F0),
         title: const Text('Product'),
         leading: IconButton(
           tooltip: 'Back',
@@ -577,7 +585,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               tooltip: 'Cart',
               icon: AnimatedBadge(
                 count: LocalStore.cartCount,
-                backgroundColor: BColors.burgundy,
+                backgroundColor: Color(0xFF171717),
                 child: const Icon(Icons.shopping_cart_rounded),
               ),
               onPressed: () => Navigator.of(context)
@@ -609,11 +617,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => Container(
                               height: 300,
-                              color: BColors.softAccent,
+                              color: Color(0xFFDCD1ED),
                               child: const Icon(
                                 Icons.shopping_bag_rounded,
                                 size: 72,
-                                color: BColors.burgundy,
+                                color: Color(0xFF171717),
                               ),
                             ),
                           ),
@@ -627,7 +635,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     style: const TextStyle(
                       fontSize: 25,
                       fontWeight: FontWeight.w800,
-                      color: BColors.ink,
+                      color: Color(0xFF282828),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -637,14 +645,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         const Icon(
                           Icons.star_rounded,
                           size: 18,
-                          color: BColors.star,
+                          color: Color(0xFFD9A441),
                         ),
                         const SizedBox(width: 4),
                         Text(
                           '${p.rating.toStringAsFixed(1)} · ${p.reviews} reviews',
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
-                            color: BColors.muted,
+                            color: Color(0xFF76716C),
                           ),
                         ),
                       ],
@@ -663,8 +671,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               : Icons.cancel_rounded,
                           size: 16,
                           color: (!p.fromFirestore || p.inStock)
-                              ? BColors.success
-                              : BColors.warning,
+                              ? Color(0xFF2F6B5E)
+                              : Color(0xFF8A6D1F),
                         ),
                         label: Text(
                           !p.fromFirestore
@@ -685,7 +693,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         style: const TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.w800,
-                          color: BColors.burgundyDark,
+                          color: Color(0xFF282828),
                         ),
                       ),
                       if (p.fromFirestore && p.compareAtPkr != null) ...[
@@ -695,7 +703,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           child: Text(
                             formatPkr(p.compareAtPkr!),
                             style: const TextStyle(
-                              color: BColors.muted,
+                              color: Color(0xFF76716C),
                               decoration: TextDecoration.lineThrough,
                             ),
                           ),
@@ -751,7 +759,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           wished
                               ? Icons.favorite_rounded
                               : Icons.favorite_border_rounded,
-                          color: BColors.burgundy,
+                          color: Color(0xFF171717),
                         ),
                         label: Text(wished ? 'Wishlisted' : 'Wishlist'),
                       ),
@@ -761,7 +769,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           enabled: !p.fromFirestore || p.inStock,
                           child: FilledButton.icon(
                             style: FilledButton.styleFrom(
-                              backgroundColor: BColors.burgundy,
+                              backgroundColor: Color(0xFF171717),
                               padding: const EdgeInsets.symmetric(vertical: 15),
                             ),
                             onPressed: (!p.fromFirestore || p.inStock)
