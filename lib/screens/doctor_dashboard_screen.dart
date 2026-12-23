@@ -61,7 +61,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   }
 
   Future<void> _init() async {
-    await LocalStore.ensureLoaded();
     final uid = _uid;
     if (uid != null) {
       try {
@@ -75,6 +74,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
         _isDoctor = false;
       }
     }
+    // Do not load the doctor's private workspace for signed-out or
+    // non-doctor users. The locked state can render immediately.
+    if (_isDoctor) await LocalStore.ensureLoaded();
     if (mounted) setState(() => _checkingRole = false);
   }
 
