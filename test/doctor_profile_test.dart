@@ -285,7 +285,9 @@ void main() {
   });
 
   group('firestore.rules doctor photo guards (static)', () {
-    final rules = File('firestore.rules').readAsStringSync();
+    final rules = File('firestore.rules')
+        .readAsStringSync()
+        .replaceAll('\r\n', '\n');
 
     test('photoBase64 is size-capped on doctors/{doctorId}', () {
       expect(rules, contains('d.photoBase64.size() <= 245760'));
