@@ -58,7 +58,9 @@ service cloud.firestore {
         && optStr(request.resource.data, 'displayName', 120)
         && optStr(request.resource.data, 'email', 254)
         && request.resource.data.get('fcmTokens', []) is list
-        && request.resource.data.get('fcmTokens', []).size() <= 10;
+        && request.resource.data.get('fcmTokens', []).size() <= 10
+        && request.resource.data.get('aiConsent', false) is bool
+        && request.resource.data.get('aiConsentUpdatedAt', request.time) is timestamp;
       allow update: if isAdmin()
         || (isSelf(userId)
           // Role immutable for the owner; a shell doc created first by
@@ -82,7 +84,9 @@ service cloud.firestore {
           && optStr(request.resource.data, 'specialization', 120)
           && optStr(request.resource.data, 'fee', 40)
           && request.resource.data.get('fcmTokens', []) is list
-          && request.resource.data.get('fcmTokens', []).size() <= 10);
+          && request.resource.data.get('fcmTokens', []).size() <= 10
+          && request.resource.data.get('aiConsent', false) is bool
+          && request.resource.data.get('aiConsentUpdatedAt', request.time) is timestamp);
       allow delete: if isSelf(userId) || isAdmin();
     }
 
