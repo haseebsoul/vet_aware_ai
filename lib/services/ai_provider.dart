@@ -8,13 +8,12 @@ import 'firebase_auth_service.dart';
 
 /// Secure AI chat client for VetAware.
 ///
-/// There is deliberately NO provider key, provider URL or direct provider
-/// HTTP call in the client: nothing here reads `--dart-define` values, so
-/// no key can be baked into a shipped binary. Live AI goes through the
-/// authenticated Firebase callable `aiChat` (see `functions/index.js`),
-/// which holds the provider key in Secret Manager, re-checks auth and
-/// consent server-side, rate-limits per user, and fails honestly with
-/// `unimplemented` when the server secret is not configured.
+/// There is deliberately NO provider key in the client. Live AI uses the
+/// optional Firebase-authenticated Cloudflare Worker backend when
+/// `VETAWARE_AI_WORKER_URL` is supplied at build time; otherwise it uses the
+/// authenticated Firebase callable `aiChat`. Both backends re-check sign-in
+/// and consent server-side. The Worker uses the Cloudflare Workers AI free
+/// allocation and never exposes a model key to the app.
 ///
 /// Until a callable reply actually succeeds, callers must not claim live
 /// AI is available: on [AiUnavailableException] the UI falls back to the
@@ -85,7 +84,7 @@ class AiException implements Exception {
   String toString() => message;
 }
 
-/// The callable could not produce a live reply. This is the signal to
+/// The configured secure backend could not produce a live reply. This is the signal to
 /// fall back to guided triage and label it as such.
 class AiUnavailableException extends AiException {
   const AiUnavailableException([
@@ -174,7 +173,7 @@ class AiContextBuilder {
 
 /// Transport seam for tests: sends the callable payload and returns the
 /// callable result data as a map. The production implementation is
-/// [_firebaseAiChat]; tests inject a fake so no Firebase/network is used.
+/// [_configuredAiChat]; tests inject a fake so no Firebase/network is used.
 typedef AiCallable = Future<Map<String, dynamic>> Function(
   Map<String, dynamic> payload,
 );
