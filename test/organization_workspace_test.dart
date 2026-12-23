@@ -74,7 +74,7 @@ void main() {
       final end = rules.indexOf('function str(', start);
       expect(end, greaterThan(start));
       final block = rules.substring(start, end);
-      expect(block, contains('/doctors/$(uid())'));
+      expect(block, contains(r'/doctors/$(uid())'));
       expect(block, contains(".data.get('verified', false) == true"));
       expect(block, isNot(contains('doctorVerified')));
     });
