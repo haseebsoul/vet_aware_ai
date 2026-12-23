@@ -1,4 +1,4 @@
-# First administrator custom claim
+# Administrator custom claims
 
 The app currently keeps a legacy Firestore role fallback so the Spark
 project can continue to authorize its existing admin account without
@@ -6,7 +6,7 @@ Cloud Functions. The backend source also supports `admin: true` custom
 claims, but callable deployment is not available under the project's
 zero-paid Firebase Spark constraint.
 
-## Bootstrap the first admin claim (Spark-compatible)
+## Bootstrap an admin claim (Spark-compatible)
 
 1. In Firebase Console, identify the intended administrator's Firebase
    Authentication UID.
@@ -29,7 +29,7 @@ zero-paid Firebase Spark constraint.
 6. Sign out and back in (or force-refresh the ID token). Verify that the
    account can still access the admin dashboard.
 
-The script refuses to run without a UID, the explicit `--confirm` flag,
+Run the script once for each account that is granted the `admin` Firestore role while callable Functions are unavailable. The script refuses to run without a UID, the explicit `--confirm` flag,
 a service-account credential path, an existing Auth user, and an
 existing `users/{uid}` document whose role is already `admin`. It
 preserves unrelated custom claims and changes no other user's data.
@@ -37,9 +37,10 @@ preserves unrelated custom claims and changes no other user's data.
 ## Important limitations
 
 - This grants the Auth custom claim; it does not deploy Cloud Functions.
-- The current app's admin UI still uses Firestore role writes for its
-  Spark-compatible workflow. Those writes do not automatically refresh
-  custom claims. Use this one-time script for the initial claim.
+- The admin UI now prefers the `updateUserRole` and `verifyDoctor` callables.
+  If those callables are unavailable on Spark, it falls back to Firestore
+  role writes and explicitly reports that custom claims were not updated.
+  Use this script for each promoted admin until the callable is deployed.
 - Do not remove the legacy Firestore role fallback from
   `firestore.rules` until all required claims have been granted and
   tested. Removing it prematurely can lock out the admin account.
