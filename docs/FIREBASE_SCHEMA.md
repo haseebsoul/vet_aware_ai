@@ -22,6 +22,7 @@ the client still stores sample/demo data, that is called out honestly.
 | Custom claim `doctorVerified` | bool, informational only | `verifyDoctor` callable | not used for authorization; Firestore `doctors/{uid}.verified` is authoritative and revocable on Spark |
 | `doctors/{uid}.verified` | bool | admin only (`verifyDoctor`) | directory UI, rules fallback |
 | `users/{uid}.credentialStatus` | `none` \| `pendingVerification` \| `verified` \| `rejected` | user may only set `pendingVerification`; admin sets the rest | doctor UI |
+| `users/{uid}.aiConsent` | boolean, explicit opt-in required for live AI; `aiConsentUpdatedAt` timestamp | owner may update only their own consent fields; Worker and callable re-check on every request | AI request authorization |
 
 Rules guarantee: nobody can self-verify, self-promote to admin, or set
 `verified*`/`admin`/`claims` fields. **Migration TODO:** grant the
