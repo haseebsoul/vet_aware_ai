@@ -1,53 +1,75 @@
 # VetAware AI
 
-VetAware AI is a Flutter application for pet owners. This project currently implements the interactive in-memory application flow required for CSC303 Assignment 3.
+Pet profiles, vaccination records and guided care checks for pet owners.
+Built with Flutter; accounts and pet data are backed by Firebase
+(Authentication + Cloud Firestore).
 
-## Assignment 3 features
+## What the app does
 
-- **Pet entity:** A Dart `Pet` model represents each pet.
-- **In-memory data:** `dummyPets` provides five starter Pet objects. A shared app-session `petCollection` keeps added pets available while navigating between screens. Data resets when the app process restarts; Firebase and remote storage are not required for Assignment 3.
-- **Pet list:** My Pets displays the entities with `ListView.builder` and the reusable `PetCard` widget.
-- **Pet details:** Selecting a My Pets card or one of the Home pet previews sends the matching Pet object to the Pet Profile screen.
-- **Add Pet form:** The form uses `Form`, `TextFormField`, and `TextEditingController`. It validates the pet name, breed, and age (0–30).
-- **Return data:** Saving the form returns a new Pet with `Navigator.pop(context, pet)`. The list screen receives it and updates the list with `setState`.
-- **Feedback:** A SnackBar confirms that a pet was added.
-- **Navigation:** The app includes Welcome, Login, Sign Up, Home, My Pets, Check, Learn, Profile, Add Pet, and Pet Profile screens. The five main sections use a shared bottom navigation bar.
-- **Bonus:** A Hero animation connects a pet's list image to its detail image.
+- **Accounts** — email/password sign-up, sign-in, password reset and
+  sign-out via Firebase Auth. Your name/email shown in the app come from
+  your account.
+- **My Pets** — create, edit, search, favourite and delete pet profiles
+  (species, breed, age, date of birth, gender, weight, photo, notes).
+  Pets are stored in Firestore at `users/{your-uid}/pets` and are only
+  accessible to your signed-in account (enforced by `firestore.rules`).
+  Photos are compressed and stored with the pet record.
+- **Vaccination records** — status is shown honestly as *Vaccinated*,
+  *Not vaccinated* or *Unknown*, with vaccine name, date, next due date
+  and clinic when recorded. Older records using the legacy `isVaccinated`
+  flag are migrated automatically.
+- **Health Check** — a 3-step guided check (choose pet → symptoms,
+  emergency signs, duration, severity → guidance). Emergency red flags
+  (e.g. difficulty breathing, collapse, seizure, suspected poisoning)
+  escalate immediately to "seek veterinary care now".
+- **Learn** — bundled, searchable pet-care articles with category filters.
+  Each article shows its source/review note.
+- **Appearance** — white/cream design with a selectable accent theme
+  (Deep Red, Lavender, Emerald, Warm Orange) in Profile, saved per user
+  on the device.
 
-> Assignment 3 data is kept in memory. Newly added pets are not retained after the app is restarted; persistent storage can be introduced in a later assignment.
+## Health-check disclaimer
 
-## Run the application
+VetAware AI does **not** diagnose illness, does not recommend medication
+or dosages, and does not replace a veterinarian. Health-check output is
+general guidance only. If you are worried about your pet, contact a
+veterinarian; for emergency signs, seek veterinary care immediately.
 
-Install Flutter, then run these commands from the project root:
+## Setup
 
-```powershell
+Prerequisites: Flutter SDK, and a Firebase project with Email/Password
+auth and Cloud Firestore enabled.
+
+```bash
 flutter pub get
-flutter run
+# Generate your own Firebase config (not committed):
+dart pub global activate flutterfire_cli
+flutterfire configure
+flutter run            # or: flutter run -d chrome
 ```
 
-To run in Chrome:
+`lib/firebase_options.dart` and `android/app/google-services.json` are
+gitignored and generated per developer. CI uses the compile-only stub in
+`tool/ci/firebase_options.dart`, so passing CI does not prove live
+Firebase configuration or deployed rules.
 
-```powershell
-flutter run -d chrome
+Deploy rules/hosting with the Firebase CLI:
+
+```bash
+firebase deploy --only firestore:rules
+flutter build web && firebase deploy --only hosting
 ```
 
-## Verify the project
+## Verify
 
-```powershell
+```bash
 flutter analyze
 flutter test
-flutter build web --release
+flutter build web
 ```
 
-The GitHub Actions workflow in `.github/workflows/flutter-ci.yml` runs the analyzer, widget tests, and a release web build on pushes to `main`, `assignment-3-work`, and the Assignment 3 feature branch, plus pull requests targeting `main` or `assignment-3-work`. The widget tests cover the add/detail/back flow, form validation, Home preview routing, all five bottom tabs, and in-memory collection continuity.
+## Notes
 
-## Suggested Assignment 3 demonstration
-
-1. Launch the app and navigate to **My Pets**.
-2. Show the five starter pets.
-3. Open a pet and show its detail screen, then navigate back.
-4. Open **Add Pet** and demonstrate the required-field and age validation.
-5. Enter a valid pet and save it.
-6. Show the updated list count, the new pet card, and the success SnackBar.
-7. Open the newly added pet, show its details and Hero transition, then return to the updated list.
-8. From Home, tap a pet preview and show that the matching Pet Profile opens.
+- Validation limits in the UI mirror `firestore.rules` (e.g. age 0–30).
+- Theme/search preferences are stored locally with `shared_preferences`,
+  keyed per user; no passwords or tokens are stored locally.

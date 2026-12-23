@@ -1,0 +1,12 @@
+{
+  "description": "Firestore security-rules emulator tests (Slice B). Run: npm install && npm test",
+  "devDependencies": {
+    "firebase-tools": "^16.0.1"
+  },
+  "name": "vetaware-rules-tests",
+  "private": true,
+  "scripts": {
+    "test": "cd ../.. && JAVA_TOOL_OPTIONS=\"-Djava.net.preferIPv4Stack=true -Dio.netty.transport.noNative=true ${JAVA_TOOL_OPTIONS:-}\" firebase emulators:exec --only firestore,auth --project demo-vetaware \"env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u all_proxy NODE_USE_ENV_PROXY=0 node tool/rules-tests/rules.test.mjs\""
+  },
+  "type": "module"
+}
