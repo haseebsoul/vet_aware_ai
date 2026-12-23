@@ -10,6 +10,7 @@ import '../services/firebase_auth_service.dart';
 import '../services/local_store.dart';
 import '../services/pet_repository.dart';
 import '../services/slice5_store.dart';
+import '../services/organization_workspace_repository.dart';
 import 'slice5_clinical.dart';
 
 // ---------- shared UI helpers ----------
@@ -1499,39 +1500,59 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
 
 // ---------- Clinic / shelter / vendor dashboards ----------
 class RoleDashboardScreen extends StatefulWidget {
-  final String role; // clinic | shelter | vendor
+  final String role;
   const RoleDashboardScreen({super.key, required this.role});
   @override
   State<RoleDashboardScreen> createState() => _RoleDashboardScreenState();
 }
 
 class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
+  final _repository = OrganizationWorkspaceRepository();
   String? _accountRole;
+  String? _loadError;
+  bool _preparing = true;
+  bool _saving = false;
+
   String get _title => switch (widget.role) {
     'clinic' => 'Clinic workspace',
     'shelter' => 'Shelter workspace',
     _ => 'Vendor workspace',
   };
 
+  String get _description => switch (widget.role) {
+    'clinic' => 'Manage clinic appointments, staff and services.',
+    'shelter' => 'Manage shelter animals, adoption cases and foster placements.',
+    _ => 'Manage vendor products, orders and deliveries.',
+  };
+
+  bool get _canManage => _accountRole == widget.role;
+
   @override
   void initState() {
     super.initState();
-    FirebaseAuthService.fetchRoleValue().then((r) {
-      if (mounted) setState(() => _accountRole = r);
-    });
+    _prepare();
   }
 
-  bool get _isRealRole =>
-      _accountRole == widget.role || _accountRole == 'admin';
+  Future<void> _prepare() async {
+    try {
+      final role = await FirebaseAuthService.fetchRoleValue(forceRefresh: true);
+      _accountRole = role;
+      if (role == widget.role) await _repository.ensureWorkspace(widget.role);
+    } catch (error) {
+      _loadError = error.toString();
+    }
+    if (mounted) setState(() => _preparing = false);
+  }
 
   Future<void> _add() async {
+    if (!_canManage || _saving) return;
     final title = TextEditingController();
     final detail = TextEditingController();
     var category = RoleLogic.categories[widget.role]!.first;
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
+        builder: (context, setDialogState) => AlertDialog(
           title: Text('Add to $_title'),
           content: SingleChildScrollView(
             child: Column(
@@ -1539,12 +1560,13 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
               children: [
                 Wrap(
                   spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    for (final c in RoleLogic.categories[widget.role]!)
+                    for (final item in RoleLogic.categories[widget.role]!)
                       FilterPill(
-                        label: c,
-                        selected: category == c,
-                        onTap: () => setState(() => category = c),
+                        label: item,
+                        selected: category == item,
+                        onTap: () => setDialogState(() => category = item),
                       ),
                   ],
                 ),
@@ -1553,12 +1575,12 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
                   title,
                   'Title',
                   hint: switch (widget.role) {
-                    'clinic' => 'e.g. Milo — vaccination 10 AM',
-                    'shelter' => 'e.g. Bella, 2y Labrador',
-                    _ => 'e.g. Premium cat food 2kg',
+                    'clinic' => 'e.g. Vaccination appointment — 10 AM',
+                    'shelter' => 'e.g. Bella — Labrador, 2 years',
+                    _ => 'e.g. Premium cat food — 2 kg',
                   },
                 ),
-                s5Field(detail, 'Details', lines: 2),
+                s5Field(detail, 'Details', lines: 3),
               ],
             ),
           ),
@@ -1569,154 +1591,217 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Add'),
+              child: const Text('Save'),
             ),
           ],
         ),
       ),
     );
-    if (ok != true || !mounted) return;
+    if (ok != true || !mounted) {
+      title.dispose();
+      detail.dispose();
+      return;
+    }
     if (title.text.trim().isEmpty) {
+      title.dispose();
+      detail.dispose();
       s5Snack(context, 'Enter a title.');
       return;
     }
-    await s5Save(context, {
-      'kind': Slice5Kind.roleItem,
-      'role': widget.role,
-      'category': category,
-      'title': title.text.trim(),
-      'detail': detail.text.trim(),
-      'status': RoleLogic.statuses[widget.role]!.first,
-      'preview': !_isRealRole,
-    }, 'Added to $_title.');
+
+    setState(() => _saving = true);
+    try {
+      await _repository.createRecord(
+        role: widget.role,
+        category: category,
+        title: title.text,
+        detail: detail.text,
+        status: RoleLogic.statuses[widget.role]!.first,
+      );
+      if (mounted) s5Snack(context, 'Saved to your ${widget.role} workspace.');
+    } catch (error) {
+      if (mounted) s5Snack(context, 'Could not save workspace record: $error');
+    } finally {
+      title.dispose();
+      detail.dispose();
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _advance(String id, String current) async {
+    try {
+      await _repository.updateStatus(
+        role: widget.role,
+        recordId: id,
+        status: RoleLogic.nextStatus(widget.role, current),
+      );
+    } catch (error) {
+      if (mounted) s5Snack(context, 'Status update failed: $error');
+    }
+  }
+
+  Future<void> _delete(String id) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete workspace record?'),
+        content: const Text('This permanently removes this record.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Keep'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await _repository.deleteRecord(role: widget.role, recordId: id);
+    } catch (error) {
+      if (mounted) s5Snack(context, 'Delete failed: $error');
+    }
   }
 
   @override
   Widget build(BuildContext context) => s5Scaffold(
     _title,
-    S5Loader(
-      builder: (context) {
-        final items = Slice5Store.ofKind(Slice5Kind.roleItem)
-            .where((r) => r['role'] == widget.role)
-            .toList();
-        final stats = RoleLogic.stats(items);
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
-          children: [
-            if (!_isRealRole) ...[
+    _preparing
+        ? const Center(child: CircularProgressIndicator())
+        : !_canManage
+        ? ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
               SampleBanner(
-                text:
-                    'PERSONAL PLANNER — your account role is '
-                    '"${_accountRole ?? 'owner'}", not "${widget.role}". '
-                    'Items you add are saved to your account as a '
-                    'personal list; they are not published as a '
-                    '${widget.role} workspace.',
+                text: _accountRole == 'admin'
+                    ? 'ADMIN VIEW — sign in with an assigned ${widget.role} account to manage its workspace. This screen does not create personal or sample organization records.'
+                    : 'ACCESS RESTRICTED — this workspace requires a ${widget.role} account. Current account role: ${_accountRole ?? 'unknown'}.',
               ),
               const SizedBox(height: 14),
-            ],
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                for (final c in RoleLogic.categories[widget.role]!)
-                  Chip(
-                    avatar: const Icon(Icons.dashboard_rounded, size: 15),
-                    label: Text('$c: ${stats['cat:$c'] ?? 0}'),
-                  ),
-                Chip(
-                  avatar: const Icon(Icons.summarize_rounded, size: 15),
-                  label: Text('Total: ${stats['total']}'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (items.isEmpty)
               EmptyState(
-                icon: Icons.dashboard_customize_outlined,
-                title: 'Nothing here yet',
-                message: switch (widget.role) {
-                  'clinic' => 'Add appointments, staff and services to run the clinic day.',
-                  'shelter' =>
-                    'Add animals, adoptions and fosters to manage the shelter.',
-                  _ =>
-                    'Add products, orders and deliveries to manage the shop.',
-                },
-                actionLabel: 'Add first item',
-                onAction: _add,
-              )
-            else
-              for (final item in items)
-                s5Card(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                icon: Icons.admin_panel_settings_outlined,
+                title: 'Organization account required',
+                message: _loadError ?? _description,
+              ),
+            ],
+          )
+        : _loadError != null
+        ? EmptyState(
+            icon: Icons.cloud_off_rounded,
+            title: 'Workspace unavailable',
+            message: _loadError!,
+          )
+        : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: _repository.watchRecords(),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return EmptyState(
+                  icon: Icons.cloud_off_rounded,
+                  title: 'Could not load $_title',
+                  message: 'Check your connection and workspace permissions.',
+                );
+              }
+              if (!snapshot.hasData) return const SkeletonList(count: 3);
+              final docs = snapshot.data!.docs;
+              final records = docs.map((d) => d.data()).toList();
+              final stats = RoleLogic.stats(records);
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+                children: [
+                  Text(_description, style: const TextStyle(color: BColors.muted)),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${item['title']}',
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                          if (item['preview'] == true)
-                            const StatusBadge(label: 'PERSONAL'),
-                          const SizedBox(width: 6),
-                          s5SyncChip(item),
-                        ],
-                      ),
-                      Text(
-                        '${item['category']} · status: ${item['status']}',
-                        style: const TextStyle(color: BColors.muted),
-                      ),
-                      if ('${item['detail'] ?? ''}'.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text('${item['detail']}'),
+                      for (final category in RoleLogic.categories[widget.role]!)
+                        Chip(
+                          avatar: const Icon(Icons.dashboard_rounded, size: 15),
+                          label: Text('$category: ${stats['cat:$category'] ?? 0}'),
                         ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          OutlinedButton.icon(
-                            onPressed: () async {
-                              item['status'] = RoleLogic.nextStatus(
-                                widget.role,
-                                '${item['status']}',
-                              );
-                              await s5Save(
-                                context,
-                                item,
-                                'Status: ${item['status']}.',
-                              );
-                            },
-                            icon: const Icon(Icons.next_plan_rounded, size: 16),
-                            label: Text(
-                              'Move to ${RoleLogic.nextStatus(widget.role, '${item['status']}')}',
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Delete item',
-                            icon: const Icon(Icons.delete_outline_rounded),
-                            onPressed: () => Slice5Store.delete(item),
-                          ),
-                        ],
+                      Chip(
+                        avatar: const Icon(Icons.summarize_rounded, size: 15),
+                        label: Text('Total: ${stats['total'] ?? 0}'),
                       ),
                     ],
                   ),
-                ),
-          ],
-        );
-      },
-    ),
-    fab: FloatingActionButton.extended(
-      backgroundColor: BColors.burgundy,
-      foregroundColor: Colors.white,
-      onPressed: _add,
-      icon: const Icon(Icons.add_rounded),
-      label: const Text('Add'),
-    ),
+                  const SizedBox(height: 16),
+                  if (docs.isEmpty)
+                    EmptyState(
+                      icon: Icons.dashboard_customize_outlined,
+                      title: 'Workspace is empty',
+                      message: _description,
+                      actionLabel: 'Add first record',
+                      onAction: _add,
+                    )
+                  else
+                    for (final doc in docs)
+                      s5Card(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '${doc.data()['title'] ?? 'Untitled'}',
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                                StatusBadge(label: '${doc.data()['status'] ?? 'open'}'),
+                              ],
+                            ),
+                            Text(
+                              '${doc.data()['category'] ?? ''}',
+                              style: const TextStyle(color: BColors.muted),
+                            ),
+                            if ('${doc.data()['detail'] ?? ''}'.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Text('${doc.data()['detail']}'),
+                              ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: () => _advance(
+                                    doc.id,
+                                    '${doc.data()['status'] ?? ''}',
+                                  ),
+                                  icon: const Icon(Icons.next_plan_rounded, size: 16),
+                                  label: Text(
+                                    "Move to ${RoleLogic.nextStatus(widget.role, doc.data()['status']?.toString() ?? '')}",
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Delete record',
+                                  icon: const Icon(Icons.delete_outline_rounded),
+                                  onPressed: () => _delete(doc.id),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                ],
+              );
+            },
+          ),
+    fab: _canManage && !_preparing
+        ? FloatingActionButton.extended(
+            backgroundColor: BColors.burgundy,
+            foregroundColor: Colors.white,
+            onPressed: _saving ? null : _add,
+            icon: const Icon(Icons.add_rounded),
+            label: Text(_saving ? 'Saving…' : 'Add record'),
+          )
+        : null,
   );
 }
