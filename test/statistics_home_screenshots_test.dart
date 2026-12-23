@@ -14,6 +14,7 @@ import 'package:vet_aware_ai/screens/home_screen.dart';
 import 'package:vet_aware_ai/services/app_preferences.dart';
 import 'package:vet_aware_ai/services/local_store.dart';
 import 'package:vet_aware_ai/theme/app_theme.dart';
+import 'package:vet_aware_ai/widgets/statistics_panel.dart';
 import 'package:vet_aware_ai/widgets/bottom_nav_bar.dart';
 
 Future<void> loadFonts() async {
@@ -157,12 +158,15 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(e.value());
       await tester.pump(const Duration(milliseconds: 700));
-      await tester.scrollUntilVisible(
-        find.text('Statistic'),
-        500,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pump(const Duration(milliseconds: 300));
+      // Statistic panel sits right after the welcome header: it must be
+      // visible in the first viewport without any scrolling.
+      expect(find.text('Statistic'), findsOneWidget);
+      final panelTop = tester.getTopLeft(find.byType(StatisticsPanel)).dy;
+      final panelBottom = tester.getBottomLeft(find.byType(StatisticsPanel)).dy;
+      expect(panelTop, lessThan(844));
+      expect(panelBottom, greaterThan(panelTop));
+      // Huge vertical bars start above the fold too.
+      expect(find.text('Day'), findsWidgets);
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('../docs/ui-review/statistics-home/${e.key}.png'),

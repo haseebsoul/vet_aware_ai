@@ -205,6 +205,52 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTheme.screenPadding,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 0),
+              const PastelSectionTitle(title: 'Statistic'),
+              const SizedBox(height: 12),
+              ValueListenableBuilder<int>(
+                valueListenable: LocalStore.version,
+                builder: (context, _, _) => StatisticsPanel(
+                  activityLabel: 'Pet care activity',
+                  categoryTitle: "Today's Health by Category",
+                  nowOverride: widget.now,
+                  categories: const [
+                    StatisticCategory('Vaccinations', StatisticsPanel.lavender),
+                    StatisticCategory('Appointments', StatisticsPanel.mint),
+                    StatisticCategory('Vaccination due', StatisticsPanel.blue),
+                    StatisticCategory('Pets added', StatisticsPanel.yellow),
+                  ],
+                  events: [
+                    for (final pet in pets) ...[
+                      if (pet.createdAt != null)
+                        StatisticEvent(pet.createdAt!, 'Pets added'),
+                      for (final r in pet.vaccinationRecords) ...[
+                        if (r.date != null)
+                          StatisticEvent(r.date!, 'Vaccinations'),
+                        if (r.nextDue != null)
+                          StatisticEvent(r.nextDue!, 'Vaccination due'),
+                      ],
+                    ],
+                    for (final a in LocalStore.localAppointments)
+                      if (DateTime.tryParse('${a['dateIso'] ?? ''}') != null)
+                        StatisticEvent(
+                          DateTime.parse('${a['dateIso']}'),
+                          'Appointments',
+                        ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
         _petCarousel(pets, selected),
         const SizedBox(height: 26),
         Padding(
@@ -272,41 +318,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 labels: _rangeLabels,
                 selectedIndex: _range,
                 onSelected: (i) => setState(() => _range = i),
-              ),
-              const SizedBox(height: 26),
-              const PastelSectionTitle(title: 'Statistic'),
-              const SizedBox(height: 12),
-              ValueListenableBuilder<int>(
-                valueListenable: LocalStore.version,
-                builder: (context, _, _) => StatisticsPanel(
-                  activityLabel: 'Pet care activity',
-                  categoryTitle: "Today's Health by Category",
-                  nowOverride: widget.now,
-                  categories: const [
-                    StatisticCategory('Vaccinations', StatisticsPanel.lavender),
-                    StatisticCategory('Appointments', StatisticsPanel.mint),
-                    StatisticCategory('Vaccination due', StatisticsPanel.blue),
-                    StatisticCategory('Pets added', StatisticsPanel.yellow),
-                  ],
-                  events: [
-                    for (final pet in pets) ...[
-                      if (pet.createdAt != null)
-                        StatisticEvent(pet.createdAt!, 'Pets added'),
-                      for (final r in pet.vaccinationRecords) ...[
-                        if (r.date != null)
-                          StatisticEvent(r.date!, 'Vaccinations'),
-                        if (r.nextDue != null)
-                          StatisticEvent(r.nextDue!, 'Vaccination due'),
-                      ],
-                    ],
-                    for (final a in LocalStore.localAppointments)
-                      if (DateTime.tryParse('${a['dateIso'] ?? ''}') != null)
-                        StatisticEvent(
-                          DateTime.parse('${a['dateIso']}'),
-                          'Appointments',
-                        ),
-                  ],
-                ),
               ),
               const SizedBox(height: 26),
               const PastelSectionTitle(title: 'Quick actions'),

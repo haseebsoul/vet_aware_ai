@@ -305,7 +305,7 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
           ),
           const SizedBox(height: 16),
           SizedBox(
-            height: 190,
+            height: 240,
             child: Stack(
               children: [
                 Positioned.fill(child: CustomPaint(painter: _HatchPainter())),
@@ -329,10 +329,10 @@ class _StatisticsPanelState extends State<StatisticsPanel> {
                             AnimatedContainer(
                               duration: const Duration(milliseconds: 450),
                               curve: Curves.easeOutCubic,
-                              width: 34,
+                              width: 40,
                               height: maxCount == 0
-                                  ? 12
-                                  : 12 + 100 * (bucket.count / maxCount),
+                                  ? 16
+                                  : 16 + 150 * (bucket.count / maxCount),
                               decoration: BoxDecoration(
                                 gradient: bucket.active
                                     ? const LinearGradient(

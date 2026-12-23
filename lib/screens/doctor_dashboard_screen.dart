@@ -610,6 +610,41 @@ class DoctorHomeComposition extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 22),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 0),
+              const PastelSectionTitle(title: 'Statistic'),
+              const SizedBox(height: 12),
+              StatisticsPanel(
+                activityLabel: 'Appointment activity',
+                categoryTitle: "Today's Practice by Category",
+                categories: const [
+                  StatisticCategory('Requested', StatisticsPanel.lavender),
+                  StatisticCategory('Confirmed', StatisticsPanel.mint),
+                  StatisticCategory('Completed', StatisticsPanel.blue),
+                  StatisticCategory('Cancelled', StatisticsPanel.yellow),
+                ],
+                events: [
+                  for (final c in cases)
+                    if (DateTime.tryParse('${c['dateIso'] ?? ''}') != null)
+                      StatisticEvent(
+                        DateTime.parse('${c['dateIso']}'),
+                        switch ('${c['status'] ?? 'requested'}') {
+                          'confirmed' => 'Confirmed',
+                          'completed' => 'Completed',
+                          'cancelled' || 'declined' => 'Cancelled',
+                          _ => 'Requested',
+                        },
+                      ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
         _caseCarousel(context, upcoming, requested),
         const SizedBox(height: 26),
         Padding(
@@ -762,32 +797,6 @@ class DoctorHomeComposition extends StatelessWidget {
                 icon: Icons.bar_chart_rounded,
                 color: p.pastelBlue,
                 onTap: () => Navigator.of(context).pushNamed('/statistics'),
-              ),
-              const SizedBox(height: 26),
-              const PastelSectionTitle(title: 'Statistic'),
-              const SizedBox(height: 12),
-              StatisticsPanel(
-                activityLabel: 'Appointment activity',
-                categoryTitle: "Today's Practice by Category",
-                categories: const [
-                  StatisticCategory('Requested', StatisticsPanel.lavender),
-                  StatisticCategory('Confirmed', StatisticsPanel.mint),
-                  StatisticCategory('Completed', StatisticsPanel.blue),
-                  StatisticCategory('Cancelled', StatisticsPanel.yellow),
-                ],
-                events: [
-                  for (final c in cases)
-                    if (DateTime.tryParse('${c['dateIso'] ?? ''}') != null)
-                      StatisticEvent(
-                        DateTime.parse('${c['dateIso']}'),
-                        switch ('${c['status'] ?? 'requested'}') {
-                          'confirmed' => 'Confirmed',
-                          'completed' => 'Completed',
-                          'cancelled' || 'declined' => 'Cancelled',
-                          _ => 'Requested',
-                        },
-                      ),
-                ],
               ),
               const SizedBox(height: 16),
               reviewsSummary,
