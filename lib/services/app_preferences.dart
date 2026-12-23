@@ -190,7 +190,14 @@ class AppPreferences {
   }
 
   static Future<void> setAiConsent(bool value, {String? userId}) async {
-    final uid = userId ?? FirebaseAuthService.currentUser?.uid;
+    String? uid = userId;
+    if (uid == null) {
+      try {
+        uid = FirebaseAuthService.currentUser?.uid;
+      } catch (_) {
+        uid = null;
+      }
+    }
     final localUserId = uid ?? 'guest';
     try {
       await _prefs.setBool('$_aiConsentPrefix$localUserId', value);
