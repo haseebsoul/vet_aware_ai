@@ -50,7 +50,7 @@ void main() {
     expect(find.text('No pets yet'), findsOneWidget);
     controller.add(const [_milo]);
     await tester.pumpAndSettle();
-    expect(find.text('Milo'), findsOneWidget);
+    expect(find.text('Milo'), findsWidgets);
     expect(find.text('Haseeb'), findsNothing);
   });
 

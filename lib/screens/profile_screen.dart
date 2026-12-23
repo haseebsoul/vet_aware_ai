@@ -9,6 +9,10 @@ import '../services/sound_service.dart';
 import '../services/firebase_auth_service.dart';
 import '../services/health_check_service.dart';
 import '../services/local_store.dart';
+import '../services/profile_photo_service.dart';
+
+import 'package:image_picker/image_picker.dart';
+
 import '../services/pet_repository.dart';
 import '../theme/app_theme.dart';
 import '../widgets/logout_button.dart';
@@ -261,18 +265,7 @@ class ProfileScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(20),
                   child: Row(
                     children: [
-                      CircleAvatar(
-                        radius: 32,
-                        backgroundColor: Color(0xFF171717),
-                        child: Text(
-                          initials,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
+                      _ProfilePhotoAvatar(initials: initials),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(
@@ -666,6 +659,123 @@ class _SettingsIcon extends StatelessWidget {
         shape: BoxShape.circle,
       ),
       child: Icon(icon, size: 19, color: Color(0xFF282828)),
+    );
+  }
+}
+
+/// Profile photo with upload: tap to choose camera/gallery; the saved
+/// photo drives every avatar icon via [ProfilePhotoService.photo].
+class _ProfilePhotoAvatar extends StatelessWidget {
+  final String initials;
+  const _ProfilePhotoAvatar({required this.initials});
+
+  Future<void> _pick(BuildContext context) async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Profile photo',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: const Icon(Icons.photo_camera_rounded),
+                title: const Text('Take a photo'),
+                onTap: () => Navigator.pop(sheet, ImageSource.camera),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_rounded),
+                title: const Text('Choose from gallery'),
+                onTap: () => Navigator.pop(sheet, ImageSource.gallery),
+              ),
+              if (ProfilePhotoService.photo.value != null)
+                ListTile(
+                  leading: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: Color(0xFFB3261E),
+                  ),
+                  title: const Text('Remove photo'),
+                  onTap: () async {
+                    Navigator.pop(sheet);
+                    await ProfilePhotoService.remove();
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (source == null || !context.mounted) return;
+    try {
+      final saved = await ProfilePhotoService.pickAndSave(source);
+      if (saved && context.mounted) {
+        showSnack(
+          context,
+          'Profile photo saved — it now shows on your profile icon.',
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        showSnack(context, 'Profile photo could not be saved. $e');
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ProfilePhotoService.ensureLoaded();
+    return ValueListenableBuilder<String?>(
+      valueListenable: ProfilePhotoService.photo,
+      builder: (context, photo, _) => InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () => _pick(context),
+        child: Stack(
+          children: [
+            CircleAvatar(
+              radius: 32,
+              backgroundColor: const Color(0xFF713C4D),
+              backgroundImage: photo != null && photo.isNotEmpty
+                  ? MemoryImage(base64Decode(photo))
+                  : null,
+              child: photo == null || photo.isEmpty
+                  ? Text(
+                      initials,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    )
+                  : null,
+            ),
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF171717),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.photo_camera_rounded,
+                  size: 14,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

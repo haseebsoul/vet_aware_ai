@@ -21,7 +21,7 @@ class NotificationBellButton extends StatelessWidget {
             isLabelVisible: unread > 0,
             label: Text('$unread'),
             backgroundColor: Color(0xFF171717),
-            child: const Icon(Icons.notifications_rounded),
+            child: const Icon(Icons.notifications_rounded, color: Color(0xFF171717)),
           ),
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute<void>(

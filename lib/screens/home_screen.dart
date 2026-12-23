@@ -13,6 +13,7 @@ import '../widgets/logout_button.dart';
 import '../widgets/pet_actions.dart';
 import '../widgets/pet_image.dart';
 import '../widgets/statistics_panel.dart';
+import '../widgets/image_gallery.dart';
 import 'doctors_screen.dart';
 import 'notifications_screen.dart';
 import 'pet_care_awareness_screen.dart';
@@ -150,11 +151,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: context.palette.surface,
+                  color: const Color(0xFFC8DFDC),
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: context.palette.border.withValues(alpha: 0.6),
-                  ),
+                  border: Border.all(color: const Color(0xFF713C4D), width: 2),
                 ),
                 child: const NotificationBellButton(),
               ),
@@ -381,6 +380,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
+              const SizedBox(height: 26),
+              const PastelSectionTitle(title: 'Pet gallery'),
+              const SizedBox(height: 12),
+              const ImageGallery(initialCount: 6),
               const SizedBox(height: 26),
               const PastelSectionTitle(title: 'How can I help?'),
               const SizedBox(height: 12),

@@ -7,6 +7,7 @@ import '../services/firebase_auth_service.dart';
 import '../services/local_store.dart';
 import '../services/pet_repository.dart';
 import '../design_system/motion.dart';
+import '../widgets/image_gallery.dart';
 
 /// Discover — personalised adoption listings (Firestore
 /// `adoptionListings` when seeded, otherwise the bundled catalog;
@@ -221,7 +222,23 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                             ],
                           ],
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 18),
+                        const Text(
+                          'Pet gallery',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF282828),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Scroll photos by category — dogs, cats, grooming, vaccination and clinic care.',
+                          style: TextStyle(color: Color(0xFF76716C)),
+                        ),
+                        const SizedBox(height: 12),
+                        const ImageGallery(),
+                        const SizedBox(height: 18),
                         const StatusBanner(
                           text:
                               'Adoption listings catalog. Send an '

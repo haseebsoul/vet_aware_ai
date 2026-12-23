@@ -105,6 +105,11 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: DiscoverScreen()));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Discover'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('Adoption listings catalog'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.textContaining('Adoption listings catalog'), findsOneWidget);
     expect(find.text('SAMPLE'), findsNothing);
     expect(find.textContaining('sample'), findsNothing);

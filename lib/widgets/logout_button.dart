@@ -67,7 +67,6 @@ class LogoutCircleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return Semantics(
       button: true,
       label: 'Log out',
@@ -80,11 +79,15 @@ class LogoutCircleButton extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: p.surface,
+              color: const Color(0xFF713C4D),
               shape: BoxShape.circle,
-              border: Border.all(color: p.border.withValues(alpha: 0.6)),
+              border: Border.all(color: const Color(0xFFC8DFDC), width: 2),
             ),
-            child: Icon(Icons.logout_rounded, size: 20, color: p.danger),
+            child: const Icon(
+              Icons.logout_rounded,
+              size: 20,
+              color: Colors.white,
+            ),
           ),
         ),
       ),

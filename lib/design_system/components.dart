@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../services/firebase_auth_service.dart';
+import '../services/profile_photo_service.dart';
 import 'tokens.dart';
 
 /// Miniature app preview used by the theme selector: paints a tiny
@@ -174,6 +177,7 @@ class ProfileAvatarButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    ProfilePhotoService.ensureLoaded();
     final name = (displayName ?? FirebaseAuthService.displayName).trim();
     final initial = name.isEmpty ? '?' : name[0].toUpperCase();
     return Semantics(
@@ -182,24 +186,33 @@ class ProfileAvatarButton extends StatelessWidget {
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap ?? () => Navigator.of(context).pushNamed('/profile'),
-        child: Container(
-          width: 44,
-          height: 44,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: context.palette.surface,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: context.palette.border.withValues(alpha: 0.6),
+        child: ValueListenableBuilder<String?>(
+          valueListenable: ProfilePhotoService.photo,
+          builder: (context, photo, _) => Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: const Color(0xFF713C4D),
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFFC8DFDC), width: 2),
             ),
-          ),
-          child: Text(
-            initial,
-            style: TextStyle(
-              color: context.palette.ink,
-              fontWeight: FontWeight.w800,
-              fontSize: 16,
-            ),
+            child: photo != null && photo.isNotEmpty
+                ? Image.memory(
+                    base64Decode(photo),
+                    width: 44,
+                    height: 44,
+                    fit: BoxFit.cover,
+                  )
+                : Text(
+                    initial,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                    ),
+                  ),
           ),
         ),
       ),
@@ -287,7 +300,7 @@ class CircleActionButton extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: p.surface,
+              color: const Color(0xFF171717),
               shape: BoxShape.circle,
               border: Border.all(color: p.border.withValues(alpha: 0.6)),
             ),

@@ -56,6 +56,7 @@ service cloud.firestore {
         && noPrivilegedKeys(request.resource.data.keys())
         && optStr(request.resource.data, 'displayName', 120)
         && optStr(request.resource.data, 'email', 254)
+        && optStr(request.resource.data, 'photoBase64', 245760)
         && request.resource.data.get('fcmTokens', []) is list
         && request.resource.data.get('fcmTokens', []).size() <= 10;
       allow update: if isAdmin()
@@ -80,6 +81,7 @@ service cloud.firestore {
           && optStr(request.resource.data, 'clinic', 160)
           && optStr(request.resource.data, 'specialization', 120)
           && optStr(request.resource.data, 'fee', 40)
+          && optStr(request.resource.data, 'photoBase64', 245760)
           && request.resource.data.get('fcmTokens', []) is list
           && request.resource.data.get('fcmTokens', []).size() <= 10);
       allow delete: if isSelf(userId) || isAdmin();

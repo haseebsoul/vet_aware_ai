@@ -23,6 +23,8 @@ enum _Sort { featured, priceLow, priceHigh, rating }
 
 class _StoreScreenState extends State<StoreScreen> {
   final _search = TextEditingController();
+  final _scroll = ScrollController();
+  int _visible = 12;
   late String _category = widget.initialCategory ?? 'All';
   String _species = 'All';
   String _query = '';
@@ -34,6 +36,12 @@ class _StoreScreenState extends State<StoreScreen> {
   void initState() {
     super.initState();
     LocalStore.ensureLoaded();
+    _scroll.addListener(() {
+      if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 500 &&
+          _visible < _filtered.length) {
+        setState(() => _visible += 12);
+      }
+    });
     CatalogRepository.loadProducts().then((v) {
       for (final product in v) {
         LocalStore.productOverrides[product.id] = product;
@@ -45,6 +53,7 @@ class _StoreScreenState extends State<StoreScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -117,6 +126,7 @@ class _StoreScreenState extends State<StoreScreen> {
           builder: (context, _, _) {
             final products = _filtered;
             return SingleChildScrollView(
+              controller: _scroll,
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -179,11 +189,16 @@ class _StoreScreenState extends State<StoreScreen> {
                           FilterPill(
                             label: c,
                             selected: _category == c,
-                            onTap: () => setState(() => _category = c),
+                            onTap: () => setState(() {
+                              _category = c;
+                              _visible = 12;
+                            }),
                           ),
                       ],
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  _CategoryImageStrip(category: _category, products: _catalog),
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -232,30 +247,111 @@ class _StoreScreenState extends State<StoreScreen> {
                       ),
                       const SizedBox(width: 12),
                       Flexible(
-                        child: DropdownButton<_Sort>(
-                          isExpanded: true,
-                          value: _sort,
-                          underline: const SizedBox.shrink(),
-                          items: const [
-                            DropdownMenuItem(
-                              value: _Sort.featured,
-                              child: Text('Featured'),
-                            ),
-                            DropdownMenuItem(
-                              value: _Sort.priceLow,
-                              child: Text('Price: low to high'),
-                            ),
-                            DropdownMenuItem(
-                              value: _Sort.priceHigh,
-                              child: Text('Price: high to low'),
-                            ),
-                            DropdownMenuItem(
-                              value: _Sort.rating,
-                              child: Text('Top rated'),
-                            ),
+                        child: PopupMenuButton<_Sort>(
+                          tooltip: 'Sort products',
+                          color: Colors.white,
+                          elevation: 8,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          offset: const Offset(0, 48),
+                          onSelected: (v) => setState(() {
+                            _sort = v;
+                            _visible = 12;
+                          }),
+                          itemBuilder: (context) => [
+                            for (final (value, label, icon) in const [
+                              (
+                                _Sort.featured,
+                                'Featured',
+                                Icons.auto_awesome_rounded,
+                              ),
+                              (
+                                _Sort.priceLow,
+                                'Price: low to high',
+                                Icons.arrow_upward_rounded,
+                              ),
+                              (
+                                _Sort.priceHigh,
+                                'Price: high to low',
+                                Icons.arrow_downward_rounded,
+                              ),
+                              (_Sort.rating, 'Top rated', Icons.star_rounded),
+                            ])
+                              PopupMenuItem<_Sort>(
+                                value: value,
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(7),
+                                      decoration: BoxDecoration(
+                                        color: _sort == value
+                                            ? const Color(0xFF171717)
+                                            : const Color(0xFFC8DFDC),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        icon,
+                                        size: 16,
+                                        color: _sort == value
+                                            ? Colors.white
+                                            : const Color(0xFF171717),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        label,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    if (_sort == value)
+                                      const Icon(
+                                        Icons.check_circle_rounded,
+                                        color: Color(0xFF713C4D),
+                                      ),
+                                  ],
+                                ),
+                              ),
                           ],
-                          onChanged: (v) =>
-                              setState(() => _sort = v ?? _Sort.featured),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: const Color(0xFFE2DED8),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.sort_rounded, size: 18),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    switch (_sort) {
+                                      _Sort.featured => 'Featured',
+                                      _Sort.priceLow => 'Price: low to high',
+                                      _Sort.priceHigh => 'Price: high to low',
+                                      _Sort.rating => 'Top rated',
+                                    },
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const Icon(Icons.keyboard_arrow_down_rounded),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -316,7 +412,7 @@ class _StoreScreenState extends State<StoreScreen> {
                                 mainAxisSpacing: 14,
                                 mainAxisExtent: 330,
                               ),
-                          itemCount: products.length,
+                          itemCount: products.take(_visible).length,
                           itemBuilder: (context, i) => ScrollReveal(
                             index: i,
                             child: ProductCard(product: products[i]),
@@ -324,12 +420,105 @@ class _StoreScreenState extends State<StoreScreen> {
                         );
                       },
                     ),
+                  if (products.length > _visible) ...[
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed: () => setState(() => _visible += 12),
+                      icon: const Icon(Icons.expand_more_rounded),
+                      label: Text(
+                        'Load more (${products.length - _visible} remaining)',
+                      ),
+                    ),
+                  ],
                 ],
               ),
             );
           },
         ),
       ),
+    );
+  }
+}
+
+/// Many bundled images for the selected store category, horizontally
+/// scrollable; tapping a tile opens that product.
+class _CategoryImageStrip extends StatelessWidget {
+  final String category;
+  final List<DemoProduct> products;
+  const _CategoryImageStrip({required this.category, required this.products});
+
+  @override
+  Widget build(BuildContext context) {
+    final inCategory = category == 'All'
+        ? products
+        : products.where((p) => p.category == category).toList();
+    // Product tiles plus category pet photos so every category shows
+    // plenty of imagery even with few catalog rows.
+    final petImages = demoAdoptionPets.map((p) => p.imagePath).toList();
+    final tiles = <(String, String, DemoProduct?)>[
+      for (final p in inCategory) (p.imagePath, p.name, p),
+      for (var i = 0; i < petImages.length; i++)
+        (petImages[i], '$category gallery', null),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          category == 'All' ? 'Browse photos' : '$category photos',
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 120,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: tiles.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (context, i) {
+              final tile = tiles[i];
+              return InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: tile.$3 == null
+                    ? null
+                    : () => Navigator.of(context).push(
+                        VetPageRoute<void>(
+                          builder: (_) =>
+                              ProductDetailScreen(product: tile.$3!),
+                        ),
+                      ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Stack(
+                    children: [
+                      Image.asset(
+                        tile.$1,
+                        width: 150,
+                        height: 120,
+                        fit: BoxFit.cover,
+                      ),
+                      Positioned(
+                        left: 8,
+                        right: 8,
+                        bottom: 8,
+                        child: Text(
+                          tile.$2,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            shadows: [Shadow(blurRadius: 6)],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
