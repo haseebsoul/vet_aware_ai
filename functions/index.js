@@ -192,17 +192,17 @@ exports.aiChat = onCall(
     const uid = requireAuth(request);
     const data = request.data || {};
 
-    // Consent gate: explicit per-request consent, and a stored opt-out
-    // on the profile always wins.
+    // Consent gate: explicit per-request consent and an explicit
+    // persisted profile opt-in are both required.
     if (data.consent !== true) {
       throw new HttpsError("failed-precondition",
         "Consent is required before external AI processing.",
         {code: "consent-required"});
     }
     const profile = await db.collection("users").doc(uid).get();
-    if (profile.exists && profile.data().aiConsent === false) {
+    if (!profile.exists || profile.data().aiConsent !== true) {
       throw new HttpsError("failed-precondition",
-        "AI processing is turned off in your profile (aiConsent=false).",
+        "AI processing requires an explicit profile opt-in (aiConsent=true).",
         {code: "consent-required"});
     }
 
