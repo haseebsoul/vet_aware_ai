@@ -257,5 +257,6 @@ void main() {
       });
       await tester.pump(const Duration(milliseconds: 300));
       await expectGoldenIfPresent(tester, '../docs/ui-review/phase5b/${e.key}.png');
+      });
   }
 }
