@@ -88,6 +88,8 @@ jobs:
           python -m py_compile tool/ci/ensure_asset_dirs.py
           node --check functions/index.js
           node --check functions/scripts/grant_admin_claim.js
+          node --check workers/ai-proxy/src/index.js
+          node --test workers/ai-proxy/test/worker.test.js
 
       - name: Install dependencies
         run: flutter pub get
