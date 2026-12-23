@@ -190,14 +190,13 @@ service cloud.firestore {
     }
 
     // ---------- notifications ----------
-    // Recipient manages own center. A sender may address a constrained
-    // notification to another user (senderUid must be self, kind enum,
-    // born unread); server triggers reuse the same deterministic ids so
-    // writes dedupe. Residual spam risk until creation is server-only
-    // (deny client create once functions are deployed).
+    // Client SDKs may write only to their own notification center.
+    // Cross-user notifications are trusted-backend-only: accepting a
+    // senderUid from a client is not proof of a message/appointment/report
+    // relationship and permits inbox spam.
     match /users/{userId}/notifications/{notificationId} {
       allow read, delete: if isSelf(userId);
-      allow create: if signedIn()
+      allow create: if isSelf(userId)
         && request.resource.data.senderUid == uid()
         && request.resource.data.get('read', false) == false
         && request.resource.data.get('kind', 'system') in [
