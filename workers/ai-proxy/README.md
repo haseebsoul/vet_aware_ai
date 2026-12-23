@@ -25,6 +25,8 @@ require Firebase Blaze or a Gemini API key.
 ## One-time Cloudflare setup
 
 1. Create/sign in to a Cloudflare account and remain on the Free plan.
+   If setup asks you to upgrade, enable billing, or add a payment method,
+   stop; do not proceed.
 2. Install Wrangler and authenticate locally:
 
    ```powershell
