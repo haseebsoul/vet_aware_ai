@@ -5,12 +5,14 @@ import '../data/learn_articles.dart';
 import '../design_system/design_system.dart';
 import '../models/pet.dart';
 import '../services/firebase_auth_service.dart';
+import '../services/local_store.dart';
 import '../services/pet_repository.dart';
 import '../theme/app_theme.dart';
 import '../utils/validators.dart';
 import '../widgets/logout_button.dart';
 import '../widgets/pet_actions.dart';
 import '../widgets/pet_image.dart';
+import '../widgets/statistics_panel.dart';
 import 'doctors_screen.dart';
 import 'notifications_screen.dart';
 import 'pet_care_awareness_screen.dart';
@@ -55,6 +57,12 @@ class _HomeScreenState extends State<HomeScreen> {
   static const _rangeLabels = ['Day', 'Week', 'Month'];
 
   String _keyFor(Pet pet, int index) => pet.id ?? 'index-$index';
+
+  @override
+  void initState() {
+    super.initState();
+    LocalStore.ensureLoaded();
+  }
 
   Future<void> _toggleFavourite(Pet pet) async {
     try {
@@ -264,6 +272,41 @@ class _HomeScreenState extends State<HomeScreen> {
                 labels: _rangeLabels,
                 selectedIndex: _range,
                 onSelected: (i) => setState(() => _range = i),
+              ),
+              const SizedBox(height: 26),
+              const PastelSectionTitle(title: 'Statistic'),
+              const SizedBox(height: 12),
+              ValueListenableBuilder<int>(
+                valueListenable: LocalStore.version,
+                builder: (context, _, _) => StatisticsPanel(
+                  activityLabel: 'Pet care activity',
+                  categoryTitle: "Today's Health by Category",
+                  nowOverride: widget.now,
+                  categories: const [
+                    StatisticCategory('Vaccinations', StatisticsPanel.lavender),
+                    StatisticCategory('Appointments', StatisticsPanel.mint),
+                    StatisticCategory('Vaccination due', StatisticsPanel.blue),
+                    StatisticCategory('Pets added', StatisticsPanel.yellow),
+                  ],
+                  events: [
+                    for (final pet in pets) ...[
+                      if (pet.createdAt != null)
+                        StatisticEvent(pet.createdAt!, 'Pets added'),
+                      for (final r in pet.vaccinationRecords) ...[
+                        if (r.date != null)
+                          StatisticEvent(r.date!, 'Vaccinations'),
+                        if (r.nextDue != null)
+                          StatisticEvent(r.nextDue!, 'Vaccination due'),
+                      ],
+                    ],
+                    for (final a in LocalStore.localAppointments)
+                      if (DateTime.tryParse('${a['dateIso'] ?? ''}') != null)
+                        StatisticEvent(
+                          DateTime.parse('${a['dateIso']}'),
+                          'Appointments',
+                        ),
+                  ],
+                ),
               ),
               const SizedBox(height: 26),
               const PastelSectionTitle(title: 'Quick actions'),

@@ -144,3 +144,22 @@ row (counts, run link, clone build) — not by intention or screenshot
 alone. Until then: catalog = bundled fallback, CI = not run on
 `repair/complete-fix`, remote branch = missing 215 binary paths,
 live AI/Storage/Functions = unavailable by zero-paid rule.
+
+## Phase 6 update (2026-12-23)
+
+- Official icon: `assets/icon/vetaware_icon.svg` (1024 master) +
+  `vetaware_icon_1024.png`; sage `#C8DFDC`, burgundy `#713C4D`
+  paw-heart, ivory cross. Android mipmaps, iOS AppIcon set, web
+  favicon + PWA icons regenerated and size-verified locally. These
+  PNGs are binary, so they join the laptop-push list above; the SVG
+  master is text and pushed via connector.
+- CI run 175 analyze failure (missing declared asset directories on
+  the remote checkout): fixed in-repo with `.gitkeep` in every
+  declared asset directory plus `tool/ci/ensure_asset_dirs.py`
+  (recreates dirs, compile-only placeholder fonts when real Manrope
+  binaries are absent — no-op once binaries land) wired into
+  `flutter-ci.yml` before `flutter pub get`, Flutter pinned 3.50.3.
+  Verified locally in a binary-stripped copy: analyze clean.
+  Full CI test/build green still requires the real binary assets
+  (golden/image tests) — that remains the laptop push above; no
+  test was weakened or skipped.

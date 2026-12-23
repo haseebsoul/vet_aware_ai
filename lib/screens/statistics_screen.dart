@@ -6,6 +6,7 @@ import '../services/firebase_auth_service.dart';
 import '../services/local_store.dart';
 import '../services/pet_repository.dart';
 import '../services/slice5_store.dart';
+import '../widgets/statistics_panel.dart';
 
 /// Statistics for both roles, counted only from real dated records:
 ///
@@ -43,17 +44,6 @@ class StatisticsScreen extends StatefulWidget {
   State<StatisticsScreen> createState() => _StatisticsScreenState();
 }
 
-enum _Range { day, week, month, year }
-
-extension on _Range {
-  String get label => switch (this) {
-    _Range.day => 'Day',
-    _Range.week => 'Week',
-    _Range.month => 'Month',
-    _Range.year => 'Year',
-  };
-}
-
 /// One dated real record, tagged with its category.
 class _Event {
   final DateTime date;
@@ -61,17 +51,7 @@ class _Event {
   const _Event(this.date, this.category);
 }
 
-class _Bucket {
-  final String label;
-  final DateTime start; // inclusive, date-only
-  final DateTime end; // exclusive, date-only
-  final bool active;
-  int count = 0;
-  _Bucket(this.label, this.start, this.end, this.active);
-}
-
 class _StatisticsScreenState extends State<StatisticsScreen> {
-  _Range _range = _Range.week;
   late Future<String> _role;
 
   static const _bg = Color(0xFFF4F3F0);
@@ -330,81 +310,6 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     return events;
   }
 
-  List<_Bucket> _buckets() {
-    final now = _now;
-    final today = DateTime(now.year, now.month, now.day);
-    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    switch (_range) {
-      case _Range.day:
-        return [
-          for (var i = 6; i >= 0; i--)
-            _Bucket(
-              weekdays[today.subtract(Duration(days: i)).weekday - 1],
-              today.subtract(Duration(days: i)),
-              today.subtract(Duration(days: i - 1)),
-              i == 0,
-            ),
-        ];
-      case _Range.week:
-        final monday = today.subtract(Duration(days: today.weekday - 1));
-        return [
-          for (var i = 0; i < 7; i++)
-            _Bucket(
-              weekdays[i],
-              monday.add(Duration(days: i)),
-              monday.add(Duration(days: i + 1)),
-              monday.add(Duration(days: i)) == today,
-            ),
-        ];
-      case _Range.month:
-        final first = DateTime(now.year, now.month, 1);
-        final nextMonth = DateTime(now.year, now.month + 1, 1);
-        return [
-          for (var i = 0; i < 7; i++)
-            _Bucket(
-              '${1 + i * 4}',
-              first.add(Duration(days: i * 4)),
-              i == 6 ? nextMonth : first.add(Duration(days: (i + 1) * 4)),
-              !today.isBefore(first.add(Duration(days: i * 4))) &&
-                  today.isBefore(
-                    i == 6 ? nextMonth : first.add(Duration(days: (i + 1) * 4)),
-                  ),
-            ),
-        ];
-      case _Range.year:
-        return [
-          for (var i = 6; i >= 0; i--)
-            _Bucket(
-              months[DateTime(now.year, now.month - i).month - 1],
-              DateTime(now.year, now.month - i, 1),
-              DateTime(now.year, now.month - i + 1, 1),
-              i == 0,
-            ),
-        ];
-    }
-  }
-
-  String get _windowLabel => switch (_range) {
-    _Range.day => 'records in the last 7 days',
-    _Range.week => 'records this week',
-    _Range.month => 'records this month',
-    _Range.year => 'records in the last 7 months',
-  };
-
   // ---- UI -------------------------------------------------------------
 
   Widget _content({
@@ -415,33 +320,18 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     required List<String> notes,
   }) {
     final events = _events(isDoctor, pets, appointments, healthLogs);
-    final buckets = _buckets();
-    final windowStart = buckets.first.start;
-    final windowEnd = buckets.last.end;
-    final inWindow = <_Event>[];
-    for (final e in events) {
-      final day = DateTime(e.date.year, e.date.month, e.date.day);
-      if (day.isBefore(windowStart) || !day.isBefore(windowEnd)) continue;
-      inWindow.add(e);
-      for (final b in buckets) {
-        if (!day.isBefore(b.start) && day.isBefore(b.end)) {
-          b.count++;
-          break;
-        }
-      }
-    }
     final categories = isDoctor
         ? const [
-            ('Appointments', _lavender),
-            ('Clinical notes', _mint),
-            ('Prescriptions', _blue),
-            ('Lab requests', _yellow),
+            StatisticCategory('Appointments', StatisticsPanel.lavender),
+            StatisticCategory('Clinical notes', StatisticsPanel.mint),
+            StatisticCategory('Prescriptions', StatisticsPanel.blue),
+            StatisticCategory('Lab requests', StatisticsPanel.yellow),
           ]
         : const [
-            ('Appointments', _lavender),
-            ('Vaccinations', _mint),
-            ('Medication doses', _blue),
-            ('Pets added', _yellow),
+            StatisticCategory('Appointments', StatisticsPanel.lavender),
+            StatisticCategory('Vaccinations', StatisticsPanel.mint),
+            StatisticCategory('Medication doses', StatisticsPanel.blue),
+            StatisticCategory('Pets added', StatisticsPanel.yellow),
           ];
     final signedOut =
         FirebaseAuthService.uid == null &&
@@ -456,8 +346,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _segmented(),
-              const SizedBox(height: 10),
+              const SizedBox(height: 2),
               Text(
                 isDoctor
                     ? 'Counted from appointments addressed to you and your '
@@ -499,9 +388,15 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 ),
                 const SizedBox(height: 16),
               ],
-              _chartCard(buckets, inWindow.length),
-              const SizedBox(height: 16),
-              _categoryCard(categories, inWindow),
+              StatisticsPanel(
+                events: [
+                  for (final e in events) StatisticEvent(e.date, e.category),
+                ],
+                categories: categories,
+                activityLabel: 'Record activity',
+                categoryTitle: 'Health by Category',
+                nowOverride: widget.nowOverride,
+              ),
               const SizedBox(height: 16),
               _summaryGrid(isDoctor, pets, appointments, healthLogs),
               const SizedBox(height: 16),
@@ -515,296 +410,6 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _segmented() {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        children: [
-          for (final range in _Range.values)
-            Expanded(
-              child: Material(
-                color: range == _range ? _black : Colors.transparent,
-                borderRadius: BorderRadius.circular(999),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: () => setState(() => _range = range),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Text(
-                      range.label,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: range == _range ? Colors.white : _muted,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _chartCard(List<_Bucket> buckets, int total) {
-    final maxCount = buckets.fold<int>(0, (m, b) => b.count > m ? b.count : m);
-    final active = buckets.where((b) => b.active).firstOrNull;
-    // Real share of the window that falls in the current bucket —
-    // the reference black pill, without an invented target.
-    final activeShare = (active == null || total == 0)
-        ? 0
-        : (active.count / total * 100).round();
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Record activity',
-                  style: TextStyle(color: _muted, fontSize: 11.5),
-                ),
-              ),
-              Text(
-                'Window: ${_range.label}',
-                style: const TextStyle(color: _muted, fontSize: 11.5),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Text(
-                  '$total ${total == 1 ? 'record' : 'records'}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: _charcoal,
-                    fontSize: 21,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.4,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: _black,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '$activeShare%',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              if (active != null)
-                Text(
-                  '${active.label}: ${active.count}',
-                  style: const TextStyle(
-                    color: _charcoal,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-            ],
-          ),
-          Text(
-            _windowLabel,
-            style: const TextStyle(color: _muted, fontSize: 11.5),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 190,
-            child: Stack(
-              children: [
-                // Diagonal hatch behind the bars, as in the reference.
-                Positioned.fill(child: CustomPaint(painter: _HatchPainter())),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (final bucket in buckets)
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Text(
-                              '${bucket.count}',
-                              style: TextStyle(
-                                color: bucket.active ? _charcoal : _muted,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Container(
-                              width: 34,
-                              height: maxCount == 0
-                                  ? 12
-                                  : 12 + 100 * (bucket.count / maxCount),
-                              decoration: BoxDecoration(
-                                gradient: bucket.active
-                                    ? const LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: [
-                                          Color(0xFFD9E9E6),
-                                          Color(0xFF8FB8B2),
-                                        ],
-                                      )
-                                    : null,
-                                color: bucket.active
-                                    ? null
-                                    : const Color(0xFFEFEDEA),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              bucket.label,
-                              style: TextStyle(
-                                color: bucket.active ? _charcoal : _muted,
-                                fontSize: 11.5,
-                                fontWeight: bucket.active
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          if (total == 0) ...[
-            const SizedBox(height: 10),
-            const Text(
-              'No records in this period yet.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: _muted, fontSize: 13),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _categoryCard(
-    List<(String, Color)> categories,
-    List<_Event> inWindow,
-  ) {
-    final total = inWindow.length;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            'Health by Category',
-            style: TextStyle(
-              color: _charcoal,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 14),
-          for (var i = 0; i < categories.length; i++) ...[
-            if (i > 0) const SizedBox(height: 12),
-            _categoryRow(
-              categories[i].$1,
-              categories[i].$2,
-              inWindow.where((e) => e.category == categories[i].$1).length,
-              total,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _categoryRow(String label, Color color, int count, int total) {
-    final fraction = total == 0 ? 0.0 : count / total;
-    final percent = (fraction * 100).round();
-    return Row(
-      children: [
-        SizedBox(
-          width: 112,
-          child: Text(
-            label,
-            style: const TextStyle(color: _charcoal, fontSize: 13),
-          ),
-        ),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              // Reference: pastel bar sized by share, % centred inside.
-              // A populated category keeps a minimum width so its
-              // count/% stays readable; zero stays an honest stub.
-              final width = count == 0
-                  ? 0.0
-                  : (fraction * constraints.maxWidth).clamp(
-                      64.0,
-                      constraints.maxWidth,
-                    );
-              return Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  width: width,
-                  height: 28,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: count == 0
-                      ? null
-                      : Text(
-                          '$count · $percent%',
-                          style: const TextStyle(
-                            color: _charcoal,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                ),
-              );
-            },
-          ),
-        ),
-        if (count == 0)
-          const Text('0 · 0%', style: TextStyle(color: _muted, fontSize: 11.5)),
-      ],
     );
   }
 
@@ -927,25 +532,4 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       },
     );
   }
-}
-
-/// Light diagonal hatch behind the chart bars (reference texture).
-class _HatchPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xFFF0EEE9)
-      ..strokeWidth = 7;
-    const step = 26.0;
-    for (var x = -size.height; x < size.width; x += step) {
-      canvas.drawLine(
-        Offset(x, size.height),
-        Offset(x + size.height, 0),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

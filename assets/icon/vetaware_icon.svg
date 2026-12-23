@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>VetAware AI</title>
+  <rect width="1024" height="1024" rx="224" fill="#C8DFDC"/>
+  <g fill="#713C4D">
+    <ellipse cx="252" cy="372" rx="82" ry="118" transform="rotate(-18 252 372)"/>
+    <ellipse cx="420" cy="282" rx="88" ry="128" transform="rotate(-6 420 282)"/>
+    <ellipse cx="604" cy="282" rx="88" ry="128" transform="rotate(6 604 282)"/>
+    <ellipse cx="772" cy="372" rx="82" ry="118" transform="rotate(18 772 372)"/>
+    <path d="M512 856 C430 764 300 676 300 548 C300 462 366 404 442 404 C476 404 500 420 512 444 C524 420 548 404 582 404 C658 404 724 462 724 548 C724 676 594 764 512 856 Z"/>
+  </g>
+  <path fill="#FFFEFC" d="M474 532 h76 v76 h76 v76 h-76 v76 h-76 v-76 h-76 v-76 h76 Z"/>
+</svg>

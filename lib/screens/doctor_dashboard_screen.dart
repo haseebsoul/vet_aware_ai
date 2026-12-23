@@ -15,6 +15,7 @@ import '../design_system/design_system.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/doctor_photo_editor.dart';
 import '../widgets/logout_button.dart';
+import '../widgets/statistics_panel.dart';
 
 /// Doctor workspace, Instagram-style 5-item pill nav:
 /// Home / Dates / Visits / Chats / Profile (availability lives in
@@ -763,51 +764,30 @@ class DoctorHomeComposition extends StatelessWidget {
                 onTap: () => Navigator.of(context).pushNamed('/statistics'),
               ),
               const SizedBox(height: 26),
-              Container(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
-                decoration: BoxDecoration(
-                  color: p.surface,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: p.border.withValues(alpha: 0.55)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Case mix',
-                      style: TextStyle(
-                        color: p.ink,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
+              const PastelSectionTitle(title: 'Statistic'),
+              const SizedBox(height: 12),
+              StatisticsPanel(
+                activityLabel: 'Appointment activity',
+                categoryTitle: "Today's Practice by Category",
+                categories: const [
+                  StatisticCategory('Requested', StatisticsPanel.lavender),
+                  StatisticCategory('Confirmed', StatisticsPanel.mint),
+                  StatisticCategory('Completed', StatisticsPanel.blue),
+                  StatisticCategory('Cancelled', StatisticsPanel.yellow),
+                ],
+                events: [
+                  for (final c in cases)
+                    if (DateTime.tryParse('${c['dateIso'] ?? ''}') != null)
+                      StatisticEvent(
+                        DateTime.parse('${c['dateIso']}'),
+                        switch ('${c['status'] ?? 'requested'}') {
+                          'confirmed' => 'Confirmed',
+                          'completed' => 'Completed',
+                          'cancelled' || 'declined' => 'Cancelled',
+                          _ => 'Requested',
+                        },
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    AnimatedBarChart(
-                      data: [
-                        VetBarDatum(
-                          'Today',
-                          todays.toDouble(),
-                          color: p.pastelMint,
-                        ),
-                        VetBarDatum(
-                          'Requested',
-                          requested.toDouble(),
-                          color: p.pastelLavender,
-                        ),
-                        VetBarDatum(
-                          'Confirmed',
-                          confirmed.toDouble(),
-                          color: p.pastelBlue,
-                        ),
-                        VetBarDatum(
-                          'Completed',
-                          completed.toDouble(),
-                          color: p.pastelYellow,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                ],
               ),
               const SizedBox(height: 16),
               reviewsSummary,
