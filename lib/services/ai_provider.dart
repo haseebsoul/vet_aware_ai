@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:http/http.dart' as http;
 
 import '../models/pet.dart';
 import 'firebase_auth_service.dart';
@@ -187,6 +190,225 @@ Future<Map<String, dynamic>> _firebaseAiChat(
   );
   final result = await callable.call<Map<String, dynamic>>(payload);
   return result.data;
+}
+
+/// Optional Spark-compatible transport. The Worker holds the model binding;
+/// the Flutter binary contains only its public URL, never a provider key.
+Future<Map<String, dynamic>> _configuredAiChat(
+  Map<String, dynamic> payload,
+) async {
+  const workerUrl = String.fromEnvironment('VETAWARE_AI_WORKER_URL');
+  if (workerUrl.trim().isEmpty) return _firebaseAiChat(payload);
+
+  final user = FirebaseAuthService.currentUser;
+  final idToken = await user?.getIdToken();
+  if (idToken == null || idToken.isEmpty) {
+    throw const AiException(
+      AiFailureKind.unauthenticated,
+      'Sign in to use live AI.',
+    );
+  }
+
+  final base = workerUrl.replaceFirst(RegExp(r'/+
+
+/// Live-AI facade over the `aiChat` callable.
+///
+/// Gates, in order, before any network call: signed-in user, explicit
+/// consent, input limits. The server re-checks all three; the client
+/// checks exist so the UI can explain itself and never send data the
+/// user did not agree to share. There are no client retries — the server
+/// rate-limits, and the UI offers guided triage instead of hammering it.
+class AiService {
+  final AiCallable _callable;
+  final bool Function() _isSignedIn;
+
+  AiService({AiCallable? callable, bool Function()? isSignedIn})
+    : _callable = callable ?? _configuredAiChat,
+      _isSignedIn = isSignedIn ?? (() => FirebaseAuthService.isSignedIn);
+
+  bool get isSignedIn => _isSignedIn();
+
+  /// Honest pre-flight label: availability is only known once a call
+  /// succeeds, so this never claims live AI is up.
+  String get statusLabel => isSignedIn
+      ? 'Live AI runs on our secure server when available — otherwise '
+            'guided triage (rule-based).'
+      : 'Sign in for live AI (secure server) — guided triage '
+            '(rule-based) works without an account.';
+
+  /// Sends [history] (ending with the new user message) to `aiChat`.
+  ///
+  /// Throws [AiException] with kind unauthenticated / consentRequired /
+  /// invalidInput / rateLimited, or [AiUnavailableException] when the
+  /// callable is unavailable or unimplemented.
+  Future<AiResponse> reply({
+    Pet? pet,
+    required List<AiMessage> history,
+    required bool consentGiven,
+  }) async {
+    if (!isSignedIn) {
+      throw const AiException(
+        AiFailureKind.unauthenticated,
+        'Sign in to use live AI — it runs through your account so usage '
+        'can be rate-limited and audited.',
+      );
+    }
+    if (!consentGiven) {
+      throw const AiException(
+        AiFailureKind.consentRequired,
+        'Consent is required before your message is sent for AI '
+        'processing.',
+      );
+    }
+    final userMessages = history.where((m) => m.role == 'user').toList();
+    if (userMessages.isEmpty || userMessages.last.text.trim().isEmpty) {
+      throw const AiException(
+        AiFailureKind.invalidInput,
+        'Type a message first.',
+      );
+    }
+    if (userMessages.last.text.trim().length > AiLimits.maxInputChars) {
+      throw const AiException(
+        AiFailureKind.invalidInput,
+        'That message is too long for AI chat '
+        '(limit ${AiLimits.maxInputChars} characters). '
+        'Please shorten it.',
+      );
+    }
+
+    final messages = AiContextBuilder.build(pet: pet, history: history);
+    final payload = <String, dynamic>{
+      'consent': true,
+      'petContext': AiContextBuilder.petSummary(pet),
+      'messages': [
+        for (final m in messages) {'role': m.role, 'content': m.text},
+      ],
+    };
+    _validatePayload(payload);
+
+    final Map<String, dynamic> data;
+    try {
+      data = await _callable(payload);
+    } on FirebaseFunctionsException catch (e) {
+      throw _mapFunctionsException(e);
+    } on AiException {
+      rethrow;
+    } catch (_) {
+      // No Firebase app, network failure, malformed result, … — all mean
+      // "no live reply"; details stay out of the UI.
+      throw const AiUnavailableException();
+    }
+
+    final text = data['text']?.toString().trim() ?? '';
+    if (text.isEmpty) throw const AiUnavailableException();
+    return AiResponse(
+      text: text,
+      provider: data['provider']?.toString() ?? 'server',
+      model: data['model']?.toString() ?? '',
+    );
+  }
+
+  /// Defence in depth: never send a payload the server would reject.
+  static void _validatePayload(Map<String, dynamic> payload) {
+    final messages = payload['messages'] as List;
+    var total = 0;
+    for (final m in messages) {
+      final content = (m as Map)['content'] as String;
+      total += content.length;
+      if (content.length > AiLimits.maxMessageChars &&
+          (m)['role'] != 'system') {
+        throw const AiException(
+          AiFailureKind.invalidInput,
+          'That message is too long for AI chat. Please shorten it.',
+        );
+      }
+    }
+    if (messages.isEmpty ||
+        messages.length > AiLimits.maxMessages ||
+        total > AiLimits.maxTotalChars) {
+      throw const AiException(
+        AiFailureKind.invalidInput,
+        'This conversation is too long to send. Start a new conversation '
+        'or use guided triage.',
+      );
+    }
+  }
+
+  static AiException _mapFunctionsException(FirebaseFunctionsException e) {
+    final details = e.details;
+    final detailCode = details is Map ? details['code']?.toString() : null;
+    return switch (e.code) {
+      'unauthenticated' => const AiException(
+        AiFailureKind.unauthenticated,
+        'Sign in to use live AI — it runs through your account so usage '
+        'can be rate-limited and audited.',
+      ),
+      'failed-precondition' when detailCode == 'consent-required' =>
+        const AiException(
+          AiFailureKind.consentRequired,
+          'AI processing is not consented to (or is turned off in your '
+          'profile), so nothing was sent.',
+        ),
+      'invalid-argument' => const AiException(
+        AiFailureKind.invalidInput,
+        'That message could not be sent (it may be too long). '
+        'Please shorten it and try again.',
+      ),
+      'resource-exhausted' => const AiException(
+        AiFailureKind.rateLimited,
+        'Live AI rate limit reached. Please wait a bit, or use guided '
+        'triage meanwhile.',
+      ),
+      // 'unimplemented' (server secret unset / function not deployed),
+      // 'not-found', 'unavailable', 'internal', 'deadline-exceeded', …
+      _ => const AiUnavailableException(),
+    };
+  }
+}
+), '');
+  final response = await http.post(
+    Uri.parse('$base/v1/chat'),
+    headers: {
+      'Authorization': 'Bearer $idToken',
+      'Content-Type': 'application/json',
+    },
+    body: jsonEncode(payload),
+  );
+
+  if (response.statusCode == 200) {
+    final decoded = jsonDecode(response.body);
+    if (decoded is Map<String, dynamic>) return decoded;
+    throw const AiUnavailableException();
+  }
+
+  final dynamic decoded = jsonDecode(response.body);
+  final error = decoded is Map ? decoded['error'] : null;
+  final code = error is Map ? error['code']?.toString() : null;
+  if (response.statusCode == 401 || code == 'unauthenticated') {
+    throw const AiException(
+      AiFailureKind.unauthenticated,
+      'Sign in to use live AI.',
+    );
+  }
+  if (response.statusCode == 403 || code == 'consent-required') {
+    throw const AiException(
+      AiFailureKind.consentRequired,
+      'AI processing is not consented to, so nothing was sent.',
+    );
+  }
+  if (response.statusCode == 400 || code == 'invalid-argument') {
+    throw const AiException(
+      AiFailureKind.invalidInput,
+      'That conversation is too long or contains invalid messages.',
+    );
+  }
+  if (response.statusCode == 429 || code == 'resource-exhausted') {
+    throw const AiException(
+      AiFailureKind.rateLimited,
+      'The free AI request limit has been reached. Try again later.',
+    );
+  }
+  throw const AiUnavailableException();
 }
 
 /// Live-AI facade over the `aiChat` callable.
