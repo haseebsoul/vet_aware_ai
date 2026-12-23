@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -177,8 +178,8 @@ class AppPreferences {
 
   /// Explicit consent for external AI processing (the `aiChat` callable),
   /// keyed per uid so one account's consent never covers another. The
-  /// server re-checks consent (and the profile `aiConsent` opt-out) on
-  /// every request; this only remembers that the user agreed in the UI.
+  /// Consent is stored locally for UI state and on the user's Firestore
+  /// profile so every secure AI backend can enforce the same opt-in/opt-out.
   static Future<bool> aiConsent({String? userId}) async {
     try {
       return await _prefs.getBool('$_aiConsentPrefix${userId ?? _uid}') ??
@@ -189,9 +190,22 @@ class AppPreferences {
   }
 
   static Future<void> setAiConsent(bool value, {String? userId}) async {
+    final uid = userId ?? FirebaseAuthService.currentUser?.uid;
+    final localUserId = uid ?? 'guest';
     try {
-      await _prefs.setBool('$_aiConsentPrefix${userId ?? _uid}', value);
+      await _prefs.setBool('$_aiConsentPrefix$localUserId', value);
     } catch (_) {}
+
+    if (uid == null || uid.isEmpty || uid == 'guest') return;
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(uid).set({
+        'aiConsent': value,
+        'aiConsentUpdatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (_) {
+      // Keep the local preference, but secure AI backends require the
+      // persisted profile consent to be true before processing a request.
+    }
   }
 
   /// Logout: drop in-memory local state so the next account starts clean.
