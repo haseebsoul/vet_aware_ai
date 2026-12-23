@@ -176,6 +176,7 @@ class PetCard extends StatelessWidget {
                                   textStyle: const TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
+                                    fontFamily: AppTheme.fontFamily,
                                   ),
                                 ),
                               ),

@@ -210,6 +210,7 @@ class _CheckScreenState extends State<CheckScreen> {
                   textStyle: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
+                    fontFamily: AppTheme.fontFamily,
                   ),
                 ),
                 onSelectionChanged: (selection) => _selectStep(selection.first),
@@ -732,6 +733,7 @@ class _CheckScreenState extends State<CheckScreen> {
               textStyle: const TextStyle(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w800,
+                fontFamily: AppTheme.fontFamily,
               ),
             ),
             onSelectionChanged: (selection) =>

@@ -266,68 +266,73 @@ class _Header extends StatelessWidget {
         AppTheme.screenPadding,
         0,
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'YOUR COMPANIONS',
-                  style: TextStyle(
-                    color: context.accent,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.8,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'My Pets',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 40,
-                    fontWeight: FontWeight.w800,
-                    height: 1.02,
-                    letterSpacing: -1,
-                    color: context.palette.ink,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  countLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: context.palette.muted,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          const Padding(
-            padding: EdgeInsets.only(top: 26),
-            child: ProfileAvatarButton(),
-          ),
-          const SizedBox(width: 10),
-          Padding(
-            padding: const EdgeInsets.only(top: 26),
-            child: FilledButton.icon(
-              onPressed: onAdd,
-              icon: const Icon(Icons.add_rounded, size: 19),
-              label: const Text('Add Pet'),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(0, 50),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 13,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'YOUR COMPANIONS',
+                      style: TextStyle(
+                        color: context.accent,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.8,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'My Pets',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 40,
+                        fontWeight: FontWeight.w800,
+                        height: 1.02,
+                        letterSpacing: -1,
+                        color: context.palette.ink,
+                      ),
+                    ),
+                  ],
                 ),
               ),
+              const SizedBox(width: 12),
+              const Padding(
+                padding: EdgeInsets.only(top: 26),
+                child: ProfileAvatarButton(),
+              ),
+              const SizedBox(width: 10),
+              Padding(
+                padding: const EdgeInsets.only(top: 26),
+                child: FilledButton.icon(
+                  onPressed: onAdd,
+                  icon: const Icon(Icons.add_rounded, size: 19),
+                  label: const Text('Add Pet'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 50),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 13,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          // Full-width row: beside the avatar/Add Pet actions this label
+          // was squeezed to "3 companions in your c…" at 390px.
+          Text(
+            countLabel,
+            style: TextStyle(
+              color: context.palette.muted,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],

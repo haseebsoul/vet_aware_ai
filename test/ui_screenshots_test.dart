@@ -61,10 +61,10 @@ const pets = [
     id: '1',
     name: 'Bella',
     species: 'Dog',
-    breed: 'Golden Retriever',
+    breed: 'Pug',
     age: 4,
     gender: 'Female',
-    weightKg: 28.5,
+    weightKg: 8.5,
     imagePath: 'assets/images/bella_dog.jpg',
     notes: 'Loves morning walks and gentle play.',
     isFavourite: true,
@@ -86,10 +86,10 @@ const pets = [
     id: '3',
     name: 'Max',
     species: 'Dog',
-    breed: 'Pug',
+    breed: 'Golden Retriever',
     age: 5,
     gender: 'Male',
-    weightKg: 9.2,
+    weightKg: 29.2,
     imagePath: 'assets/images/max_dog.jpg',
     vaccinationStatus: VaccinationStatus.notVaccinated,
   ),
@@ -98,6 +98,13 @@ const pets = [
 Widget app(Widget child, {bool nav = false, int tab = 0}) => MaterialApp(
   debugShowCheckedModeBanner: false,
   theme: AppTheme.lightTheme,
+  // Screenshots show the settled UI: reduced motion puts every reveal
+  // animation in its final state immediately (previously the home hero
+  // and pet grid were captured at opacity 0, i.e. blank).
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(disableAnimations: true),
+    child: child!,
+  ),
   home: Scaffold(
     extendBody: true,
     body: child,
@@ -122,7 +129,11 @@ void main() {
     'login': () => app(const LoginScreen()),
     'signup': () => app(const SignUpScreen()),
     'home': () => app(
-      HomeScreen(petsStream: Stream.value(pets), displayName: 'Haseeb', now: DateTime(2026, 12, 21, 19)),
+      HomeScreen(
+        petsStream: Stream.value(pets),
+        displayName: 'Haseeb',
+        now: DateTime(2026, 12, 21, 19),
+      ),
       nav: true,
     ),
     'my_pets': () =>
@@ -152,6 +163,19 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(e.value());
       await tester.pump(const Duration(milliseconds: 700));
+      // Decode bundled photos for real; without precaching, asset images
+      // are still blank when the golden is captured.
+      await tester.runAsync(() async {
+        final context = tester.element(find.byType(MaterialApp));
+        final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+        final images = manifest
+            .listAssets()
+            .where((a) => a.endsWith('.jpg') || a.endsWith('.png'))
+            .toList();
+        await Future.wait([
+          for (final a in images) precacheImage(AssetImage(a), context),
+        ]);
+      });
       await tester.pump(const Duration(milliseconds: 300));
       await expectLater(
         find.byType(MaterialApp),
