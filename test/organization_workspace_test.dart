@@ -78,5 +78,15 @@ void main() {
       expect(block, contains(".data.get('verified', false) == true"));
       expect(block, isNot(contains('doctorVerified')));
     });
+
+    test('AI consent is a persisted boolean profile opt-in', () {
+      final start = rules.indexOf('match /users/{userId} {');
+      final end = rules.indexOf('// ---------- pets', start);
+      expect(start, isNonNegative);
+      expect(end, greaterThan(start));
+      final block = rules.substring(start, end);
+      expect(block, contains("get('aiConsent', false) is bool"));
+      expect(block, contains("get('aiConsentUpdatedAt', request.time) is timestamp"));
+    });
   });
 }
