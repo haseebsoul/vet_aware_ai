@@ -11,11 +11,11 @@ import 'sound_service.dart';
 
 /// In-app notification center + sound triggers.
 ///
-/// There is no push-notification backend in this build, so notifications
-/// are in-app: recorded locally (per uid) and, when signed in, mirrored
-/// to Firestore `users/{uid}/notifications` so events addressed to
-/// another user (new message, shared report, report status change)
-/// reach their center. Sounds go through [SoundService] and respect:
+/// There is no deployed push-notification backend in this build.
+/// Notifications are recorded locally and, when signed in, mirrored only
+/// to that same user's Firestore inbox. Cross-user notification creation
+/// is trusted-backend-only and remains unavailable until server triggers
+/// are deployed. Sounds go through [SoundService] and respect:
 /// the global notifications toggle, per-chat mute, quiet hours, and
 /// dedupe by event/message ID (a message ID only ever sounds once,
 /// across rebuilds, re-entry and app restarts).
@@ -350,9 +350,11 @@ class NotificationService {
     return true;
   }
 
-  /// Writes a notification into ANOTHER user's center (message sent,
-  /// report shared/status changed). Their device applies its own
-  /// mute/quiet-hours/dedupe when it surfaces. Best-effort.
+  /// Cross-user notification writes are intentionally disabled in the
+  /// client. Firestore rules require a trusted backend to create another
+  /// user's inbox entry; accepting a client-supplied recipient would allow
+  /// arbitrary inbox spam. Cloud Functions own this when deployed.
+  @Deprecated('Cross-user notifications must be created by trusted backend triggers.')
   Future<void> notifyUser({
     required String recipientUid,
     required NotificationKind kind,
@@ -360,16 +362,9 @@ class NotificationService {
     required String body,
     String? dedupeKey,
   }) async {
-    if (recipientUid.isEmpty || recipientUid == _uid) return;
-    final notification = AppNotification(
-      id: dedupeKey ?? 'n_${DateTime.now().microsecondsSinceEpoch}',
-      kind: kind,
-      title: title,
-      body: body,
-      createdAt: DateTime.now(),
-      dedupeKey: dedupeKey,
-    );
-    await _writeRemote(recipientUid, notification);
+    // Kept as a compatibility seam for older callers; deliberately no
+    // Firestore write is attempted from an untrusted client.
+    return;
   }
 
   Future<void> _writeRemote(String uid, AppNotification notification) async {

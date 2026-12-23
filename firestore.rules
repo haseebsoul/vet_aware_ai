@@ -27,13 +27,14 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/users/$(uid()))
                .data.get('role', '') == 'admin');
     }
+    // Firestore is the sole source of truth for doctor verification.
+    // The doctors/{uid}.verified field is admin-only writable, so this
+    // remains revocable on Spark even when custom-claim callables are absent.
     function isVerifiedDoctor() {
       return signedIn()
-        && (('doctorVerified' in request.auth.token
-              && request.auth.token.doctorVerified == true)
-          || (exists(/databases/$(database)/documents/doctors/$(uid()))
-            && get(/databases/$(database)/documents/doctors/$(uid()))
-                 .data.get('verified', false) == true));
+        && exists(/databases/$(database)/documents/doctors/$(uid()))
+        && get(/databases/$(database)/documents/doctors/$(uid()))
+             .data.get('verified', false) == true;
     }
     function str(v, maxLen) { return v is string && v.size() <= maxLen; }
     function optStr(d, key, maxLen) {
@@ -58,7 +59,9 @@ service cloud.firestore {
         && optStr(request.resource.data, 'email', 254)
         && optStr(request.resource.data, 'photoBase64', 245760)
         && request.resource.data.get('fcmTokens', []) is list
-        && request.resource.data.get('fcmTokens', []).size() <= 10;
+        && request.resource.data.get('fcmTokens', []).size() <= 10
+        && request.resource.data.get('aiConsent', false) is bool
+        && request.resource.data.get('aiConsentUpdatedAt', request.time) is timestamp;
       allow update: if isAdmin()
         || (isSelf(userId)
           // Role immutable for the owner; a shell doc created first by
@@ -83,7 +86,9 @@ service cloud.firestore {
           && optStr(request.resource.data, 'fee', 40)
           && optStr(request.resource.data, 'photoBase64', 245760)
           && request.resource.data.get('fcmTokens', []) is list
-          && request.resource.data.get('fcmTokens', []).size() <= 10);
+          && request.resource.data.get('fcmTokens', []).size() <= 10
+          && request.resource.data.get('aiConsent', false) is bool
+          && request.resource.data.get('aiConsentUpdatedAt', request.time) is timestamp);
       allow delete: if isSelf(userId) || isAdmin();
     }
 
@@ -141,7 +146,12 @@ service cloud.firestore {
       }
       allow get, list: if isSelf(userId) || isAdmin();
       allow create: if isSelf(userId) && validSandboxOrder();
-      allow update, delete: if isAdmin();
+      // Sandbox orders are immutable to clients after placement. Only
+      // trusted Admin SDK triggers may attach serverValidation or change
+      // validation status; admins may delete a test/order record but
+      // cannot mark it paid or fulfilled from the client.
+      allow update: if false;
+      allow delete: if isAdmin();
     }
     match /{path=**}/orders/{orderId} {
       allow read: if isAdmin();
@@ -186,14 +196,13 @@ service cloud.firestore {
     }
 
     // ---------- notifications ----------
-    // Recipient manages own center. A sender may address a constrained
-    // notification to another user (senderUid must be self, kind enum,
-    // born unread); server triggers reuse the same deterministic ids so
-    // writes dedupe. Residual spam risk until creation is server-only
-    // (deny client create once functions are deployed).
+    // Client SDKs may write only to their own notification center.
+    // Cross-user notifications are trusted-backend-only: accepting a
+    // senderUid from a client is not proof of a message/appointment/report
+    // relationship and permits inbox spam.
     match /users/{userId}/notifications/{notificationId} {
       allow read, delete: if isSelf(userId);
-      allow create: if signedIn()
+      allow create: if isSelf(userId)
         && request.resource.data.senderUid == uid()
         && request.resource.data.get('read', false) == false
         && request.resource.data.get('kind', 'system') in [
@@ -628,6 +637,79 @@ service cloud.firestore {
             && request.resource.data.status
                  in ['pending', 'scheduled', 'completed', 'cancelled']);
       allow delete: if isFollowUpDoctor() || isAdmin();
+    }
+
+
+    // ---------- role-owned organization workspaces ----------
+    // Clinic/shelter/vendor accounts can manage only their own workspace.
+    // Admins can inspect workspace documents, but cannot impersonate the
+    // organization owner through these client rules.
+    match /organizationWorkspaces/{ownerUid} {
+      function isAssignedWorkspaceOwner() {
+        return isSelf(ownerUid)
+          && exists(/databases/$(database)/documents/users/$(ownerUid))
+          && get(/databases/$(database)/documents/users/$(ownerUid))
+               .data.get('role', '') in ['clinic', 'shelter', 'vendor']
+          && resource.data.get('role', '')
+               == get(/databases/$(database)/documents/users/$(ownerUid))
+                    .data.get('role', '');
+      }
+      allow get: if isSelf(ownerUid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSelf(ownerUid)
+        && exists(/databases/$(database)/documents/users/$(ownerUid))
+        && request.resource.data.ownerUid == uid()
+        && request.resource.data.role
+             == get(/databases/$(database)/documents/users/$(ownerUid))
+                  .data.get('role', '')
+        && request.resource.data.role in ['clinic', 'shelter', 'vendor'];
+      allow update: if isAssignedWorkspaceOwner()
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['updatedAt']);
+      allow delete: if isAdmin();
+
+      match /records/{recordId} {
+        function ownsAssignedWorkspace() {
+          return isSelf(ownerUid)
+            && exists(/databases/$(database)/documents/organizationWorkspaces/$(ownerUid))
+            && get(/databases/$(database)/documents/organizationWorkspaces/$(ownerUid))
+                 .data.get('ownerUid', '') == uid()
+            && get(/databases/$(database)/documents/organizationWorkspaces/$(ownerUid))
+                 .data.get('role', '')
+                 == get(/databases/$(database)/documents/users/$(ownerUid))
+                      .data.get('role', '');
+        }
+        function validWorkspaceRecord() {
+          let d = request.resource.data;
+          return d.ownerUid == ownerUid
+            && d.role in ['clinic', 'shelter', 'vendor']
+            && d.role
+                 == get(/databases/$(database)/documents/organizationWorkspaces/$(ownerUid))
+                      .data.get('role', '')
+            && d.category is string && d.category.size() > 0
+            && d.category.size() <= 80
+            && d.title is string && d.title.size() > 0
+            && d.title.size() <= 160
+            && str(d.get('detail', ''), 2000)
+            && d.status in [
+              'scheduled', 'inProgress', 'done', 'cancelled',
+              'available', 'reserved', 'adopted', 'fostered',
+              'listed', 'ordered', 'shipped', 'delivered'
+            ];
+        }
+        allow read: if ownsAssignedWorkspace() || isAdmin();
+        allow create: if ownsAssignedWorkspace() && validWorkspaceRecord();
+        allow update: if ownsAssignedWorkspace()
+          && resource.data.ownerUid == ownerUid
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['category', 'title', 'detail', 'status', 'updatedAt'])
+          && validWorkspaceRecord();
+        allow delete: if ownsAssignedWorkspace() || isAdmin();
+      }
     }
 
     match /{document=**} {

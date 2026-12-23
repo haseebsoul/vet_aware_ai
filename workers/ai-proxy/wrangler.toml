@@ -1,0 +1,16 @@
+name = "vetaware-ai-proxy"
+main = "src/index.js"
+compatibility_date = "2026-12-23"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "AI_RATE_LIMITS"
+id = "REPLACE_WITH_AI_RATE_LIMITS_NAMESPACE_ID"
+
+[vars]
+FIREBASE_PROJECT_ID = "vetaware-ai-a4"
+ALLOWED_ORIGINS = "https://vetaware-ai-a4.web.app,https://vetaware-ai-a4.firebaseapp.com"
+# Set FIREBASE_WEB_API_KEY with: npx wrangler secret put FIREBASE_WEB_API_KEY

@@ -44,3 +44,15 @@ android/app/google-services.json
 tool/rules-tests/node_modules/
 tool/rules-tests/firebase-debug.log
 tool/rules-tests/firestore-debug.log
+
+# Cloudflare Workers local state and secrets
+.wrangler/
+.dev.vars
+.dev.vars.*
+workers/**/.dev.vars
+workers/**/.dev.vars.*
+
+# Never commit privileged Firebase credentials
+**/*service-account*.json
+**/*serviceAccount*.json
+**/*firebase-adminsdk*.json

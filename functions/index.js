@@ -192,17 +192,17 @@ exports.aiChat = onCall(
     const uid = requireAuth(request);
     const data = request.data || {};
 
-    // Consent gate: explicit per-request consent, and a stored opt-out
-    // on the profile always wins.
+    // Consent gate: explicit per-request consent and an explicit
+    // persisted profile opt-in are both required.
     if (data.consent !== true) {
       throw new HttpsError("failed-precondition",
         "Consent is required before external AI processing.",
         {code: "consent-required"});
     }
     const profile = await db.collection("users").doc(uid).get();
-    if (profile.exists && profile.data().aiConsent === false) {
+    if (!profile.exists || profile.data().aiConsent !== true) {
       throw new HttpsError("failed-precondition",
-        "AI processing is turned off in your profile (aiConsent=false).",
+        "AI processing requires an explicit profile opt-in (aiConsent=true).",
         {code: "consent-required"});
     }
 
@@ -553,6 +553,13 @@ exports.verifyDoctor = onCall(async (request) => {
       "doctorUid (string) and verified (boolean) are required.");
   }
   const user = await admin.auth().getUser(doctorUid); // fail before writes
+  const userProfile = await db.collection("users").doc(doctorUid).get();
+  const doctorProfile = await db.collection("doctors").doc(doctorUid).get();
+  if (!userProfile.exists || userProfile.data().role !== "doctor" ||
+      !doctorProfile.exists) {
+    throw new HttpsError("failed-precondition",
+      "Only a registered doctor account with a saved profile can be verified.");
+  }
   const batch = db.batch();
   batch.set(db.collection("doctors").doc(doctorUid), {
     verified,
@@ -588,22 +595,50 @@ exports.verifyDoctor = onCall(async (request) => {
 exports.updateUserRole = onCall(async (request) => {
   const adminUid = requireAdmin(request);
   const {uid, role} = request.data || {};
-  if (!isRealUid(uid) || !["owner", "doctor", "admin"].includes(role)) {
+  if (!isRealUid(uid) ||
+      !["owner", "doctor", "admin", "clinic", "shelter", "vendor"].includes(role)) {
     throw new HttpsError("invalid-argument",
-      "uid and role (owner|doctor|admin) are required.");
+      "uid and role (owner|doctor|admin|clinic|shelter|vendor) are required.");
   }
   if (uid === adminUid) {
     throw new HttpsError("failed-precondition",
       "Admins cannot change their own role (lockout protection).");
   }
   const user = await admin.auth().getUser(uid); // fail before writes
-  await db.collection("users").doc(uid)
-    .set({role}, {merge: true});
-  await admin.auth().setCustomUserClaims(uid, {
+  const userRef = db.collection("users").doc(uid);
+  const doctorRef = db.collection("doctors").doc(uid);
+  const doctorProfile = await doctorRef.get();
+  const batch = db.batch();
+  batch.set(userRef, {
+    role,
+    ...(role === "doctor" ? {} : {
+      verified: false,
+      credentialStatus: "notApplicable",
+    }),
+  }, {merge: true});
+  // A role change away from doctor must revoke both the Firestore
+  // fallback and the Auth claim; either one alone would leave access.
+  if (role !== "doctor" && doctorProfile.exists) {
+    batch.set(doctorRef, {
+      verified: false,
+      verifiedAt: null,
+      verifiedBy: null,
+    }, {merge: true});
+  }
+  await batch.commit();
+
+  const nextClaims = {
     ...(user.customClaims || {}),
     role,
     admin: role === "admin",
-  });
+  };
+  if (role !== "doctor") {
+    delete nextClaims.doctorVerified;
+  } else {
+    nextClaims.doctorVerified =
+      doctorProfile.exists && doctorProfile.data().verified === true;
+  }
+  await admin.auth().setCustomUserClaims(uid, nextClaims);
   await audit(`role_${uid}_${Date.now()}`, "user.roleChanged",
     adminUid, uid, {role});
   return {uid, role, note: "User must sign in again (or force-refresh " +

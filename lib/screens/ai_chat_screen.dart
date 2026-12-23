@@ -260,6 +260,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       final agreed = await _askConsent();
       if (!mounted || agreed == null) return; // dismissed: keep the text
       if (!agreed) {
+        await AppPreferences.setAiConsent(false);
         _input.clear();
         _appendMessage('user', text);
         _replyFallback(
@@ -271,7 +272,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         return;
       }
       setState(() => _consent = true);
-      unawaited(AppPreferences.setAiConsent(true));
+      await AppPreferences.setAiConsent(true);
     }
 
     _input.clear();
@@ -322,7 +323,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       if (e.kind == AiFailureKind.consentRequired) {
         // Server-side opt-out wins over the local consent flag.
         setState(() => _consent = false);
-        unawaited(AppPreferences.setAiConsent(false));
+        await AppPreferences.setAiConsent(false);
       }
       _replyFallback(
         '${e.message} You can use guided triage (rule-based) '
@@ -354,9 +355,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
           'Your message, recent chat history and a short summary of '
           'your pet (name, species, breed, age, weight, vaccination '
           'status and notes) will be sent to VetAware\'s secure server '
-          'and processed by an external AI provider to generate a '
-          'reply. Replies are general guidance only — not a diagnosis '
-          'and not a substitute for a veterinarian.\n\n'
+          'and processed by its configured provider (Cloudflare Workers AI '
+          'when the free Worker backend is enabled) to generate a reply. '
+          'Replies are general guidance only — not a diagnosis and not a '
+          'substitute for a veterinarian.\n\n'
           'If you prefer, nothing is sent and you can use guided '
           'triage instead: structured, rule-based questions that run '
           'in the app.',

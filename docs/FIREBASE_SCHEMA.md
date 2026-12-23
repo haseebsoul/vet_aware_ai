@@ -16,12 +16,13 @@ the client still stores sample/demo data, that is called out honestly.
 
 | Mechanism | Values | Set by | Trusted by |
 |---|---|---|---|
-| `users/{uid}.role` | `owner` \| `doctor` \| `admin` | signup (owner/doctor only); admin via `updateUserRole` | UI routing; rules admin fallback (migration) |
+| `users/{uid}.role` | `owner` \| `doctor` \| `admin` \| `clinic` \| `shelter` \| `vendor` | signup (owner/doctor only); privileged roles assigned by an admin | UI routing; Firestore rules; custom claims where available |
 | Custom claim `admin:true` | bool | `updateUserRole` callable / console | rules `isAdmin()`, admin callables, storage credentials |
-| Custom claim `role` | owner/doctor/admin | `updateUserRole` | future rules |
-| Custom claim `doctorVerified:true` | bool | `verifyDoctor` callable | rules `isVerifiedDoctor()` (sharedReports) |
+| Custom claim `role` | owner/doctor/admin/clinic/shelter/vendor | `updateUserRole` callable | UI/server role context where available |
+| Custom claim `doctorVerified` | bool, informational only | `verifyDoctor` callable | not used for authorization; Firestore `doctors/{uid}.verified` is authoritative and revocable on Spark |
 | `doctors/{uid}.verified` | bool | admin only (`verifyDoctor`) | directory UI, rules fallback |
 | `users/{uid}.credentialStatus` | `none` \| `pendingVerification` \| `verified` \| `rejected` | user may only set `pendingVerification`; admin sets the rest | doctor UI |
+| `users/{uid}.aiConsent` | boolean, explicit opt-in required for live AI; `aiConsentUpdatedAt` timestamp | owner may update only their own consent fields; Worker and callable re-check on every request | AI request authorization |
 
 Rules guarantee: nobody can self-verify, self-promote to admin, or set
 `verified*`/`admin`/`claims` fields. **Migration TODO:** grant the
@@ -48,7 +49,7 @@ Subcollections (all owner-isolated unless noted):
 | `adoptionInquiries/{petId}` | `petId, petName, species, isSample, status (demo-inquiry\|submitted\|withdrawn), createdAt` | owner CRUD | account life |
 | `aiConversations/{id}` | `title, petId, petName, guidedTriage, messages[] (≤100), updatedAt` (ISO) | owner CRUD | account life; user-deletable |
 | `supportTickets/{id}` | `message, status='open', createdAt`; admin may add reply/status | owner create/read/delete; admin read/update; CG admin read | 1 year after closure (manual/job) |
-| `notifications/{id}` | `kind, title, body, read, dedupeKey, senderUid, createdAt`, server adds `pushClaimed, expireAt` | recipient read/delete, update `read` only; constrained sender create (see rules note) | **TTL 90 days** via `expireAt` |
+| `notifications/{id}` | `kind, title, body, read, dedupeKey, senderUid, createdAt`, server adds `pushClaimed, expireAt` | recipient read/delete; client may create only in own inbox; cross-user creation is trusted-backend-only (not deployed on Spark) | **TTL 90 days** via `expireAt` |
 | `slice5Records/{id}` | `{id, kind, ownerUid, createdAtIso, updatedAtIso, synced, …}`; kinds: medication, redeemedShare, emergencyProfile, soapNote, prescription, labRequest, credential, roleItem; `imageBase64 ≤770k` | owner CRUD | account life |
 | `payments/{id}` | server-written only (future gateway) | owner/admin read; **client write denied** | financial retention per provider/law |
 
@@ -68,6 +69,7 @@ Subcollections (all owner-isolated unless noted):
 | `adoptionListings/{id}` | admin-managed catalogue (`petName/name, species, status, ownerUid/shelterUid, createdAt, …`) — client currently shows labelled samples | signed-in read; admin write | while listed |
 | `products/{id}` | admin-managed (`name, category, pricePkr, …`) — client currently sample catalogue | signed-in read; admin write | while listed |
 | `adoptionApplications/{id}` | `applicantUid, listingId, listingOwnerUid, petName, message, status (submitted\|underReview\|approved\|rejected\|withdrawn), createdAt, updatedAt` | applicant + listing owner + admin; status-only transitions | 1 year after decision |
+| `organizationWorkspaces/{uid}` | `ownerUid, role (clinic\|shelter\|vendor), createdAt, updatedAt`; subcollection `records/{id}`: `ownerUid, role, category, title, detail, status, createdAt, updatedAt` | only the matching role account may manage its own workspace; admin may inspect | account life; owner/admin delete policy |
 | `payments/{id}` | server-written (`ownerUid, orderId, amountPkr, status, gatewayRef, …`) | owner/admin read; **client write denied** | financial retention |
 | `auditLogs/{id}` | `action, actorUid, targetUid, metadata{}, createdAt, expireAt` — metadata only, never content | admin read; **client write denied** | **TTL 2 years** via `expireAt` |
 | `_rateLimits/{id}` | `uid, minuteStart/Count, dayStart/Count, expireAt` | **no client access** | **TTL ~2 days** via `expireAt` |
@@ -122,7 +124,7 @@ TTL on `notifications/auditLogs/_rateLimits.expireAt`.
 | `onOrderCreated` | trigger `users/{uid}/orders/{id}` | recompute subtotal/delivery (Rs 250, free ≥ Rs 5,000 — mirrors cart) / total; cross-check `products.pricePkr` when present; writes `serverValidation`, flips invalid orders to `validation-failed`; notify + audit |
 | `onAdoptionApplicationCreated` | trigger `adoptionApplications/{id}` | notify applicant + listing owner, audit |
 | `onAdoptionInquiryCreated` | trigger `users/{uid}/adoptionInquiries/{id}` | same for the current client schema |
-| `verifyDoctor` | callable, **admin claim** | sets `doctors.verified/verifiedAt/By`, `users.credentialStatus`, `doctorVerified` claim; notify + audit |
+| `verifyDoctor` | callable, **admin claim** | sets `doctors.verified/verifiedAt/By`, `users.credentialStatus`, informational `doctorVerified` claim; Firestore doctor record controls authorization; notify + audit |
 | `updateUserRole` | callable, **admin claim** | sets `users.role` + `role`/`admin` claims; self-change blocked |
 | `deleteUserAccount` | callable, **admin claim** | audit first; cascade-delete user tree, appointments, reports, conversations, legacy messages, shares, posts, reviews, applications, doctor doc, Storage prefix, then Auth user |
 

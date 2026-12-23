@@ -54,6 +54,7 @@ void main() {
         expect(response.provider, 'gemini');
         expect(response.model, 'm1');
         expect(seen?['consent'], isTrue);
+        expect(seen?['petContext'], contains('Milo'));
         // No key material of any kind leaves the client.
         expect(seen.toString().toLowerCase(), isNot(contains('apikey')));
         expect(seen.toString().toLowerCase(), isNot(contains('api_key')));

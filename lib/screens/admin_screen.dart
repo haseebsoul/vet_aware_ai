@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/demo_catalog.dart';
@@ -525,7 +526,8 @@ class _AdminScreenState extends State<AdminScreen> {
             ),
           ),
           DropdownButton<String>(
-            value: const ['owner', 'doctor', 'admin'].contains(role)
+            value: const ['owner', 'doctor', 'admin', 'clinic', 'shelter', 'vendor']
+                    .contains(role)
                 ? role
                 : 'owner',
             underline: const SizedBox.shrink(),
@@ -533,23 +535,84 @@ class _AdminScreenState extends State<AdminScreen> {
               DropdownMenuItem(value: 'owner', child: Text('owner')),
               DropdownMenuItem(value: 'doctor', child: Text('doctor')),
               DropdownMenuItem(value: 'admin', child: Text('admin')),
+              DropdownMenuItem(value: 'clinic', child: Text('clinic')),
+              DropdownMenuItem(value: 'shelter', child: Text('shelter')),
+              DropdownMenuItem(value: 'vendor', child: Text('vendor')),
             ],
-            onChanged: (v) async {
+            // Never let an administrator remove their own access.
+            onChanged: uid == FirebaseAuthService.uid
+                ? null
+                : (v) async {
               if (v == null || v == role) return;
               try {
-                await FirebaseFirestore.instance
-                    .collection('users')
-                    .doc(uid)
-                    .set({'role': v}, SetOptions(merge: true));
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Role updated to $v.')),
+                var claimsUpdated = false;
+                try {
+                  await FirebaseFunctions.instance
+                      .httpsCallable('updateUserRole')
+                      .call({'uid': uid, 'role': v});
+                  claimsUpdated = true;
+                } on FirebaseFunctionsException catch (error) {
+                  // Spark deployments do not have callable Functions.
+                  // Only a missing/unavailable backend may use the legacy
+                  // Firestore role path; permission errors must never fall back.
+                  if (error.code != 'not-found' && error.code != 'unavailable') {
+                    rethrow;
+                  }
+                }
+                if (!claimsUpdated && role == 'admin' && v != 'admin') {
+                  throw StateError(
+                    'Admin demotion requires the secure callable or a trusted '
+                    'Admin SDK script so the existing admin custom claim is revoked.',
                   );
                 }
-              } catch (_) {
+                if (!claimsUpdated) {
+                  final db = FirebaseFirestore.instance;
+                  final batch = db.batch();
+                  batch.set(
+                    db.collection('users').doc(uid),
+                    {
+                      'role': v,
+                      if (v != 'doctor') ...{
+                        'verified': false,
+                        'credentialStatus': 'notApplicable',
+                      },
+                    },
+                    SetOptions(merge: true),
+                  );
+                  if (v != 'doctor') {
+                    final doctor = await db.collection('doctors').doc(uid).get();
+                    if (doctor.exists) {
+                      batch.set(
+                        doctor.reference,
+                        {
+                          'verified': false,
+                          'verifiedAt': null,
+                          'verifiedBy': null,
+                        },
+                        SetOptions(merge: true),
+                      );
+                    }
+                  }
+                  await batch.commit();
+                }
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Role could not be updated.')),
+                    SnackBar(
+                      content: Text(
+                        claimsUpdated
+                            ? 'Role and custom claims updated to $v.'
+                            : 'Role updated to $v in Firestore. Custom claims were not changed because callable Functions are unavailable.',
+                      ),
+                    ),
+                  );
+                }
+              } catch (error) {
+                if (mounted) {
+                  final message = error is StateError
+                      ? error.message.toString()
+                      : 'Role could not be updated. Check admin permissions and connection.';
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(message)),
                   );
                 }
               }
@@ -631,16 +694,50 @@ class _AdminScreenState extends State<AdminScreen> {
                       onChanged: (v) async {
                         final messenger = ScaffoldMessenger.of(context);
                         try {
-                          await d.reference.set({
-                            'verified': v,
-                          }, SetOptions(merge: true));
-                        } catch (_) {
+                          var claimsUpdated = false;
+                          try {
+                            await FirebaseFunctions.instance
+                                .httpsCallable('verifyDoctor')
+                                .call({'doctorUid': d.id, 'verified': v});
+                            claimsUpdated = true;
+                          } on FirebaseFunctionsException catch (error) {
+                            if (error.code != 'not-found' &&
+                                error.code != 'unavailable') {
+                              rethrow;
+                            }
+                          }
+                          if (!claimsUpdated) {
+                            final db = FirebaseFirestore.instance;
+                            final batch = db.batch();
+                            final verifiedAt = v
+                                ? FieldValue.serverTimestamp()
+                                : null;
+                            batch.set(
+                              d.reference,
+                              {
+                                'verified': v,
+                                'verifiedAt': verifiedAt,
+                                'verifiedBy': v ? FirebaseAuthService.uid : null,
+                              },
+                              SetOptions(merge: true),
+                            );
+                            batch.set(
+                              db.collection('users').doc(d.id),
+                              {
+                                'verified': v,
+                                'credentialStatus': v ? 'verified' : 'rejected',
+                                'verifiedAt': verifiedAt,
+                              },
+                              SetOptions(merge: true),
+                            );
+                            await batch.commit();
+                          }
+                        } catch (error) {
+                          final message = error is StateError
+                              ? error.message.toString()
+                              : 'Verification could not be updated. Check admin permissions and connection.';
                           messenger.showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Verification could not be updated.',
-                              ),
-                            ),
+                            SnackBar(content: Text(message)),
                           );
                         }
                       },

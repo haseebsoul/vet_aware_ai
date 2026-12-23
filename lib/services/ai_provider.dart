@@ -1,17 +1,19 @@
+import 'dart:convert';
+
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:http/http.dart' as http;
 
 import '../models/pet.dart';
 import 'firebase_auth_service.dart';
 
 /// Secure AI chat client for VetAware.
 ///
-/// There is deliberately NO provider key, provider URL or direct provider
-/// HTTP call in the client: nothing here reads `--dart-define` values, so
-/// no key can be baked into a shipped binary. Live AI goes through the
-/// authenticated Firebase callable `aiChat` (see `functions/index.js`),
-/// which holds the provider key in Secret Manager, re-checks auth and
-/// consent server-side, rate-limits per user, and fails honestly with
-/// `unimplemented` when the server secret is not configured.
+/// There is deliberately NO provider key in the client. Live AI uses the
+/// optional Firebase-authenticated Cloudflare Worker backend when
+/// `VETAWARE_AI_WORKER_URL` is supplied at build time; otherwise it uses the
+/// authenticated Firebase callable `aiChat`. Both backends re-check sign-in
+/// and consent server-side. The Worker uses the Cloudflare Workers AI free
+/// allocation and never exposes a model key to the app.
 ///
 /// Until a callable reply actually succeeds, callers must not claim live
 /// AI is available: on [AiUnavailableException] the UI falls back to the
@@ -82,7 +84,7 @@ class AiException implements Exception {
   String toString() => message;
 }
 
-/// The callable could not produce a live reply. This is the signal to
+/// The configured secure backend could not produce a live reply. This is the signal to
 /// fall back to guided triage and label it as such.
 class AiUnavailableException extends AiException {
   const AiUnavailableException([
@@ -171,7 +173,7 @@ class AiContextBuilder {
 
 /// Transport seam for tests: sends the callable payload and returns the
 /// callable result data as a map. The production implementation is
-/// [_firebaseAiChat]; tests inject a fake so no Firebase/network is used.
+/// [_configuredAiChat]; tests inject a fake so no Firebase/network is used.
 typedef AiCallable = Future<Map<String, dynamic>> Function(
   Map<String, dynamic> payload,
 );
@@ -189,6 +191,76 @@ Future<Map<String, dynamic>> _firebaseAiChat(
   return result.data;
 }
 
+/// Optional Spark-compatible transport. The Worker holds the model binding;
+/// the Flutter binary contains only its public URL, never a provider key.
+Future<Map<String, dynamic>> _configuredAiChat(
+  Map<String, dynamic> payload,
+) async {
+  const workerUrl = String.fromEnvironment('VETAWARE_AI_WORKER_URL');
+  if (workerUrl.trim().isEmpty) return _firebaseAiChat(payload);
+
+  final user = FirebaseAuthService.currentUser;
+  final idToken = await user?.getIdToken();
+  if (idToken == null || idToken.isEmpty) {
+    throw const AiException(
+      AiFailureKind.unauthenticated,
+      'Sign in to use live AI.',
+    );
+  }
+
+  final base = workerUrl.replaceFirst(RegExp(r'/+$'), '');
+  final response = await http
+      .post(
+        Uri.parse('$base/v1/chat'),
+        headers: {
+          'Authorization': 'Bearer $idToken',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(payload),
+      )
+      .timeout(const Duration(seconds: 60));
+
+  if (response.statusCode == 200) {
+    final decoded = jsonDecode(response.body);
+    if (decoded is Map<String, dynamic>) return decoded;
+    throw const AiUnavailableException();
+  }
+
+  dynamic decoded;
+  try {
+    decoded = jsonDecode(response.body);
+  } catch (_) {
+    decoded = null;
+  }
+  final error = decoded is Map ? decoded['error'] : null;
+  final code = error is Map ? error['code']?.toString() : null;
+  if (response.statusCode == 401 || code == 'unauthenticated') {
+    throw const AiException(
+      AiFailureKind.unauthenticated,
+      'Sign in to use live AI.',
+    );
+  }
+  if (response.statusCode == 403 || code == 'consent-required') {
+    throw const AiException(
+      AiFailureKind.consentRequired,
+      'AI processing is not consented to, so nothing was sent.',
+    );
+  }
+  if (response.statusCode == 400 || code == 'invalid-argument') {
+    throw const AiException(
+      AiFailureKind.invalidInput,
+      'That conversation is too long or contains invalid messages.',
+    );
+  }
+  if (response.statusCode == 429 || code == 'resource-exhausted') {
+    throw const AiException(
+      AiFailureKind.rateLimited,
+      'The free AI request limit has been reached. Try again later.',
+    );
+  }
+  throw const AiUnavailableException();
+}
+
 /// Live-AI facade over the `aiChat` callable.
 ///
 /// Gates, in order, before any network call: signed-in user, explicit
@@ -201,7 +273,7 @@ class AiService {
   final bool Function() _isSignedIn;
 
   AiService({AiCallable? callable, bool Function()? isSignedIn})
-    : _callable = callable ?? _firebaseAiChat,
+    : _callable = callable ?? _configuredAiChat,
       _isSignedIn = isSignedIn ?? (() => FirebaseAuthService.isSignedIn);
 
   bool get isSignedIn => _isSignedIn();
@@ -257,6 +329,7 @@ class AiService {
     final messages = AiContextBuilder.build(pet: pet, history: history);
     final payload = <String, dynamic>{
       'consent': true,
+      'petContext': AiContextBuilder.petSummary(pet),
       'messages': [
         for (final m in messages) {'role': m.role, 'content': m.text},
       ],

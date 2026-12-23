@@ -163,3 +163,64 @@ live AI/Storage/Functions = unavailable by zero-paid rule.
   Full CI test/build green still requires the real binary assets
   (golden/image tests) — that remains the laptop push above; no
   test was weakened or skipped.
+
+
+---
+
+## Work branch update (2026-12-23 — supersedes older branch/CI notes above)
+
+### Repository state
+
+- Work is being done on `work/vetaware-completion`, based on
+  `repair/complete-fix`. A **draft PR targets only
+  `repair/complete-fix`**. It has not been merged.
+- `main` has not been modified. No force-push, Firebase billing change,
+  live Firebase deployment, or live-data migration has been performed.
+- The current GitHub Actions workflow now includes both
+  `repair/complete-fix` and `work/vetaware-completion` in its branch
+  filters. It exports the active Flutter SDK path and runs auxiliary
+  script checks plus the Cloudflare Worker unit tests.
+
+### Work completed in the work branch
+
+- Added clinic/shelter/vendor role assignment and role-owned Firestore
+  workspace CRUD, with rules binding records to the signed-in owner and
+  assigned role.
+- Added an Admin SDK script to synchronize admin custom claims without
+  committing service-account credentials.
+- Admin UI prefers secure callable role/doctor-verification functions
+  when available; Spark fallback is explicit. Admin self-demotion is
+  blocked when the callable is unavailable.
+- Firestore doctor verification is now authoritative in
+  `doctors/{uid}.verified`, which is admin-only writable and revocable
+  without a deployed callable.
+- Client SDKs can create notifications only in their own inbox.
+  Cross-user inbox writes are trusted-backend-only.
+- Sandbox orders cannot be edited by client SDKs after placement.
+- CI can generate temporary fallback fonts and deterministic WAV test
+  fixtures when binary assets are absent. These are **not production
+  assets** and must never be treated as a release-ready replacement.
+- Added an optional Cloudflare Workers AI backend using Firebase ID-token
+  validation, per-request consent, profile opt-out checks, request limits,
+  and a free-tier model. Flutter uses it only when
+  `VETAWARE_AI_WORKER_URL` is supplied at build time; otherwise it keeps
+  the existing Firebase callable path.
+
+### Remaining human actions — free only
+
+| Task | Required action | Cost | Verification |
+|---|---|---|---|
+| Deploy the optional AI Worker | On a Cloudflare account kept on the **Free** plan: create the `AI_RATE_LIMITS` KV namespace, place its ID in `workers/ai-proxy/wrangler.toml`, set `FIREBASE_WEB_API_KEY` with Wrangler, deploy, then rebuild Flutter with `--dart-define=VETAWARE_AI_WORKER_URL=https://YOUR-WORKER.workers.dev` | $0 within free quotas; AI stops when quota is exhausted. KV is limited to 1,000 writes/day, so the Worker fails closed after its global free write allocation | `/health` returns `ok`; an opted-in signed-in account gets a model reply; no provider key is present in Flutter |
+| Restore the real binary assets | Use the owner's local tree to push the real licensed Manrope fonts, pet/product images and WAV files through normal authenticated Git; do not replace them with CI fixtures | Free | Fresh clone contains the real asset files; screenshots use real fonts; no CI placeholder-generation messages |
+| Verify the draft PR | Wait for both Ubuntu and Windows jobs; address genuine failures without removing tests | Free | Both matrix jobs pass analyze, tests and web build |
+| Verify live role workflows | Use separate owner, doctor, clinic, shelter and vendor accounts; test isolation and persistence on the deployed app after an authorized deployment | Free | Evidence records for each role; unauthorized cross-account reads/writes denied |
+
+### Explicitly blocked by the zero-paid rule
+
+- **Firebase Storage:** Firebase's current policy requires Blaze to access Cloud Storage for Firebase, including existing buckets, from February 3, 2026 onward. Do not upgrade the project or attach a billing account. Firebase Storage integration and migration therefore remain blocked. Keep Base64/local fallbacks labelled honestly; a different free storage provider would require a separate architecture decision.
+- **Firebase Cloud Functions deployment:** remains undeployed under the no-Blaze rule. The optional Cloudflare Worker is the free AI alternative; other server-side triggers still need a free-compatible backend or remain unavailable.
+- **Online payment processing:** remains unavailable without an authorized merchant/payment provider.
+
+### Verification status
+
+The work branch is still under CI review. The CI-generated fonts and WAVs only make the remote snapshot testable; they do not repair the missing production binaries. No live Firebase rules, Storage rules, Functions or production data have been deployed or changed by this work.
