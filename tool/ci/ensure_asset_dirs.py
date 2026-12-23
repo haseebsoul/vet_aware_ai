@@ -1,17 +1,16 @@
-"""CI-only: recreate asset directories declared in pubspec.yaml.
+"""CI-only fixtures for declared assets missing from the GitHub snapshot.
 
-The GitHub branch is missing binary assets (connector snapshot push is
-UTF-8-only; see docs/HUMAN_ASSISTANCE_REQUIRED.md), so a fresh CI
-checkout lacks assets/images/pets, products, sounds and the Manrope
-font files, and `flutter analyze` fails with
-asset_directory_does_not_exist before any code is checked.
+The repository's current remote branch is missing binary assets. This
+script recreates declared directories and, only when files are absent,
+copies an SDK font or generates short deterministic WAV tones so static
+analysis and asset-presence tests can run. It never overwrites a real
+asset.
 
-This creates the declared directories (with .gitkeep) and, only when a
-declared font file is absent, copies a font shipped with the Flutter
-SDK as a compile-only placeholder — the same pattern as
-tool/ci/firebase_options.dart. It never overwrites a real asset, so
-once the binaries are pushed this step is a no-op. Golden/image tests
-still require the real binaries; nothing here weakens them.
+These are NOT production brand assets or final notification sounds.
+The Flutter CI workflow runs tests/build only and does not deploy its
+generated web output. Replace the missing binaries with the real,
+licensed assets before any release deployment. Screenshot typography
+also remains provisional until the real Manrope files are committed.
 """
 import math
 import os
