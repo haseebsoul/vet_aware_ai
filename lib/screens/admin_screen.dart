@@ -566,10 +566,34 @@ class _AdminScreenState extends State<AdminScreen> {
                   );
                 }
                 if (!claimsUpdated) {
-                  await FirebaseFirestore.instance
-                      .collection('users')
-                      .doc(uid)
-                      .set({'role': v}, SetOptions(merge: true));
+                  final db = FirebaseFirestore.instance;
+                  final batch = db.batch();
+                  batch.set(
+                    db.collection('users').doc(uid),
+                    {
+                      'role': v,
+                      if (v != 'doctor') ...{
+                        'verified': false,
+                        'credentialStatus': 'notApplicable',
+                      },
+                    },
+                    SetOptions(merge: true),
+                  );
+                  if (v != 'doctor') {
+                    final doctor = await db.collection('doctors').doc(uid).get();
+                    if (doctor.exists) {
+                      batch.set(
+                        doctor.reference,
+                        {
+                          'verified': false,
+                          'verifiedAt': null,
+                          'verifiedBy': null,
+                        },
+                        SetOptions(merge: true),
+                      );
+                    }
+                  }
+                  await batch.commit();
                 }
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
