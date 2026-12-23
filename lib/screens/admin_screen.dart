@@ -525,7 +525,8 @@ class _AdminScreenState extends State<AdminScreen> {
             ),
           ),
           DropdownButton<String>(
-            value: const ['owner', 'doctor', 'admin'].contains(role)
+            value: const ['owner', 'doctor', 'admin', 'clinic', 'shelter', 'vendor']
+                    .contains(role)
                 ? role
                 : 'owner',
             underline: const SizedBox.shrink(),
@@ -533,8 +534,14 @@ class _AdminScreenState extends State<AdminScreen> {
               DropdownMenuItem(value: 'owner', child: Text('owner')),
               DropdownMenuItem(value: 'doctor', child: Text('doctor')),
               DropdownMenuItem(value: 'admin', child: Text('admin')),
+              DropdownMenuItem(value: 'clinic', child: Text('clinic')),
+              DropdownMenuItem(value: 'shelter', child: Text('shelter')),
+              DropdownMenuItem(value: 'vendor', child: Text('vendor')),
             ],
-            onChanged: (v) async {
+            // Never let an administrator remove their own access.
+            onChanged: uid == FirebaseAuthService.uid
+                ? null
+                : (v) async {
               if (v == null || v == role) return;
               try {
                 await FirebaseFirestore.instance
@@ -631,9 +638,30 @@ class _AdminScreenState extends State<AdminScreen> {
                       onChanged: (v) async {
                         final messenger = ScaffoldMessenger.of(context);
                         try {
-                          await d.reference.set({
-                            'verified': v,
-                          }, SetOptions(merge: true));
+                          final db = FirebaseFirestore.instance;
+                          final batch = db.batch();
+                          final verifiedAt = v
+                              ? FieldValue.serverTimestamp()
+                              : null;
+                          batch.set(
+                            d.reference,
+                            {
+                              'verified': v,
+                              'verifiedAt': verifiedAt,
+                              'verifiedBy': v ? FirebaseAuthService.uid : null,
+                            },
+                            SetOptions(merge: true),
+                          );
+                          batch.set(
+                            db.collection('users').doc(d.id),
+                            {
+                              'verified': v,
+                              'credentialStatus': v ? 'verified' : 'rejected',
+                              'verifiedAt': verifiedAt,
+                            },
+                            SetOptions(merge: true),
+                          );
+                          await batch.commit();
                         } catch (_) {
                           messenger.showSnackBar(
                             const SnackBar(
