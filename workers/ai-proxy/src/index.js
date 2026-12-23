@@ -125,12 +125,12 @@ async function hasAiConsent(uid, idToken, env) {
   });
   // Match the Firebase callable: only an explicit stored opt-out blocks a
   // request; per-request consent is checked separately in validateBody().
-  if (response.status === 404) return true;
+  if (response.status === 404) return false;
   if (!response.ok) {
     throw new ServiceError(503, "profile-unavailable", "Could not verify AI consent.");
   }
   const document = await response.json();
-  return document.fields?.aiConsent?.booleanValue !== false;
+  return document.fields?.aiConsent?.booleanValue === true;
 }
 
 async function consumeDailyQuota(uid, env) {
