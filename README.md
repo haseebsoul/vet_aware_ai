@@ -1,3 +1,5 @@
+![VetAware Dashboard](docs/dashboard.svg)
+
 # VetAware AI
 
 Pet profiles, vaccination records and guided care checks for pet owners.
