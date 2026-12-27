@@ -1,29 +1,53 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-// AppButton = our reusable white pill button.
-// Write it once, use it on every screen.
+import '../design_system/motion.dart';
+
+/// Primary action button. Disabled (with spinner) while [isLoading],
+/// which also prevents double submission.
 class AppButton extends StatelessWidget {
-  // The text shown inside the button
   final String label;
-
-  const AppButton({super.key, required this.label});
+  final VoidCallback? onPressed;
+  final bool isLoading;
+  final IconData? icon;
+  const AppButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.isLoading = false,
+    this.icon,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton(
-      // Empty function = the button does nothing yet (Assignment 2 is visual only)
-      onPressed: () {},
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
-        // double.infinity = as wide as the screen allows
-        minimumSize: const Size(double.infinity, 56),
-        // StadiumBorder = fully rounded pill shape
-        shape: const StadiumBorder(),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+    return Semantics(
+      button: true,
+      label: label,
+      child: PressScale(
+        enabled: !isLoading && onPressed != null,
+        child: ElevatedButton(
+          onPressed: isLoading ? null : onPressed,
+          child: isLoading
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    color: Colors.white,
+                  ),
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 19),
+                      const SizedBox(width: 8),
+                    ],
+                    Flexible(
+                      child: Text(label, overflow: TextOverflow.ellipsis),
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }

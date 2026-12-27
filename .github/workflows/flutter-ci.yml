@@ -5,19 +5,47 @@ on:
     branches:
       - main
       - assignment-3-work
+      - assignment-4-work
       - 001-a3-interactive-flow
   pull_request:
     branches:
       - main
       - assignment-3-work
+      - assignment-4-work
   workflow_dispatch:
 
 jobs:
   analyze-test-build:
-    runs-on: ubuntu-latest
+    name: Analyze, test and build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      # GitHub's Windows runner image no longer ships the `unzip` command,
+      # which subosito/flutter-action@v2 currently requires on a cold cache.
+      - name: Install unzip for Flutter setup (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install unzip --version=6.0.0.20250209 --yes --no-progress
+          where.exe unzip
+
+      # A4 intentionally keeps real FlutterFire config local and out of Git.
+      # This placeholder is compile-only; tests/build do not initialize Firebase.
+      - name: Supply compile-only Firebase options for CI
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "lib/firebase_options.dart")) {
+            Copy-Item "tool/ci/firebase_options.dart" "lib/firebase_options.dart"
+          }
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -25,6 +53,11 @@ jobs:
           flutter-version: '3.47.5'
           channel: stable
           cache: true
+
+      - name: Record Flutter and Dart versions
+        run: |
+          flutter --version
+          dart --version
 
       - name: Install dependencies
         run: flutter pub get
